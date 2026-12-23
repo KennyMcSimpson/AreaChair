@@ -1,0 +1,18 @@
+# AreaChair 3D Registry — Layer 1 Publisher: Independent CS Flagship Foundations (RSS, VLDB Endowment, ISOC NDSS, SAGE IJRR)
+publisherId: robotics-misc
+name: "Independent CS Flagship Foundations (RSS, VLDB Endowment, ISOC NDSS, SAGE IJRR)"
+homepage: "https://roboticsconference.org"
+defaultTemplate: venue_specific
+defaultColumns: 2
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - savetrees
+  - fullpage
+defaultExtensionRequirementPct: 30
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - "OpenReview / CMT"
+  - HotCRP
+  - CMT
+  - "SageTrack / ScholarOne Manuscripts"
+formattingNotes: "Independent premier CS conference foundations and archival publishers enforcing community-governed peer review, physical/real-system artifacts, and open proceedings."

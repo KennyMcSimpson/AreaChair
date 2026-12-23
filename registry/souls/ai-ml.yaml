@@ -1,0 +1,79 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Artificial Intelligence & Machine Learning
+subfieldId: ai-ml
+displayName: "Artificial Intelligence & Machine Learning"
+stagingSubfieldKey: ai_ml
+defaultStylometrySubfield: ai_ml
+stylometrySubfields:
+  - ai_ml
+reviewCulture: "High-volume OpenReview-dominated double-blind peer review with structured sub-scores separating soundness from contribution/clarity, intense baseline and ablation scrutiny, active rebuttal/discussion windows, and strong Area Chair / Senior Area Chair calibration."
+defaultUnwrittenNorms:
+  - "High-volume OpenReview-dominated double-blind peer review with structured sub-scores separating soundness from contribution/clarity, intense baseline and ablation scrutiny, active rebuttal/discussion windows, and strong Area Chair / Senior Area Chair calibration."
+  - "Champion expectation: Clean, surprising scientific insight or simple unifying mechanism that clearly works across diverse regimes"
+  - "Champion expectation: Rock-solid ablations and transparent failure-mode analysis that make results immediately trustworthy"
+  - "Champion expectation: Strong theoretical-empirical alignment or widely reusable open benchmark/artifact"
+defaultFatalRejectionTriggers:
+  - "Missing recent strong baselines or unfairly under-tuned comparator implementations"
+  - "Overclaiming generality beyond tested datasets, scales, or narrow theoretical assumptions"
+  - "Single-seed reporting without variance, error bars, or compute-budget parity"
+  - "Kitchen-sink method combining multiple heuristics without isolating component contributions via ablations"
+  - "Incremental delta over concurrent arXiv/recent-conference work without deeper scientific insight"
+defaultChampionTriggers:
+  - "Clean, surprising scientific insight or simple unifying mechanism that clearly works across diverse regimes"
+  - "Rock-solid ablations and transparent failure-mode analysis that make results immediately trustworthy"
+  - "Strong theoretical-empirical alignment or widely reusable open benchmark/artifact"
+defaultStorytellingArc:
+  openingMove: "Open with a concrete, quantified learning bottleneck or theoretical failure mode (22.2% of pre-2023 AI/ML abstracts open directly with \"We...\"; avoid broad \"In recent years...\" hype)."
+  requiredNarrativeBeats:
+    - "Problem & Bottleneck: define a concrete limitation in existing learning paradigms or theory."
+    - "Empirical/Theoretical Diagnosis: show quantitatively or analytically why standard methods fail."
+    - "Core Mechanism / Insight: present one clean algorithmic, architectural, or theoretical principle with clear intuition."
+    - "Main Benchmarks & Strong Baselines: demonstrate calibrated gains under fair tuning and compute parity across multiple seeds."
+    - "Diagnostic Ablations & Scaling: isolate each design choice and probe failure regimes."
+    - "Limitations & Broader Impact: state assumptions, compute/memory trade-offs, and failure boundaries honestly."
+  classicPitfalls:
+    - "Writing a bag-of-tricks paper dressed up as a unified theory without isolating component gains."
+    - "Comparing against under-tuned baselines or single-seed runs without variance bars."
+    - "Overclaiming generality beyond tested benchmarks, scales, or narrow theorem assumptions."
+pre2023StylometryBaselines:
+  - stylometryKey: ai_ml
+    pre2023PaperCount: 72
+    sentenceLengthMean: 23.9597
+    withinDocSentenceCvMean: 0.3735
+    rootTtrMean: 8.183
+    firstPersonPluralPer1k: 26.7564
+    passivePer1k: 6.0883
+    claimToHedgeRatio: 2.95
+    llmCompositePre2023Per10k: 46.464
+    llmCompositePost2023Per10k: 72.07
+    post2023LiftRatio: 1.551
+matcherKeywords:
+  - "neural network"
+  - transformer
+  - "representation learning"
+  - gradient
+  - optimization
+  - "reinforcement learning"
+  - diffusion
+  - "generative model"
+  - "foundation model"
+  - pretraining
+  - generalization
+  - "sample complexity"
+  - convergence
+  - bayesian
+  - meta-learning
+  - "contrastive learning"
+  - self-supervised
+  - fine-tuning
+  - alignment
+  - "policy gradient"
+  - "pac bound"
+  - "loss landscape"
+  - variational
+  - "gaussian process"
+  - "stochastic gradient"
+  - ablation
+  - "scaling law"
+  - "in-context learning"
+  - "world model"
+  - rlhf

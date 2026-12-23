@@ -1,0 +1,51 @@
+# AreaChair
+
+> Zero-dependency Node.js (`>= 22`, pure ESM, `0` npm packages) CS CORE A/A* peer-review simulator, governed dual-mode Mini-Roundtable deliberator, un-overridable Area Chair mathematical gate, and empirical pre-2023 revision & De-AI coach across 52 flagship venues in 9 CS subfields.
+
+## Instant 10-Second Orientation (Zero API Keys, Zero Disk Writes)
+- Offline glass-box demo (TUI): `node bin/areachair.mjs demo --case ml-iclr --tui` (`ml-iclr` | `sys-osdi` | `sec-sp`)
+- Read-only environment check: `node bin/areachair.mjs doctor --json`
+- Local Editorial Studio (`127.0.0.1`, strict CSP, 0 `innerHTML`): `node bin/areachair.mjs studio --demo`
+- Browse 52 CORE A/A* venues: `node bin/areachair.mjs list --core A*` or `node bin/areachair.mjs info osdi`
+
+## 6 Modular Zero-Daemon Agent Skills
+Resolve `<pluginRoot>` dynamically from each skill (`../..`, or `.local-config.json` -> `cliPath` on skill-only hosts). Never hardcode user paths.
+
+1. `skills/areachair/SKILL.md` — Master Router & 6-stage orchestrator (Intake/Match -> Preflight -> Storytelling/De-AI -> Blind Review/Roundtable -> AC Verdict Autopsy -> Revision/Rebuttal).
+2. `skills/areachair-preflight/SKILL.md` — `$0` 10-family Tier-0 desk-reject gate (`statcheck`, Python/R split-leakage, blinding, retracted datasets, forbidden packages, citations), 52-venue auto-match, and cross-venue retarget diffs.
+3. `skills/areachair-review/SKILL.md` — Blind multi-seat review using authentic per-venue review forms + un-overridable AC mathematical gate (BYOK API, `$0` Ollama, or zero-key isolated subagent seats).
+4. `skills/areachair-roundtable/SKILL.md` — Dual-mode governed Mini-Roundtable: Mode A real multi-agent local room (`JOIN.md` + thin stdio `areachair mcp` single tool `areachair_room`) or Mode B API cross-exam with 0-LLM Anti-Fluff Kill Cam & Position Flips.
+5. `skills/areachair-rebuttal/SKILL.md` — Explainable verdict autopsy, venue winning-storytelling blueprint, `valid-fixable` vs `author-required` P0->P2 revision plan, and rebuttal flip simulator.
+6. `skills/areachair-deai/SKILL.md` — 4-layer AI-paper flavor audit calibrated to 656 pre-2023 CS papers (`<= 2022-11-30`), 7-stage subtractive humanization with 5 scientific-fidelity invariance locks, and Tier-D snake-oil refusal.
+
+## CLI Command Quick Reference
+- `areachair match <paper> [--kind all|conference|journal] [--subfield <id>] [--top 6] [--bib <f>] [--json]`
+- `areachair check <paper> --venue <id> [--bib <f>] [--log <f>] [--code <dir>] [--verify-citations] [--extension] [--html <f>] [--badge <f>] [--json]`
+- `areachair deai <paper> [--subfield <id>] [--venue <id>] [--mode scan|plan|audit-methods] [--json]`
+- `areachair review <paper> --venue <id> [--tier fast|standard|deep|delta] [--roundtable none|api|embedded] [--model <p/m>] [--max-budget-usd <n>] [--dry-run] [--html <f>] [--badge <f>] [--json]`
+- `areachair roundtable <init|join|status|wait|submit|advance|replay|export-pages> [--room <dir>] [--seat <id>] [--token <t>] [--paper <f>] [--venue <id>] [--file <path|->] [--out <dir>] [--json]`
+- `areachair rebuttal <paper> --review <run.json> --draft <rebuttal.md> [--model <p/m>] [--max-budget-usd <n>] [--dry-run] [--json]`
+- `areachair diff <from-venue> <to-venue> [--json]`
+- `areachair mcp --room <dir> --seat <id>` (single stdio JSON-RPC 2.0 tool: `areachair_room`)
+- `areachair install <antigravity|claude-code|codex|openclaw|pi> [--target-dir <dir>] [--data-dir <dir>] [--json]`
+
+## Standardized Exit Codes
+- `0`: Pass / Accept / Minor Revision / Dry-Run / Clean Doctor / Demo
+- `1`: Actionable Gate Rejection (`TIER0_BLOCKER`, `REJECT`, `MAJOR_REVISION`, `ANTIFLUFF_BLOCKED`, Doctor Fail)
+- `2`: Invalid CLI Arguments, Missing Input File, Unknown Venue, or Schema Error
+- `3`: Safety/Budget Circuit Breaker (`HALTED_BUDGET_CAP`, `BLOCKED_NO_REVIEWER_SHOPPING`, `PRIVACY_CONFIRM_REQUIRED`)
+
+## Unbreakable Scientific & Security Invariants
+1. **Tier-0 First (`$0`)**: Always run `check` before spending tokens; `BLOCKER_HOLD` stops review unless `--force-past-tier0` is explicit.
+2. **Dry-Run Before Paid API**: Always preview worst-case USD cost with `--dry-run`; free cloud routers (`:free`) require `--confirm-non-confidential`; unpublished manuscripts stay local by default.
+3. **Un-Overridable AC Math Gate**: Forced stance `{-3,-2,-1,+1,+2,+3}` (never `0`); 10-dim weakest-link floor `D_min >= 1`; Severity Score Cap (`P0 <= -3`, `P1 <= -1`, `P2 <= +1`); High-Confidence Reject Veto (`score <= -2` & `conf >= 4`); Spread `>= 4` arbitration; `N_min = 14` rubber-stamp health check.
+4. **0-LLM Anti-Fluff Kill Cam**: Blocks sycophantic openers, over-budget/low-novelty repetition, unanchored challenges (requiring `[SEC:n]`/`[TAB:n]`/`[FIG:n]` or byte-exact `>=8`-char `QUOTE`), hedged votes, and cross-phase directive hijacking.
+5. **Scientific Fidelity & Zero Snake Oil**: Never fabricate experiments, baselines, p-values, citations, or proofs (`author-required` stays explicit). Never apply or recommend Tier-D evasion tricks (homoglyphs, zero-width chars, white-text prompt injection, back-translation spinners, intentional typos).
+6. **Zero Host Interference**: Pure file-copy install (0 symlinks, 0 delete APIs, 0 `shell: true`), never touches global host `config.json`, `settings.json`, `mcp_config.json`, or `AGENTS.md`.
+
+## Key Files
+- `plugin.json` — Strict 10-key Antigravity plugin manifest
+- `.claude-plugin/marketplace.json` — Claude Code marketplace manifest
+- `src/index.mjs` — Full programmatic ESM API barrel
+- `registry/` — 3D YAML venue registry (8 publishers x 9 CS subfield souls x 52 CORE A/A* venues)
+- `data/` — Frozen empirical datasets (656-paper pre-2023 CS stylometry baselines, OpenReview calibration, 4-layer AI signals catalog, 28-method De-AI myth-vs-evidence matrix)

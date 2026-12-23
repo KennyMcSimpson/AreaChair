@@ -1,0 +1,79 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Natural Language Processing
+subfieldId: nlp
+displayName: "Natural Language Processing"
+stagingSubfieldKey: nlp
+defaultStylometrySubfield: nlp
+stylometrySubfields:
+  - nlp
+reviewCulture: "Unified around ACL Rolling Review (ARR) decoupling Soundness from Excitement/Overall Assessment with Main vs. Findings commitment tiers, alongside TACL's rigorous journal letter-grade (a/b/c/d) workflow. Emphasizes hypothesis-driven evaluation, statistical rigor, prompt/contamination controls, human evaluation quality, and mandatory Limitations/Ethics sections."
+defaultUnwrittenNorms:
+  - "Unified around ACL Rolling Review (ARR) decoupling Soundness from Excitement/Overall Assessment with Main vs. Findings commitment tiers, alongside TACL's rigorous journal letter-grade (a/b/c/d) workflow. Emphasizes hypothesis-driven evaluation, statistical rigor, prompt/contamination controls, human evaluation quality, and mandatory Limitations/Ethics sections."
+  - "Champion expectation: Insightful empirical discovery, rigorous diagnostic benchmark, or clean general method with thorough error analysis"
+  - "Champion expectation: Methodologically bulletproof experimental controls (contamination checks, multi-seed significance, calibrated human eval)"
+  - "Champion expectation: High reproducibility and transparent limitations that raise community standards"
+defaultFatalRejectionTriggers:
+  - "Evaluating only on one proprietary LLM or uncalibrated LLM-as-a-judge without human validation"
+  - "Prompt sensitivity, data contamination, or single-run results lacking statistical significance tests"
+  - "English-only claims framed as universal language findings without acknowledging typological limits"
+  - "Prompt-engineering wrapper framed as fundamental algorithmic novelty without deep mechanistic analysis"
+  - "Missing or boilerplate Limitations / Ethics section or weak human-annotator agreement reporting"
+defaultChampionTriggers:
+  - "Insightful empirical discovery, rigorous diagnostic benchmark, or clean general method with thorough error analysis"
+  - "Methodologically bulletproof experimental controls (contamination checks, multi-seed significance, calibrated human eval)"
+  - "High reproducibility and transparent limitations that raise community standards"
+defaultStorytellingArc:
+  openingMove: "Establish a grounded linguistic, reasoning, or LLM-behavioral puzzle and state explicit falsifiable research questions (73.0% of pre-2023 NLP abstracts use neutral domain setup with calibrated hedging)."
+  requiredNarrativeBeats:
+    - "Linguistic or LLM-Behavioral Motivation: define a real language understanding, generation, alignment, or evaluation challenge."
+    - "Concrete Research Questions / Hypotheses: state testable claims rather than chasing a single leaderboard."
+    - "Controlled Methodology: specify exact prompts, decoding parameters, training data, and leakage/contamination controls."
+    - "Multi-Dataset & Multi-Model Evaluation: test across model families/sizes with statistical significance and human evaluation where automatic metrics saturate."
+    - "Deep Error Analysis & Case Studies: categorize where and why the method succeeds and fails linguistically."
+    - "Dedicated Limitations & Ethics Sections: candidly bound language coverage, cultural bias, compute cost, and dual-use risks."
+  classicPitfalls:
+    - "Relying on a single prompt template, single proprietary LLM, or unvalidated LLM-as-a-judge."
+    - "Making universal language claims from English-only benchmarks (Bender Rule violation)."
+    - "Omitting mandatory Limitations, contamination checks, or qualitative error taxonomy."
+pre2023StylometryBaselines:
+  - stylometryKey: nlp
+    pre2023PaperCount: 74
+    sentenceLengthMean: 23.0755
+    withinDocSentenceCvMean: 0.3512
+    rootTtrMean: 8.1269
+    firstPersonPluralPer1k: 26.09
+    passivePer1k: 7.0753
+    claimToHedgeRatio: 1.8817
+    llmCompositePre2023Per10k: 62.793
+    llmCompositePost2023Per10k: 118.43
+    post2023LiftRatio: 1.886
+matcherKeywords:
+  - "natural language"
+  - "language model"
+  - llm
+  - "machine translation"
+  - "question answering"
+  - summarization
+  - parsing
+  - tokenization
+  - prompting
+  - retrieval-augmented
+  - rag
+  - multilingual
+  - dialogue
+  - hallucination
+  - reasoning
+  - corpus
+  - annotation
+  - bleu
+  - rouge
+  - f1
+  - perplexity
+  - "instruction tuning"
+  - semantic
+  - syntactic
+  - pragmatic
+  - benchmark
+  - "human evaluation"
+  - co-reference
+  - "named entity"
+  - "text generation"

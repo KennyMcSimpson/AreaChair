@@ -1,0 +1,13 @@
+# AreaChair 3D Registry — Layer 1 Publisher: Theoretical Computer Science Societies (ACM SIGACT / IEEE FOCS / SIAM)
+publisherId: siam-theory
+name: "Theoretical Computer Science Societies (ACM SIGACT / IEEE FOCS / SIAM)"
+homepage: "https://www.sigact.org"
+defaultTemplate: theory_single_column
+defaultColumns: 1
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages: []
+defaultExtensionRequirementPct: 0
+defaultArtifactEvaluation: optional
+submissionPlatforms:
+  - HotCRP
+formattingNotes: "Single-column 10-page extended abstract with unlimited mandatory full-proof appendix. Strictly binary Accept/Reject with zero rebuttal or R&R rounds."

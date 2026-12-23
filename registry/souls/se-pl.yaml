@@ -1,0 +1,76 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Software Engineering & Programming Languages
+subfieldId: se-pl
+displayName: "Software Engineering & Programming Languages"
+stagingSubfieldKey: se_pl
+defaultStylometrySubfield: se_pl
+stylometrySubfields:
+  - se_pl
+reviewCulture: "Dual culture uniting empirical/automated Software Engineering (ICSE/FSE/ASE/TSE/TOSEM — heavy emphasis on multi-project benchmarks, developer studies, four-axis Threats to Validity, and mandatory Open Science replication packages) with formal/implementation Programming Languages (POPL/PLDI/OOPSLA under PACMPL — A/B/C/D champion scores, two-round Conditional Accept/Major Revision, mechanized proofs, and real compiler/runtime implementations)."
+defaultUnwrittenNorms:
+  - "Dual culture uniting empirical/automated Software Engineering (ICSE/FSE/ASE/TSE/TOSEM — heavy emphasis on multi-project benchmarks, developer studies, four-axis Threats to Validity, and mandatory Open Science replication packages) with formal/implementation Programming Languages (POPL/PLDI/OOPSLA under PACMPL — A/B/C/D champion scores, two-round Conditional Accept/Major Revision, mechanized proofs, and real compiler/runtime implementations)."
+  - "Champion expectation: Crystal-clear motivating example that makes the insight obvious in 2 minutes, backed by mechanized proofs (PL) or large-scale real-world bug/productivity wins (SE)"
+  - "Champion expectation: Reusable open-source tool/artifact earning ACM Functional & Reusable badges"
+  - "Champion expectation: Honest scoping of expressiveness limits (PL) or threats to validity (SE)"
+defaultFatalRejectionTriggers:
+  - "SE: missing, boilerplate, or superficial Threats to Validity; small/toy single-language project selection; missing replication package"
+  - "SE: high false-positive rates or unrealistic developer-effort assumptions in automated bug-finding/repair tools"
+  - "PL: unverified or hand-waved soundness proofs, brittle ad-hoc semantics, or formalism detached from real language features"
+  - "PLDI/OOPSLA: purely paper design without a working compiler/runtime implementation or evaluation on realistic programs"
+  - "LLM-for-SE papers lacking data-leakage checks (benchmark contamination from GitHub training data) or strong non-LLM static/dynamic baselines"
+defaultChampionTriggers:
+  - "Crystal-clear motivating example that makes the insight obvious in 2 minutes, backed by mechanized proofs (PL) or large-scale real-world bug/productivity wins (SE)"
+  - "Reusable open-source tool/artifact earning ACM Functional & Reusable badges"
+  - "Honest scoping of expressiveness limits (PL) or threats to validity (SE)"
+defaultStorytellingArc:
+  openingMove: "For PL (Simon Peyton Jones): open with a motivating code example and an intuitive Section 2 walkthrough before formal rules; for SE: anchor on concrete developer pain, crisp RQs, and multi-project validation (lowest decorative modifier density after Theory; high passive/tool-subject voice)."
+  requiredNarrativeBeats:
+    - "Developer or Language Pain Point: anchor the problem with a concrete motivating code example showing why current tools/type systems/compilers fail."
+    - "Core Formalism or SE Technique: present the intuition via the running example before introducing inference rules, semantics, or pipeline architecture."
+    - "Soundness / Correctness Argument: prove metatheory (progress/preservation/soundness, ideally mechanized in Coq/Lean/Isabelle for PL) or formalize empirical study design (RQs, sampling, statistical protocol for SE)."
+    - "Realistic Evaluation: test on diverse real-world codebases, industrial suites, or developer studies with strong competing tools and human-effort/false-positive metrics."
+    - "Threats to Validity & Artifact Availability: explicitly dissect construct, internal, external, and conclusion validity (SE) or expressiveness/completeness bounds (PL) alongside a clean replication package."
+  classicPitfalls:
+    - "PL: dumping pages of inference rules without an intuitive running example, or hand-waving soundness proofs."
+    - "SE: missing or boilerplate 4-axis Threats to Validity, missing replication package, or tiny single-repo samples."
+    - "LLM4SE: ignoring GitHub benchmark contamination or failing to beat static/dynamic analysis baselines."
+pre2023StylometryBaselines:
+  - stylometryKey: se_pl
+    pre2023PaperCount: 64
+    sentenceLengthMean: 23.264
+    withinDocSentenceCvMean: 0.3564
+    rootTtrMean: 8.0276
+    firstPersonPluralPer1k: 18.5663
+    passivePer1k: 11.1741
+    claimToHedgeRatio: 1.1867
+    llmCompositePre2023Per10k: 23.207
+    llmCompositePost2023Per10k: 29.623
+    post2023LiftRatio: 1.276
+matcherKeywords:
+  - "software engineering"
+  - "programming language"
+  - compiler
+  - "type system"
+  - "static analysis"
+  - "dynamic analysis"
+  - "program synthesis"
+  - "program repair"
+  - "automated testing"
+  - fuzzing
+  - "symbolic execution"
+  - "formal verification"
+  - coq
+  - lean
+  - isabelle
+  - smt
+  - z3
+  - llvm
+  - bytecode
+  - "garbage collection"
+  - refactoring
+  - "bug detection"
+  - "code review"
+  - "developer study"
+  - "repository mining"
+  - "pull request"
+  - "threats to validity"
+  - "operational semantics"

@@ -1,0 +1,81 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Databases, Data Mining & Information Retrieval
+subfieldId: db-dm-ir
+displayName: "Databases, Data Mining & Information Retrieval"
+stagingSubfieldKey: databases_dm_ir
+defaultStylometrySubfield: db_dm_ir
+stylometrySubfields:
+  - db_dm_ir
+reviewCulture: "Pioneered continuous and multi-round journal-conference revision models (PVLDB monthly rolling Revise, SIGMOD/PACMMOD 4-cycle Revision) alongside multi-cycle OpenReview tracks (KDD Research/ADS, SIGIR) and archival TKDE. Obsessively data-driven: standard workloads (TPC-C/TPC-H/YCSB, BEIR/MS MARCO/TREC), fair system tuning, bottleneck breakdowns, and scalability."
+defaultUnwrittenNorms:
+  - "Pioneered continuous and multi-round journal-conference revision models (PVLDB monthly rolling Revise, SIGMOD/PACMMOD 4-cycle Revision) alongside multi-cycle OpenReview tracks (KDD Research/ADS, SIGIR) and archival TKDE. Obsessively data-driven: standard workloads (TPC-C/TPC-H/YCSB, BEIR/MS MARCO/TREC), fair system tuning, bottleneck breakdowns, and scalability."
+  - "Champion expectation: Clean algorithmic/architectural breakthrough validated on real, skewed, concurrent workloads with full bottleneck attribution"
+  - "Champion expectation: Honest Pareto trade-off analysis (memory vs. latency, accuracy vs. throughput) and reproducible open artifacts"
+  - "Champion expectation: Clear separation of generalizable principle from system-specific engineering"
+defaultFatalRejectionTriggers:
+  - "Missing standard industry benchmarks (TPC-C/TPC-H/YCSB for DB; TREC/BEIR/BM25+SPLADE+strong neural baselines for IR)"
+  - "Untuned or strawman baseline configurations (e.g., default PostgreSQL/RocksDB without proper buffer-pool sizing)"
+  - "Showing speedup numbers without microbenchmarking WHY (CPU vs. I/O vs. lock contention vs. cache misses)"
+  - "Failing to execute specific scaling or baseline experiments requested during a Revision round"
+  - "Purely engineering integration lacking a generalizable data-management algorithm, cost model, or systems principle"
+defaultChampionTriggers:
+  - "Clean algorithmic/architectural breakthrough validated on real, skewed, concurrent workloads with full bottleneck attribution"
+  - "Honest Pareto trade-off analysis (memory vs. latency, accuracy vs. throughput) and reproducible open artifacts"
+  - "Clear separation of generalizable principle from system-specific engineering"
+defaultStorytellingArc:
+  openingMove: "Frame a concrete data-scale, concurrency, skew, or retrieval bottleneck and state the structural reason existing engines or algorithms degrade, backed by asymptotic complexity and standard benchmarks."
+  requiredNarrativeBeats:
+    - "Data-Intensive Scale Bottleneck: frame an authentic query-processing, storage, indexing, mining, or retrieval bottleneck at scale."
+    - "Structural Gap in Prior Systems/Algorithms: explain precisely why existing indexes, optimizers, or rankers degrade under skew, updates, or scale."
+    - "Principled Algorithm / System Design + Complexity: state invariants, asymptotic/I/O complexity, and system integration cleanly."
+    - "Comprehensive Standard Benchmarks: evaluate on TPC/YCSB/real traces (DB) or TREC/MS MARCO/production logs (IR/DM) against properly tuned SOTA engines."
+    - "Deep Microbenchmarks, Sensitivity & Ablations: break down CPU/IO/memory/network bottlenecks, skew sensitivity, and latency vs. quality Pareto frontiers."
+    - "Reproducibility & Applicability Scope: document exact tuning parameters, hardware specs, and workload boundaries."
+  classicPitfalls:
+    - "Comparing against untuned default PostgreSQL/RocksDB or weak un-tuned BM25 baselines."
+    - "Reporting aggregate speedups without CPU/I/O/lock/cache microbenchmark attribution."
+    - "Using stale toy datasets (MovieLens-100K/Cora) or failing temporal split hygiene."
+pre2023StylometryBaselines:
+  - stylometryKey: db_dm_ir
+    pre2023PaperCount: 62
+    sentenceLengthMean: 23.8214
+    withinDocSentenceCvMean: 0.4403
+    rootTtrMean: 8.0294
+    firstPersonPluralPer1k: 23.2319
+    passivePer1k: 8.1499
+    claimToHedgeRatio: 1.6849
+    llmCompositePre2023Per10k: 36.534
+    llmCompositePost2023Per10k: 55.736
+    post2023LiftRatio: 1.526
+matcherKeywords:
+  - database
+  - sql
+  - "query optimization"
+  - index
+  - b-tree
+  - lsm-tree
+  - transaction
+  - "concurrency control"
+  - mvcc
+  - oltp
+  - olap
+  - tpc-c
+  - tpc-h
+  - ycsb
+  - postgresql
+  - rocksdb
+  - "vector search"
+  - ann
+  - "graph mining"
+  - "data mining"
+  - recommender
+  - "information retrieval"
+  - ranking
+  - bm25
+  - "dense retrieval"
+  - "ms marco"
+  - beir
+  - trec
+  - ndcg
+  - "stream processing"
+  - "knowledge graph"
+  - "anomaly detection"

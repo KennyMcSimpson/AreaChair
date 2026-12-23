@@ -1,0 +1,18 @@
+# AreaChair 3D Registry — Layer 1 Publisher: Computer Vision Foundation (IEEE/CVF & ECVA)
+publisherId: cvf
+name: "Computer Vision Foundation (IEEE/CVF & ECVA)"
+homepage: "https://www.thecvf.com"
+defaultTemplate: cvpr_or_lncs
+defaultColumns: 2
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - titlesec
+  - savetrees
+  - fullpage
+  - geometry
+defaultExtensionRequirementPct: 0
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - OpenReview
+  - "OpenReview / CMT"
+formattingNotes: "Strict 8-page two-column CVPR/ICCV or 14-page single-column Springer LNCS ECCV templates with mandatory visual/ablation rigor and irresponsible-reviewer desk-reject safeguards."

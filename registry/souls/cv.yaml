@@ -1,0 +1,79 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Computer Vision
+subfieldId: cv
+displayName: "Computer Vision"
+stagingSubfieldKey: computer_vision
+defaultStylometrySubfield: cv
+stylometrySubfields:
+  - cv
+reviewCulture: "Highly visual, empirical, fast-moving conference ecosystem (CVPR/ICCV/ECCV) paired with an exhaustive archival flagship journal (IEEE TPAMI) enforcing strict >=30% extension deltas, qualitative honesty, compute/latency fairness, and harsh penalties for irresponsible reviewing."
+defaultUnwrittenNorms:
+  - "Highly visual, empirical, fast-moving conference ecosystem (CVPR/ICCV/ECCV) paired with an exhaustive archival flagship journal (IEEE TPAMI) enforcing strict >=30% extension deltas, qualitative honesty, compute/latency fairness, and harsh penalties for irresponsible reviewing."
+  - "Champion expectation: Unmistakable visual quality leap or newly unlocked capability backed by clean ablations"
+  - "Champion expectation: Simple, plug-and-play representation or geometric insight that transfers cleanly across tasks"
+  - "Champion expectation: Honest failure visualizations and reproducible code/checkpoint commitments"
+defaultFatalRejectionTriggers:
+  - "Unfair backbone, pretraining-data, or resolution mismatch against baselines"
+  - "Cherry-picked qualitative visuals hiding artifacts, temporal flicker, or catastrophic failure cases"
+  - "Unmotivated module stacking ('attention + contrastive + diffusion tweak') with marginal gains"
+  - "Missing inference speed, memory overhead, or generalization across datasets"
+  - "For TPAMI: resubmitting a conference paper with cosmetic padding below the >=30% substantial-extension bar"
+defaultChampionTriggers:
+  - "Unmistakable visual quality leap or newly unlocked capability backed by clean ablations"
+  - "Simple, plug-and-play representation or geometric insight that transfers cleanly across tasks"
+  - "Honest failure visualizations and reproducible code/checkpoint commitments"
+defaultStorytellingArc:
+  openingMove: "Anchor immediately on a crisp visual/geometric/generative bottleneck backed by a high-contrast Figure 1 teaser (25.8% of pre-2023 CV abstracts lead directly with the proposed method; shortest sentences in CS at 21.9 words)."
+  requiredNarrativeBeats:
+    - "Visual Teaser (Figure 1): communicate the task, failure of prior art, and your qualitative/quantitative win in one glance."
+    - "Problem & Visual Bottleneck: pinpoint the geometric, semantic, temporal, or generative failure mode."
+    - "Principled Formulation: motivate architecture/loss/representation choices visually and mathematically."
+    - "Standard Benchmarks + Fair Compute: compare against latest SOTA under identical backbones, pretraining data, and resolution."
+    - "Visual & Quantitative Ablations: show both table ablations and honest qualitative comparisons including failure cases."
+    - "Efficiency, Generalization & Limitations: report FLOPs/FPS/VRAM, out-of-domain transfer, and edge-case breakdowns."
+  classicPitfalls:
+    - "Unfair backbone, pretraining-data, or input-resolution mismatches against baselines."
+    - "Cherry-picked visual crops hiding artifacts, flicker, or geometric collapse."
+    - "Unmotivated module stacking without FLOPs, FPS, VRAM, or cross-dataset transfer reporting."
+pre2023StylometryBaselines:
+  - stylometryKey: cv
+    pre2023PaperCount: 66
+    sentenceLengthMean: 21.904
+    withinDocSentenceCvMean: 0.352
+    rootTtrMean: 8.3939
+    firstPersonPluralPer1k: 26.2881
+    passivePer1k: 7.3607
+    claimToHedgeRatio: 3.0294
+    llmCompositePre2023Per10k: 56.958
+    llmCompositePost2023Per10k: 115.436
+    post2023LiftRatio: 2.027
+matcherKeywords:
+  - "computer vision"
+  - image
+  - video
+  - "3d reconstruction"
+  - nerf
+  - "gaussian splatting"
+  - "object detection"
+  - "semantic segmentation"
+  - "instance segmentation"
+  - "pose estimation"
+  - "optical flow"
+  - "depth estimation"
+  - super-resolution
+  - "point cloud"
+  - "vision transformer"
+  - diffusion
+  - multimodal
+  - vlm
+  - imagenet
+  - coco
+  - psnr
+  - ssim
+  - fid
+  - miou
+  - map
+  - camera
+  - stereo
+  - tracking
+  - "visual recognition"
+  - rendering

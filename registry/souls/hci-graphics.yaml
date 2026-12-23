@@ -1,0 +1,79 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Human-Computer Interaction & Computer Graphics
+subfieldId: hci-graphics
+displayName: "Human-Computer Interaction & Computer Graphics"
+stagingSubfieldKey: hci_graphics
+defaultStylometrySubfield: hci_graphics
+stylometrySubfields:
+  - hci_graphics
+reviewCulture: "Journal-first and Revise-and-Resubmit (R&R) heavy communities (CHI 5-week R&R with 1AC/2AC, UIST R&R + live demo rigor, SIGGRAPH/ACM TOG 1-5 champion-scale + Major/Minor Revision, IEEE VIS/TVCG 2-round conditional accept). Demands visual/video proof, Wobbrock contribution alignment (HCI), ethical participant justification, and perceptual/artistic or interactive fidelity."
+defaultUnwrittenNorms:
+  - "Journal-first and Revise-and-Resubmit (R&R) heavy communities (CHI 5-week R&R with 1AC/2AC, UIST R&R + live demo rigor, SIGGRAPH/ACM TOG 1-5 champion-scale + Major/Minor Revision, IEEE VIS/TVCG 2-round conditional accept). Demands visual/video proof, Wobbrock contribution alignment (HCI), ethical participant justification, and perceptual/artistic or interactive fidelity."
+  - "Champion expectation: Jaw-dropping visual/interactive demo paired with an elegant, reproducible formulation (SIGGRAPH/UIST)"
+  - "Champion expectation: Deep, surprising human insights or transformative conceptual framework backed by ethical, rigorous participant methodology (CHI/TVCG)"
+  - "Champion expectation: Candid limitations and clear, reusable takeaways for designers, practitioners, or rendering engineers"
+defaultFatalRejectionTriggers:
+  - "CHI: convenience sample (e.g., 10 CS students) generalizing to broad populations without justification, or missing IRB/ethics/positionality discussion"
+  - "CHI/UIST: mismatch between claimed contribution type and evaluation method, or 'so what?' unsurprising design findings"
+  - "UIST: unconvincing or non-working prototype lacking compelling video demonstration of real interactive capability"
+  - "SIGGRAPH/TOG: visual artifacts hidden by cherry-picked views, weak comparisons to modern SOTA renderers/solvers, or lack of reproducible algorithmic detail"
+  - "TVCG/VIS: ad-hoc visual encoding lacking perceptual justification, domain-expert validation, or generalizable visualization design lessons"
+defaultChampionTriggers:
+  - "Jaw-dropping visual/interactive demo paired with an elegant, reproducible formulation (SIGGRAPH/UIST)"
+  - "Deep, surprising human insights or transformative conceptual framework backed by ethical, rigorous participant methodology (CHI/TVCG)"
+  - "Candid limitations and clear, reusable takeaways for designers, practitioners, or rendering engineers"
+defaultStorytellingArc:
+  openingMove: "For HCI: open with a vivid human workflow tension and explicitly declare your Wobbrock contribution type; for Graphics/Vis: open with a compelling visual teaser and working video demo (strongest human-centered \"we/our\" voice in CS at 29.6/1k)."
+  requiredNarrativeBeats:
+    - "Human or Visual Experience Hook: open with a vivid real-world human workflow pain point (HCI) or compelling visual teaser figure (Graphics/Vis)."
+    - "Declared Contribution & Design Rationale: explicitly ground the contribution type (Wobbrock taxonomy for HCI) or mathematical/perceptual formulation (Graphics/Vis)."
+    - "Interactive System, Algorithm, or Study Design: detail hardware/software/rendering mechanics or rigorous qualitative/quantitative study protocol with transparent participant recruitment and ethics."
+    - "Multi-Faceted Evidence: combine compelling demo videos/visual comparisons (Graphics/UIST), statistical/thematic human-centered validation (CHI/TVCG), and ablation/performance measurements."
+    - "Design Implications, Failure Cases & Positionality/Limitations: reflect candidly on generalizability, visual artifacts, accessibility, and ecological validity."
+  classicPitfalls:
+    - "CHI: overgeneralizing from a tiny student convenience sample or omitting IRB/positionality."
+    - "UIST: staged or non-working prototype video lacking real latency/accuracy evaluation."
+    - "SIGGRAPH/TVCG: cherry-picked renders hiding visual artifacts, rainbow colormaps, or non-reproducible solver omissions."
+pre2023StylometryBaselines:
+  - stylometryKey: hci_graphics
+    pre2023PaperCount: 60
+    sentenceLengthMean: 23.174
+    withinDocSentenceCvMean: 0.3333
+    rootTtrMean: 8.1938
+    firstPersonPluralPer1k: 29.614
+    passivePer1k: 6.4516
+    claimToHedgeRatio: 1.2394
+    llmCompositePre2023Per10k: 45.478
+    llmCompositePost2023Per10k: 68.925
+    post2023LiftRatio: 1.516
+matcherKeywords:
+  - "human-computer interaction"
+  - "user study"
+  - usability
+  - accessibility
+  - ethnography
+  - interview
+  - "participatory design"
+  - "interactive system"
+  - haptics
+  - vr
+  - ar
+  - "mixed reality"
+  - fabrication
+  - gestural
+  - visualization
+  - "visual analytics"
+  - colormap
+  - rendering
+  - "ray tracing"
+  - "path tracing"
+  - mesh
+  - "geometry processing"
+  - simulation
+  - cloth
+  - fluid
+  - animation
+  - shader
+  - "inverse rendering"
+  - brdf
+  - irb
+  - "thematic analysis"

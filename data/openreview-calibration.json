@@ -1,0 +1,886 @@
+{
+  "schemaVersion": "1.0.0",
+  "schema_version": "1.0.0",
+  "artifact": "openreview-calibration",
+  "generated_at_utc": "2026-12-23T20:53:35Z",
+  "curated_at": "2026-12-24",
+  "provenance": {
+    "openreview_live_api_status": "Unauthenticated requests to api2.openreview.net and api.openreview.net returned HTTP 403 ChallengeRequiredError (openreview.net/challenge). Per strict no-bypass policy, no anti-bot challenge was bypassed.",
+    "primary_public_archives": [
+      {
+        "dataset": "nhop/OpenReview",
+        "url": "https://huggingface.co/datasets/nhop/OpenReview",
+        "contents": "Real OpenReview submissions, forum IDs, individual reviews, normalized ratings/confidences, AC meta-reviews, and rebuttal/discussion threads."
+      },
+      {
+        "dataset": "smallari/openreview-iclr2024-peer-reviews-RAW",
+        "url": "https://huggingface.co/datasets/smallari/openreview-iclr2024-peer-reviews-RAW",
+        "contents": "Real ICLR 2024 OpenReview submissions with exact Oral/Spotlight/Poster/Reject tiers and raw review ratings."
+      }
+    ],
+    "rating_scale_decoding_verified": {
+      "ICLR_2022_to_2024": "Verified 1:1 against smallari raw ratings on forum BIglOUjfXX ([0.2, 0.4, 0.4, 0.2] == [3, 5, 5, 3]); {0.0:1, 0.2:3, 0.4:5, 0.6:6, 0.8:8, 1.0:10}.",
+      "NeurIPS_2022_to_2024": "Linear 1-10 integer scale: raw = round(norm * 9) + 1.",
+      "CoRL_2024": "Linear 1-4 integer scale: raw = round(norm * 3) + 1.",
+      "COLM_2024": "Linear 1-9 integer scale: raw = round(norm * 8) + 1.",
+      "confidence_1_5": "Verified 1:1 against smallari raw confidences on BIglOUjfXX ([0.75, 0.5, 0.5, 0.75] == [4, 3, 3, 4]); raw = round(norm * 4) + 1."
+    },
+    "reproducibility_command": "python crawl_openreview.py --analyze-only",
+    "openreview_sample_file": "openreview_sample.jsonl",
+    "openreview_sample_sha256": "409655f6a40a9eacab4295df594a65dff7bebbaab9f4acfa080160558033c282"
+  },
+  "calibration_highlights": {
+    "total_papers": 143,
+    "total_individual_reviews": 556,
+    "papers_with_ac_meta_review": 143,
+    "total_discussion_comments": 1345,
+    "split_papers_count": 66,
+    "raw_mean_accuracy_on_splits_pct": 69.7,
+    "confidence_weighted_accuracy_on_splits_pct": 72.73,
+    "ac_overrides_total": 21,
+    "ac_override_accepts": 16,
+    "ac_override_rejects": 5,
+    "rebuttal_resolved_accept_rate_pct": 73.08,
+    "champion_advocacy_accept_rate_pct": 81.82,
+    "top_rejection_lift_themes": [
+      { "theme": "overclaiming_or_unsupported_claims", "reject_vs_accept_lift": 2.477, "clear_reject_vs_clear_accept_lift": 2.976 },
+      { "theme": "limited_novelty_or_incremental", "reject_vs_accept_lift": 1.712, "clear_reject_vs_clear_accept_lift": 1.987 },
+      { "theme": "insufficient_ablations_or_analysis", "reject_vs_accept_lift": 1.23, "clear_reject_vs_clear_accept_lift": 0.946 },
+      { "theme": "reproducibility_or_missing_details", "reject_vs_accept_lift": 1.192, "clear_reject_vs_clear_accept_lift": 1.495 }
+    ],
+    "reviewer_archetype_count": 6
+  },
+  "corpus_summary": {
+    "total_papers": 143,
+    "total_individual_reviews": 556,
+    "avg_reviews_per_paper": 3.89,
+    "papers_with_ac_meta_review": 143,
+    "papers_with_discussion_comments": 131,
+    "total_discussion_comments": 1345,
+    "by_venue": {
+      "COLM 2024": 4,
+      "CoRL 2024": 3,
+      "ICLR 2022": 18,
+      "ICLR 2023": 26,
+      "ICLR 2024": 43,
+      "NeurIPS 2022": 10,
+      "NeurIPS 2023": 18,
+      "NeurIPS 2024": 21
+    },
+    "by_stratum": {
+      "accept_clear": 39,
+      "accept_oral": 5,
+      "accept_spotlight": 8,
+      "borderline_accept": 40,
+      "borderline_reject": 27,
+      "reject_clear": 24
+    },
+    "by_decision_label": { "Accept": 74, "Accept (oral)": 5, "Accept (poster)": 5, "Accept (spotlight)": 8, "Reject": 51 },
+    "by_source_dataset": { "nhop/OpenReview": 143 }
+  },
+  "accept_vs_borderline_vs_reject": {
+    "group_metrics": {
+      "accept_all": {
+        "paper_count": 92,
+        "review_count": 351,
+        "paper_mean_rating_10pt": { "mean": 6.443, "median": 6.422, "std": 0.822 },
+        "paper_rating_spread_10pt": { "mean": 1.893, "median": 2 },
+        "individual_rating_10pt": { "mean": 6.436, "median": 6, "std": 1.279 },
+        "reviewer_confidence_1_5": { "mean": 3.567, "median": 4 },
+        "review_word_count": { "mean": 413.738, "median": 342 },
+        "discussion_comments_per_paper": { "mean": 9.891, "median": 9.5 }
+      },
+      "accept_clear_incl_oral_spotlight": {
+        "paper_count": 52,
+        "review_count": 198,
+        "paper_mean_rating_10pt": { "mean": 6.828, "median": 6.667, "std": 0.784 },
+        "paper_rating_spread_10pt": { "mean": 1.625, "median": 2 },
+        "individual_rating_10pt": { "mean": 6.811, "median": 6, "std": 1.194 },
+        "reviewer_confidence_1_5": { "mean": 3.601, "median": 4 },
+        "review_word_count": { "mean": 427.465, "median": 357 },
+        "discussion_comments_per_paper": { "mean": 9.192, "median": 8 }
+      },
+      "borderline_all": {
+        "paper_count": 67,
+        "review_count": 265,
+        "paper_mean_rating_10pt": { "mean": 5.504, "median": 5.75, "std": 0.85 },
+        "paper_rating_spread_10pt": { "mean": 2.621, "median": 3 },
+        "individual_rating_10pt": { "mean": 5.489, "median": 6, "std": 1.488 },
+        "reviewer_confidence_1_5": { "mean": 3.558, "median": 4 },
+        "review_word_count": { "mean": 439.668, "median": 379 },
+        "discussion_comments_per_paper": { "mean": 11.328, "median": 11 }
+      },
+      "borderline_accept": {
+        "paper_count": 40,
+        "review_count": 153,
+        "paper_mean_rating_10pt": { "mean": 5.943, "median": 5.9, "std": 0.559 },
+        "paper_rating_spread_10pt": { "mean": 2.241, "median": 2 },
+        "individual_rating_10pt": { "mean": 5.951, "median": 6, "std": 1.219 },
+        "reviewer_confidence_1_5": { "mean": 3.523, "median": 4 },
+        "review_word_count": { "mean": 395.974, "median": 326 },
+        "discussion_comments_per_paper": { "mean": 10.8, "median": 11 }
+      },
+      "borderline_reject": {
+        "paper_count": 27,
+        "review_count": 112,
+        "paper_mean_rating_10pt": { "mean": 4.854, "median": 4.8, "std": 0.79 },
+        "paper_rating_spread_10pt": { "mean": 3.185, "median": 3 },
+        "individual_rating_10pt": { "mean": 4.857, "median": 5, "std": 1.586 },
+        "reviewer_confidence_1_5": { "mean": 3.607, "median": 4 },
+        "review_word_count": { "mean": 499.357, "median": 413 },
+        "discussion_comments_per_paper": { "mean": 12.111, "median": 11 }
+      },
+      "reject_clear": {
+        "paper_count": 24,
+        "review_count": 93,
+        "paper_mean_rating_10pt": { "mean": 3.728, "median": 4, "std": 0.536 },
+        "paper_rating_spread_10pt": { "mean": 1.667, "median": 2 },
+        "individual_rating_10pt": { "mean": 3.688, "median": 3, "std": 0.984 },
+        "reviewer_confidence_1_5": { "mean": 3.839, "median": 4 },
+        "review_word_count": { "mean": 419.935, "median": 395 },
+        "discussion_comments_per_paper": { "mean": 4.5, "median": 3.5 }
+      },
+      "reject_all": {
+        "paper_count": 51,
+        "review_count": 205,
+        "paper_mean_rating_10pt": { "mean": 4.324, "median": 4.25, "std": 0.884 },
+        "paper_rating_spread_10pt": { "mean": 2.471, "median": 2 },
+        "individual_rating_10pt": { "mean": 4.327, "median": 5, "std": 1.467 },
+        "reviewer_confidence_1_5": { "mean": 3.712, "median": 4 },
+        "review_word_count": { "mean": 463.327, "median": 409 },
+        "discussion_comments_per_paper": { "mean": 8.529, "median": 8 }
+      }
+    },
+    "weakness_theme_separation": {
+      "missing_or_weak_baselines": {
+        "overall_review_count": 274,
+        "overall_review_pct": 49.28,
+        "accept_all_pct": 47.29,
+        "borderline_pct": 50.94,
+        "reject_all_pct": 52.68,
+        "clear_accept_pct": 47.47,
+        "clear_reject_pct": 48.39,
+        "reject_vs_accept_lift": 1.114,
+        "clear_reject_vs_clear_accept_lift": 1.019
+      },
+      "insufficient_ablations_or_analysis": {
+        "overall_review_count": 134,
+        "overall_review_pct": 24.1,
+        "accept_all_pct": 22.22,
+        "borderline_pct": 26.04,
+        "reject_all_pct": 27.32,
+        "clear_accept_pct": 22.73,
+        "clear_reject_pct": 21.51,
+        "reject_vs_accept_lift": 1.23,
+        "clear_reject_vs_clear_accept_lift": 0.946
+      },
+      "limited_novelty_or_incremental": {
+        "overall_review_count": 94,
+        "overall_review_pct": 16.91,
+        "accept_all_pct": 13.39,
+        "borderline_pct": 13.58,
+        "reject_all_pct": 22.93,
+        "clear_accept_pct": 15.15,
+        "clear_reject_pct": 30.11,
+        "reject_vs_accept_lift": 1.712,
+        "clear_reject_vs_clear_accept_lift": 1.987
+      },
+      "unclear_writing_or_notation": {
+        "overall_review_count": 264,
+        "overall_review_pct": 47.48,
+        "accept_all_pct": 46.72,
+        "borderline_pct": 49.43,
+        "reject_all_pct": 48.78,
+        "clear_accept_pct": 45.96,
+        "clear_reject_pct": 45.16,
+        "reject_vs_accept_lift": 1.044,
+        "clear_reject_vs_clear_accept_lift": 0.983
+      },
+      "overclaiming_or_unsupported_claims": {
+        "overall_review_count": 22,
+        "overall_review_pct": 3.96,
+        "accept_all_pct": 2.56,
+        "borderline_pct": 3.77,
+        "reject_all_pct": 6.34,
+        "clear_accept_pct": 2.53,
+        "clear_reject_pct": 7.53,
+        "reject_vs_accept_lift": 2.477,
+        "clear_reject_vs_clear_accept_lift": 2.976
+      },
+      "theoretical_or_proof_flaws": {
+        "overall_review_count": 242,
+        "overall_review_pct": 43.53,
+        "accept_all_pct": 45.58,
+        "borderline_pct": 41.51,
+        "reject_all_pct": 40,
+        "clear_accept_pct": 46.97,
+        "clear_reject_pct": 41.94,
+        "reject_vs_accept_lift": 0.878,
+        "clear_reject_vs_clear_accept_lift": 0.893
+      },
+      "eval_scale_or_synthetic_limitations": {
+        "overall_review_count": 210,
+        "overall_review_pct": 37.77,
+        "accept_all_pct": 37.89,
+        "borderline_pct": 35.47,
+        "reject_all_pct": 37.56,
+        "clear_accept_pct": 42.93,
+        "clear_reject_pct": 33.33,
+        "reject_vs_accept_lift": 0.991,
+        "clear_reject_vs_clear_accept_lift": 0.776
+      },
+      "reproducibility_or_missing_details": {
+        "overall_review_count": 151,
+        "overall_review_pct": 27.16,
+        "accept_all_pct": 25.36,
+        "borderline_pct": 26.79,
+        "reject_all_pct": 30.24,
+        "clear_accept_pct": 23.74,
+        "clear_reject_pct": 35.48,
+        "reject_vs_accept_lift": 1.192,
+        "clear_reject_vs_clear_accept_lift": 1.495
+      },
+      "statistical_rigor_or_variance_missing": {
+        "overall_review_count": 95,
+        "overall_review_pct": 17.09,
+        "accept_all_pct": 19.09,
+        "borderline_pct": 16.6,
+        "reject_all_pct": 13.66,
+        "clear_accept_pct": 18.18,
+        "clear_reject_pct": 16.13,
+        "reject_vs_accept_lift": 0.716,
+        "clear_reject_vs_clear_accept_lift": 0.887
+      },
+      "missing_limitations_or_ethics": {
+        "overall_review_count": 268,
+        "overall_review_pct": 48.2,
+        "accept_all_pct": 55.27,
+        "borderline_pct": 51.32,
+        "reject_all_pct": 36.1,
+        "clear_accept_pct": 51.52,
+        "clear_reject_pct": 32.26,
+        "reject_vs_accept_lift": 0.653,
+        "clear_reject_vs_clear_accept_lift": 0.626
+      }
+    }
+  },
+  "ac_disagreement_and_resolution": {
+    "split_paper_count": 66,
+    "split_paper_accept_rate_pct": 62.12,
+    "unanimous_accept_count": 50,
+    "unanimous_accept_rate_pct": 100,
+    "unanimous_reject_count": 27,
+    "unanimous_reject_rate_pct": 3.7,
+    "extreme_spread_ge4_count": 16,
+    "extreme_spread_ge4_accept_rate_pct": 50,
+    "confidence_asymmetry_on_mixed_papers": {
+      "high_conf_reject_vs_lower_conf_accept": { "paper_count": 33, "accept_rate_pct": 60.61 },
+      "high_conf_accept_vs_lower_conf_reject": { "paper_count": 20, "accept_rate_pct": 60 },
+      "balanced_confidence_mixed": { "paper_count": 11, "accept_rate_pct": 63.64 }
+    },
+    "threshold_accuracy_on_split_papers": { "raw_mean_accuracy_pct": 69.7, "confidence_weighted_mean_accuracy_pct": 72.73 },
+    "ac_overrides": { "accept_despite_mean_below_threshold_count": 16, "reject_despite_mean_at_or_above_threshold_count": 5 },
+    "meta_review_resolution_signals": {
+      "rebuttal_resolved_concerns": {
+        "paper_count": 26,
+        "pct_of_meta_reviews": 18.18,
+        "accept_count": 19,
+        "reject_count": 7,
+        "accept_rate_pct": 73.08,
+        "split_paper_count": 17,
+        "split_accept_rate_pct": 70.59
+      },
+      "concerns_remained_after_rebuttal": {
+        "paper_count": 33,
+        "pct_of_meta_reviews": 23.08,
+        "accept_count": 17,
+        "reject_count": 16,
+        "accept_rate_pct": 51.52,
+        "split_paper_count": 14,
+        "split_accept_rate_pct": 57.14
+      },
+      "explicit_disagreement_noted": {
+        "paper_count": 29,
+        "pct_of_meta_reviews": 20.28,
+        "accept_count": 17,
+        "reject_count": 12,
+        "accept_rate_pct": 58.62,
+        "split_paper_count": 20,
+        "split_accept_rate_pct": 60
+      },
+      "silent_or_nonresponsive_reviewer": {
+        "paper_count": 2,
+        "pct_of_meta_reviews": 1.4,
+        "accept_count": 0,
+        "reject_count": 2,
+        "accept_rate_pct": 0,
+        "split_paper_count": 0,
+        "split_accept_rate_pct": null
+      },
+      "champion_or_highlight_advocacy": {
+        "paper_count": 22,
+        "pct_of_meta_reviews": 15.38,
+        "accept_count": 18,
+        "reject_count": 4,
+        "accept_rate_pct": 81.82,
+        "split_paper_count": 7,
+        "split_accept_rate_pct": 71.43
+      },
+      "score_raise_noted": {
+        "paper_count": 4,
+        "pct_of_meta_reviews": 2.8,
+        "accept_count": 2,
+        "reject_count": 2,
+        "accept_rate_pct": 50,
+        "split_paper_count": 4,
+        "split_accept_rate_pct": 50
+      }
+    },
+    "verified_case_studies": [
+      {
+        "pattern": "ac_override_accept_below_threshold",
+        "forum_id": "N0I2RtD8je",
+        "forum_url": "https://openreview.net/forum?id=N0I2RtD8je",
+        "venue": "ICLR 2024",
+        "title": "Vision-Language Models are Zero-Shot Reward Models for Reinforcement Learning",
+        "decision_label": "Accept (spotlight)",
+        "decision_accept": true,
+        "rating_raw_list": [8, 8, 3, 3, 6],
+        "rating_10pt_list": [8, 8, 3, 3, 6],
+        "confidence_list": [4, 4, 4, 4, 5],
+        "rating_mean_10pt": 5.6,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 15,
+        "meta_review_excerpt": "This paper uses a VLM based reward model as a zero shot reward model for training vision-based agents for classical control environments up to MuJoCo.\n\nDespite some negative reviews, I recommend accepting this paper:\n- The proposed method is simple and works well. In particular, a CLIP model can be used out of the box.\n- The experimental results seem impressive and are likely of interest to the community.\n- The paper documents evidence that shows that larger and larger reward"
+      },
+      {
+        "pattern": "ac_override_accept_below_threshold",
+        "forum_id": "NxoFmGgWC9",
+        "forum_url": "https://openreview.net/forum?id=NxoFmGgWC9",
+        "venue": "ICLR 2024",
+        "title": "Unleashing Large-Scale Video Generative Pre-training for Visual Robot Manipulation",
+        "decision_label": "Accept (spotlight)",
+        "decision_accept": true,
+        "rating_raw_list": [3, 5, 6, 8],
+        "rating_10pt_list": [3, 5, 6, 8],
+        "confidence_list": [4, 4, 3, 5],
+        "rating_mean_10pt": 5.5,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 14,
+        "meta_review_excerpt": "The paper is concerned with understanding the utility of large autoregressive models trained on video and action data for the purpose of robot manipulation. In particular, the author propose to train contemporary GPT models on sequential data where they consume video frames, text, and states, and produce actions and future states. They use this model to perform language conditioned mobile manipulation both in simulation, CALVIN, as well as on a real robot, and demonstrate com"
+      },
+      {
+        "pattern": "ac_override_accept_below_threshold",
+        "forum_id": "Z8UfDs4J46",
+        "forum_url": "https://openreview.net/forum?id=Z8UfDs4J46",
+        "venue": "ICLR 2024",
+        "title": "Addressing Signal Delay in Deep Reinforcement Learning",
+        "decision_label": "Accept (spotlight)",
+        "decision_accept": true,
+        "rating_raw_list": [8, 6, 6, 3],
+        "rating_10pt_list": [8, 6, 6, 3],
+        "confidence_list": [3, 3, 5, 4],
+        "rating_mean_10pt": 5.75,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 9,
+        "meta_review_excerpt": "This paper formalizes a decision-making problem to match reality where the observations, impact of actions, or rewards are delayed before being given to the agent. The paper then shows that the techniques for solving partially observable environments are ineffective at dealing with delayed signals. A principled technique for dealing with signal delay is introduced, and its effectiveness is demonstrated. While the results are only for simulation, the paper accomplishes its goa"
+      },
+      {
+        "pattern": "ac_override_reject_above_threshold",
+        "forum_id": "B1tCaKP5nB",
+        "forum_url": "https://openreview.net/forum?id=B1tCaKP5nB",
+        "venue": "NeurIPS 2024",
+        "title": "A Conditional Independence Test in the Presence of Discretization",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [5, 7, 9, 3],
+        "rating_10pt_list": [5, 7, 9, 3],
+        "confidence_list": [3, 4, 5, 3],
+        "rating_mean_10pt": 6,
+        "rating_spread_10pt": 6,
+        "num_discussion_comments": 9,
+        "meta_review_excerpt": "The paper introduces a novel method for testing conditional independence when some variables are discretized, a frequent challenge in real-world data analysis. The method builds on bridge equations and nodewise regression to infer relationships among latent continuous variables, aiming to mitigate potential misjudgments of conditional independence due to discretization.\n\nWhile the approach addresses a relevant problem and is built on strong theoretical foundations, the review"
+      },
+      {
+        "pattern": "ac_override_reject_above_threshold",
+        "forum_id": "lWe3GBRem8",
+        "forum_url": "https://openreview.net/forum?id=lWe3GBRem8",
+        "venue": "ICLR 2024",
+        "title": "Offline RL for Online RL: Decoupled Policy Learning for Mitigating Exploration Bias",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [5, 8, 5, 6],
+        "rating_10pt_list": [5, 8, 5, 6],
+        "confidence_list": [3, 3, 4, 3],
+        "rating_mean_10pt": 6,
+        "rating_spread_10pt": 3,
+        "num_discussion_comments": 22,
+        "meta_review_excerpt": "This paper proposes an Offline-to-Online-to-Offline (OOO) framework for RL, where an optimistic policy is used to explore, and a decoupled pessimistic policy is trained to exploit the observed data.  The decoupling allows exploration and exploitation to respectively achieve their benefits without biasing the other.  The method is generic to optimistic and pessimistic update algorithms, and the exploration bonus, though some combinations can be more suitable for a given task. "
+      },
+      {
+        "pattern": "ac_override_reject_above_threshold",
+        "forum_id": "z3mPLBLfGY",
+        "forum_url": "https://openreview.net/forum?id=z3mPLBLfGY",
+        "venue": "ICLR 2024",
+        "title": "Generalist Equivariant Transformer Towards 3D Molecular Interaction Learning",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [5, 8, 5, 6],
+        "rating_10pt_list": [5, 8, 5, 6],
+        "confidence_list": [3, 3, 4, 5],
+        "rating_mean_10pt": 6,
+        "rating_spread_10pt": 3,
+        "num_discussion_comments": 21,
+        "meta_review_excerpt": "This paper studies 3D molecular interaction learning using Transformer. After rebuttals, some of the technical and experimental issues are not completely resolved. Thus a reject is recommended.After rebuttals, some of the technical and experimental issues are not completely resolved.NA"
+      },
+      {
+        "pattern": "high_confidence_reject_sinks_split",
+        "forum_id": "iaqgio-pOv",
+        "forum_url": "https://openreview.net/forum?id=iaqgio-pOv",
+        "venue": "ICLR 2022",
+        "title": "Analogies and Feature Attributions for Model Agnostic Explanation of Similarity Learners",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [5, 6, 6, 1, 6],
+        "rating_10pt_list": [5, 6, 6, 1, 6],
+        "confidence_list": [4, 3, 3, 5, 3],
+        "rating_mean_10pt": 4.8,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 24,
+        "meta_review_excerpt": "This paper presents two novel approaches to provide explanations for the similarity between two samples based on 1) the importance measure of individual features and 2) some of the other pairs of examples used as analogies.  The proposed approach to explain similarity prediction is a relatively less explored area, which makes the problem addressed and the proposed method unique. However, reviewers expressed concerns about evaluation methods and there were some concerns about "
+      },
+      {
+        "pattern": "high_confidence_reject_sinks_split",
+        "forum_id": "pPUoahHadAX",
+        "forum_url": "https://openreview.net/forum?id=pPUoahHadAX",
+        "venue": "ICLR 2023",
+        "title": "Evaluation of Active Feature Acquisition Methods under Missing Data",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [6, 6, 6, 8, 3],
+        "rating_10pt_list": [6, 6, 6, 8, 3],
+        "confidence_list": [2, 3, 3, 3, 4],
+        "rating_mean_10pt": 5.8,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 14,
+        "meta_review_excerpt": "This paper considers the problem of performance evaluation for active feature acquisition (AFA). In particular, they highlight the distribution shift that typically arises in this setting and how unbiased estimation can be performed. In particular, they consider an importance sampling-based estimator (inverse probability weighting, IPW) but observe that it might be very data efficient. To this end, they propose a novel approach, AFAIS (active feature acquisition importance sa"
+      },
+      {
+        "pattern": "high_confidence_reject_sinks_split",
+        "forum_id": "ROC3UASRV7",
+        "forum_url": "https://openreview.net/forum?id=ROC3UASRV7",
+        "venue": "ICLR 2024",
+        "title": "A Region-Shrinking-Based Acceleration for Classification-Based Derivative-Free Optimization",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [6, 1, 3, 6],
+        "rating_10pt_list": [6, 1, 3, 6],
+        "confidence_list": [3, 3, 4, 2],
+        "rating_mean_10pt": 4,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 6,
+        "meta_review_excerpt": "In this paper, the authors revisit the upper bound of the classification-based derivative-free optimization algorithm \"RACOS\", and provide a query complexity analysis under a newly introduced Hypothesis-Target $\\eta$-Shattering assumption. In addition, the authors propose a sequential “RACE-CARS” method by introducing an adaptive projection sub-procedure to the previous \"SRACOS\" algorithm.\n\nWhile the proposed approach seems promising, the paper currently lacks clarity in its "
+      },
+      {
+        "pattern": "rebuttal_recovery_on_split_paper",
+        "forum_id": "qyTBxTztIpQ",
+        "forum_url": "https://openreview.net/forum?id=qyTBxTztIpQ",
+        "venue": "ICLR 2022",
+        "title": "CrowdPlay: Crowdsourcing Human Demonstrations for Offline Learning",
+        "decision_label": "Accept",
+        "decision_accept": true,
+        "rating_raw_list": [5, 8, 6],
+        "rating_10pt_list": [5, 8, 6],
+        "confidence_list": [4, 4, 4],
+        "rating_mean_10pt": 6.333,
+        "rating_spread_10pt": 3,
+        "num_discussion_comments": 17,
+        "meta_review_excerpt": "This paper studies the problem of how to collect demonstrations via crowd sourcing for imitation and offline learning. The paper received mixed reviews initially. The reviewers had difficulty understanding empirical results, asked for some more ablations, and were little unconvinced by the proposed usefulness of the collected data. The authors provided a strong thoughtful rebuttal that addressed many of those concerns. The paper was discussed extensively with one of the revie"
+      },
+      {
+        "pattern": "rebuttal_recovery_on_split_paper",
+        "forum_id": "SRIQZTh0IK",
+        "forum_url": "https://openreview.net/forum?id=SRIQZTh0IK",
+        "venue": "ICLR 2023",
+        "title": "Analogy-Forming Transformers for Few-Shot 3D Parsing",
+        "decision_label": "Accept (poster)",
+        "decision_accept": true,
+        "rating_raw_list": [6, 8, 8, 5],
+        "rating_10pt_list": [6, 8, 8, 5],
+        "confidence_list": [4, 3, 4, 4],
+        "rating_mean_10pt": 6.75,
+        "rating_spread_10pt": 3,
+        "num_discussion_comments": 16,
+        "meta_review_excerpt": "This paper presents a method to segment 3D object parts in a few shot manner. It uses retrieval and correspondence assignment to label object parts given just a few examples. The paper presents results that outperform past works for few shot 3D segmentation. Four reviewers provided reviews for this paper. They found the approach to be novel and interesting, the ablations to be thorough and the gains of the proposed method to be significant over prior work. Some concerns inclu"
+      },
+      {
+        "pattern": "rebuttal_recovery_on_split_paper",
+        "forum_id": "VeO03T59Sh",
+        "forum_url": "https://openreview.net/forum?id=VeO03T59Sh",
+        "venue": "NeurIPS 2023",
+        "title": "Conformal Prediction for Uncertainty-Aware Planning with Diffusion Dynamics Model",
+        "decision_label": "Accept",
+        "decision_accept": true,
+        "rating_raw_list": [4, 5, 7, 5, 6],
+        "rating_10pt_list": [4, 5, 7, 5, 6],
+        "confidence_list": [5, 4, 3, 3, 3],
+        "rating_mean_10pt": 5.4,
+        "rating_spread_10pt": 3,
+        "num_discussion_comments": 12,
+        "meta_review_excerpt": "This paper considers the use of conformal prediction framework to explicitly represent uncertainty in learned dynamics model for sequential decision-making. Overall, this is a good direction and the proposed approach is reasonable. The paper is mostly well-written and showed good experimental results.\n\nAll reviewers' liked the general approach and agree on its merits. They also raised a number of questions and concerns. Some of them were addressed by authors' rebuttal resulti"
+      },
+      {
+        "pattern": "silent_reviewer_ac_intervention",
+        "forum_id": "jtW73TIGnd",
+        "forum_url": "https://openreview.net/forum?id=jtW73TIGnd",
+        "venue": "NeurIPS 2022",
+        "title": "Maximum-Likelihood Quantum State Tomography by Soft-Bayes",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [4, 3, 4, 5],
+        "rating_10pt_list": [4, 3, 4, 5],
+        "confidence_list": [2, 4, 5, 4],
+        "rating_mean_10pt": 4,
+        "rating_spread_10pt": 2,
+        "num_discussion_comments": 8,
+        "meta_review_excerpt": "Overall: The paper propose a stochastic first-order algorithm that computes an -approximate ML estimate for the QST problem.\n\nReviews: The paper received four reviews. Borderline reject (less confident), Borderline accept (confident), Borderline reject (absolutely confident), Reject (confident). Overall, from the reviews there is not a reviewer that champions the paper for acceptance.\n\nMain issues raised are:\n- Clarity of presentation, notation\n- Scalability/applicability\n- L"
+      },
+      {
+        "pattern": "silent_reviewer_ac_intervention",
+        "forum_id": "Gs8jWk0F01",
+        "forum_url": "https://openreview.net/forum?id=Gs8jWk0F01",
+        "venue": "ICLR 2024",
+        "title": "Deep Reinforcement Learning for Dynamic Capacitated Vehicle Routing Problem",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [3, 3, 1, 1, 3],
+        "rating_10pt_list": [3, 3, 1, 1, 3],
+        "confidence_list": [3, 5, 5, 5, 5],
+        "rating_mean_10pt": 2.2,
+        "rating_spread_10pt": 2,
+        "num_discussion_comments": 0,
+        "meta_review_excerpt": "This paper proposes a deep RL-based framework for dynamic capacitated vehicle routing problem. Because of the dynamic nature, the algorithm is able to serve customers even if they are added later. The paper then compared the proposed approach with the existing algorithms.\n\nThe key strengths of the paper include: This paper offers innovative insights into the integration of DRL within the dynamic CVRP. The paper demonstrates good performance compared to benchmark solutions.\n\nT"
+      },
+      {
+        "pattern": "extreme_reviewer_polarization",
+        "forum_id": "476zUsqFZB",
+        "forum_url": "https://openreview.net/forum?id=476zUsqFZB",
+        "venue": "NeurIPS 2024",
+        "title": "PMechRP: Interpretable Deep Learning for Polar Reaction Prediction",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [7, 3, 1, 3],
+        "rating_10pt_list": [7, 3, 1, 3],
+        "confidence_list": [5, 5, 5, 4],
+        "rating_mean_10pt": 3.5,
+        "rating_spread_10pt": 6,
+        "num_discussion_comments": 1,
+        "meta_review_excerpt": "The submission focuses on explainable polar reactions prediction. The problem has been recognized as interesting and challenging. However, the novel contribution of the work from the perspective of neural learning machinery is marginal. The review discussion has highlighted similarities with recently published works and the authors response on the differentiating factors does not highlight a substantially novel contribution to support acceptance."
+      },
+      {
+        "pattern": "extreme_reviewer_polarization",
+        "forum_id": "eYfIM88MTUE",
+        "forum_url": "https://openreview.net/forum?id=eYfIM88MTUE",
+        "venue": "NeurIPS 2022",
+        "title": "Simple Unsupervised Object-Centric Learning for Complex and Naturalistic Videos",
+        "decision_label": "Accept",
+        "decision_accept": true,
+        "rating_raw_list": [7, 5, 8, 3],
+        "rating_10pt_list": [7, 5, 8, 3],
+        "confidence_list": [4, 4, 4, 5],
+        "rating_mean_10pt": 5.75,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 17,
+        "meta_review_excerpt": "The paper proposes a method for unsupervised learning of objects from videos. In particular, the proposed approach combines two existing ideas - a recurrent slot-based architecture (like SAVi) and an autoregressive image decoder (like SLATE). The methods is thoroughly evaluated and shown to outperform the relevant baselines.\n\nAfter considering the authors' feedback and extensive discussions, the reviewers' opinions of the paper are still mixed: two strongly positive, one neut"
+      },
+      {
+        "pattern": "extreme_reviewer_polarization",
+        "forum_id": "7suavRDxe8",
+        "forum_url": "https://openreview.net/forum?id=7suavRDxe8",
+        "venue": "ICLR 2024",
+        "title": "Plausibly Deniable Encryption with Large Language Models",
+        "decision_label": "Reject",
+        "decision_accept": false,
+        "rating_raw_list": [3, 5, 3, 5, 8],
+        "rating_10pt_list": [3, 5, 3, 5, 8],
+        "confidence_list": [4, 5, 4, 3, 4],
+        "rating_mean_10pt": 4.8,
+        "rating_spread_10pt": 5,
+        "num_discussion_comments": 12,
+        "meta_review_excerpt": "The reviewers were split about this paper and did not come to a consensus: on one hand they appreciated the originality of the idea and the extensive evaluation, on the other they had issues with (a), the light assessment of the randomness at encoding level by the use of statistical tests, (b) the possibility that the EOS tokens could break the encoding distribution, (c) some vectors of attack such as exploiting malleability of the encryption, (d) the definition of security, "
+      }
+    ]
+  },
+  "reviewer_archetypes": {
+    "baseline_evaluation_skeptic": {
+      "review_count": 201,
+      "share_pct": 36.15,
+      "mean_rating_10pt": 5.205,
+      "mean_confidence_1_5": 3.711,
+      "mean_word_count": 453.826,
+      "top_weakness_themes": [
+        { "theme": "missing_or_weak_baselines", "count": 159 },
+        { "theme": "missing_limitations_or_ethics", "count": 110 },
+        { "theme": "unclear_writing_or_notation", "count": 90 },
+        { "theme": "eval_scale_or_synthetic_limitations", "count": 85 }
+      ],
+      "verified_examples": [
+        {
+          "forum_id": "iI1CzEhEMU",
+          "forum_url": "https://openreview.net/forum?id=iI1CzEhEMU",
+          "venue": "COLM 2024",
+          "review_id": "vmdwv5LY5f",
+          "rating_raw": 5,
+          "confidence_raw": 4,
+          "word_count": 248,
+          "excerpt": "[Summary] paper_summary: This paper studies the compositional abilities in language models through in-context learning. In this study, the author introduces simple tasks who are quite intuitive to humans to analyze the reasoning abilities of LMs. The authors test these tasks on several LMs like GPT, Llama and Mistral w"
+        },
+        {
+          "forum_id": "Vd0KvChLXr",
+          "forum_url": "https://openreview.net/forum?id=Vd0KvChLXr",
+          "venue": "COLM 2024",
+          "review_id": "lOxsy6GoPw",
+          "rating_raw": 3,
+          "confidence_raw": 3,
+          "word_count": 1051,
+          "excerpt": "[Summary] paper_summary: This paper addresses the topic of prompt tuning, which typically requires large quantities of labelled training data and underperforms full-model fine-tuning in few-shot settings (by which the authors refer to low-resource settings rather than few-shot prompting). The authors present a method t"
+        },
+        {
+          "forum_id": "Vd0KvChLXr",
+          "forum_url": "https://openreview.net/forum?id=Vd0KvChLXr",
+          "venue": "COLM 2024",
+          "review_id": "qILonncIPv",
+          "rating_raw": 5,
+          "confidence_raw": 4,
+          "word_count": 194,
+          "excerpt": "[Summary] paper_summary: This work tackles the problem that prompt tuning performs poorly in low-resource settings. It proposes a DawGen framework to generate synthetic data to augment prompt tuning and apply a gradient surgery approach to avoid conflicts from different data sources. Experiments shows that DawGen outpe"
+        }
+      ]
+    },
+    "methodological_theoretical_rigorist": {
+      "review_count": 114,
+      "share_pct": 20.5,
+      "mean_rating_10pt": 5.677,
+      "mean_confidence_1_5": 3.491,
+      "mean_word_count": 490.658,
+      "top_weakness_themes": [
+        { "theme": "theoretical_or_proof_flaws", "count": 114 },
+        { "theme": "unclear_writing_or_notation", "count": 60 },
+        { "theme": "missing_limitations_or_ethics", "count": 57 },
+        { "theme": "missing_or_weak_baselines", "count": 46 }
+      ],
+      "verified_examples": [
+        {
+          "forum_id": "iI1CzEhEMU",
+          "forum_url": "https://openreview.net/forum?id=iI1CzEhEMU",
+          "venue": "COLM 2024",
+          "review_id": "ncw1HQqsrV",
+          "rating_raw": 5,
+          "confidence_raw": 4,
+          "word_count": 281,
+          "excerpt": "[Summary] paper_summary: This paper is targeting wheter LLMs have compositional ability through in-context learning setting. The paper get intuition from the observation of whether LLMs can solve comsite task formed by simple tasks and make two important contributions to this research question (1) empirically, they int"
+        },
+        {
+          "forum_id": "lJMioZBoR8",
+          "forum_url": "https://openreview.net/forum?id=lJMioZBoR8",
+          "venue": "COLM 2024",
+          "review_id": "b86XDvnkVz",
+          "rating_raw": 4,
+          "confidence_raw": 4,
+          "word_count": 587,
+          "excerpt": "[Summary] paper_summary: This paper proposes a new approach for creating preference data for training reward models, which they call **Reinforcement Learning from Knowledge Feedback** (RLKF). Whereas existing preference data consists of (preferred, non-preferred) pairs where the non-preferred pair might be either incor"
+        },
+        {
+          "forum_id": "lJMioZBoR8",
+          "forum_url": "https://openreview.net/forum?id=lJMioZBoR8",
+          "venue": "COLM 2024",
+          "review_id": "wgCYdHs0lq",
+          "rating_raw": 6,
+          "confidence_raw": 4,
+          "word_count": 324,
+          "excerpt": "[Summary] paper_summary: One of the big problems with LMs is that they constantly hallucinate. They do this a lot when given questions that they don't know the answer to. Some of these questions that are particularly hard for LMs are arithmetic questions where the inputs are more than just a digit or two long.   The au"
+        }
+      ]
+    },
+    "constructive_champion_mentor": {
+      "review_count": 104,
+      "share_pct": 18.71,
+      "mean_rating_10pt": 7.367,
+      "mean_confidence_1_5": 3.567,
+      "mean_word_count": 349.221,
+      "top_weakness_themes": [
+        { "theme": "missing_limitations_or_ethics", "count": 54 },
+        { "theme": "eval_scale_or_synthetic_limitations", "count": 35 },
+        { "theme": "unclear_writing_or_notation", "count": 31 },
+        { "theme": "missing_or_weak_baselines", "count": 30 }
+      ],
+      "verified_examples": [
+        {
+          "forum_id": "iI1CzEhEMU",
+          "forum_url": "https://openreview.net/forum?id=iI1CzEhEMU",
+          "venue": "COLM 2024",
+          "review_id": "HBSkRkuTyb",
+          "rating_raw": 7,
+          "confidence_raw": 3,
+          "word_count": 418,
+          "excerpt": "[Summary] paper_summary: This paper studies the capabilities of LLMs in solving compositional reasoning tasks -- a crucial capability towards advancement of understanding capabilities of LLMs . They develop a test suite of composite tasks which differ in various linguistic and logical challenges.   In the composite log"
+        },
+        {
+          "forum_id": "oSG6qGkt1I",
+          "forum_url": "https://openreview.net/forum?id=oSG6qGkt1I",
+          "venue": "COLM 2024",
+          "review_id": "YaLLrQN4WT",
+          "rating_raw": 7,
+          "confidence_raw": 3,
+          "word_count": 454,
+          "excerpt": "[Summary] paper_summary: This paper seeks to address a well-known issue in LLMs: inconsistency in knowledge. The strategy is to use ontologies to extract Is-A relations and then study them in LLMs, with a focus on applicability to real-world tasks. They find that models have a lot of knowledge, but that they are incons"
+        },
+        {
+          "forum_id": "Vd0KvChLXr",
+          "forum_url": "https://openreview.net/forum?id=Vd0KvChLXr",
+          "venue": "COLM 2024",
+          "review_id": "DELRREO5vh",
+          "rating_raw": 6,
+          "confidence_raw": 3,
+          "word_count": 209,
+          "excerpt": "[Summary] paper_summary: The paper introduces a novel approach to enhance prompt tuning (PT) in few-shot learning settings by synthesizing task-specific labeled datasets using large language models (LLMs). The authors propose a method called Distribution-Aligned Weighted Generator Tuning (DawGen) to create in-distribut"
+        }
+      ]
+    },
+    "novelty_incrementalism_critic": {
+      "review_count": 64,
+      "share_pct": 11.51,
+      "mean_rating_10pt": 4.211,
+      "mean_confidence_1_5": 3.797,
+      "mean_word_count": 550.062,
+      "top_weakness_themes": [
+        { "theme": "limited_novelty_or_incremental", "count": 64 },
+        { "theme": "unclear_writing_or_notation", "count": 36 },
+        { "theme": "missing_or_weak_baselines", "count": 33 },
+        { "theme": "reproducibility_or_missing_details", "count": 25 }
+      ],
+      "verified_examples": [
+        {
+          "forum_id": "oSG6qGkt1I",
+          "forum_url": "https://openreview.net/forum?id=oSG6qGkt1I",
+          "venue": "COLM 2024",
+          "review_id": "vvPSYZdjOE",
+          "rating_raw": 5,
+          "confidence_raw": 4,
+          "word_count": 312,
+          "excerpt": "[Summary] paper_summary: This paper devised methods that utilize ontologies to assess the consistency and coverage of conceptualization in Large Language Models (LLMs). By automatically generating test cases from knowledge graphs or ontologies, they effectively evaluate the models. Moreover, they have found that many p"
+        },
+        {
+          "forum_id": "N9W24a4zU",
+          "forum_url": "https://openreview.net/forum?id=N9W24a4zU",
+          "venue": "ICLR 2022",
+          "review_id": "xuO-TiHkEgh",
+          "rating_raw": 6,
+          "confidence_raw": 3,
+          "word_count": 283,
+          "excerpt": "[Summary] paper_summary: The authors developed the general theory of equivariant partial differential operators (PDOs) between feature fields on the Euclidean space. Given an arbitrary group G, the G-steerability constraint is derived that fully characterized when a PDO is equivariant between vector fields for given re"
+        },
+        {
+          "forum_id": "SYuJXrXq8tw",
+          "forum_url": "https://openreview.net/forum?id=SYuJXrXq8tw",
+          "venue": "ICLR 2022",
+          "review_id": "ZlyFfFz4yxq",
+          "rating_raw": 5,
+          "confidence_raw": 3,
+          "word_count": 537,
+          "excerpt": "[Summary] paper_summary: This paper deals with the problem of training a neural network so that it generalizes well over data unseen at training time. Namely, they address the particular case where a network is trained over an adversarial scheme. This paper proposes two methods for learning a sparse architecture called"
+        }
+      ]
+    },
+    "clarity_scope_gatekeeper": {
+      "review_count": 42,
+      "share_pct": 7.55,
+      "mean_rating_10pt": 5.81,
+      "mean_confidence_1_5": 3.667,
+      "mean_word_count": 428.19,
+      "top_weakness_themes": [
+        { "theme": "unclear_writing_or_notation", "count": 42 },
+        { "theme": "missing_limitations_or_ethics", "count": 19 },
+        { "theme": "theoretical_or_proof_flaws", "count": 17 },
+        { "theme": "eval_scale_or_synthetic_limitations", "count": 15 }
+      ],
+      "verified_examples": [
+        {
+          "forum_id": "xcBH8Jhmbi",
+          "forum_url": "https://openreview.net/forum?id=xcBH8Jhmbi",
+          "venue": "CoRL 2024",
+          "review_id": "abkm2bew9Q",
+          "rating_raw": 3,
+          "confidence_raw": 4,
+          "word_count": 326,
+          "excerpt": "[Title] title: Review for Submission461  [Summary] paper_summary: ActAIM2 is a manipulation method learns a discrete representation of robot manipulation interaction modes in an unsupervised manner, without expert labels or simulator-based privileged information. The method consists of an interaction mode selector and "
+        },
+        {
+          "forum_id": "SYuJXrXq8tw",
+          "forum_url": "https://openreview.net/forum?id=SYuJXrXq8tw",
+          "venue": "ICLR 2022",
+          "review_id": "L4Fyu-F8nGV",
+          "rating_raw": 8,
+          "confidence_raw": 4,
+          "word_count": 427,
+          "excerpt": "[Summary] paper_summary: The authors proposed to leverage static and dynamic sparsity in efficient robust training. The proposed methods can significantly mitigate the robust generalization gap while retaining competitive performance (standard/robust accuracy) with substantially reduced computation budgets.  [Main Revi"
+        },
+        {
+          "forum_id": "qyTBxTztIpQ",
+          "forum_url": "https://openreview.net/forum?id=qyTBxTztIpQ",
+          "venue": "ICLR 2022",
+          "review_id": "Q4TWRIvE2j",
+          "rating_raw": 6,
+          "confidence_raw": 4,
+          "word_count": 320,
+          "excerpt": "[Summary] paper_summary: This paper proposes a novel framework CrowdPlay for crowdsourcing human data based on standard RL environments. This CrowdPlay pipeline not only supports recruiting different users from different channels to collect multimodal behaviors and data but also designs diverse and real-time incentive "
+        }
+      ]
+    },
+    "brief_generic_low_effort": {
+      "review_count": 31,
+      "share_pct": 5.58,
+      "mean_rating_10pt": 5.585,
+      "mean_confidence_1_5": 3.258,
+      "mean_word_count": 114.29,
+      "top_weakness_themes": [
+        { "theme": "missing_limitations_or_ethics", "count": 14 },
+        { "theme": "theoretical_or_proof_flaws", "count": 10 },
+        { "theme": "eval_scale_or_synthetic_limitations", "count": 6 },
+        { "theme": "missing_or_weak_baselines", "count": 6 }
+      ],
+      "verified_examples": [
+        {
+          "forum_id": "iI1CzEhEMU",
+          "forum_url": "https://openreview.net/forum?id=iI1CzEhEMU",
+          "venue": "COLM 2024",
+          "review_id": "D9lkUNVVaE",
+          "rating_raw": 5,
+          "confidence_raw": 3,
+          "word_count": 138,
+          "excerpt": "[Summary] paper_summary: In this paper, the authors investigate the compositional ability of LLMs. They found \"(1) For simpler composite tasks that apply distinct mapping mechanisms to different input segments, the models demonstrate decent compositional ability while scaling up the model enhances this ability; (2) for"
+        },
+        {
+          "forum_id": "oSG6qGkt1I",
+          "forum_url": "https://openreview.net/forum?id=oSG6qGkt1I",
+          "venue": "COLM 2024",
+          "review_id": "IjLCIap7Uj",
+          "rating_raw": 6,
+          "confidence_raw": 4,
+          "word_count": 104,
+          "excerpt": "[Summary] paper_summary: This paper presents an approach that leveraging ontologies and knowledge graphs to evaluate the conceptual knowledge understanding capabilities in several publicly available LLMs. The paper also presents simple prompting strategies to improve the domain concept knowledge in LLMs being evaluated"
+        },
+        {
+          "forum_id": "oSG6qGkt1I",
+          "forum_url": "https://openreview.net/forum?id=oSG6qGkt1I",
+          "venue": "COLM 2024",
+          "review_id": "vd3dX8LLbQ",
+          "rating_raw": 5,
+          "confidence_raw": 4,
+          "word_count": 87,
+          "excerpt": "[Summary] paper_summary: This paper studies the capability of LLM to reason with conceptual knowledge. It aims at testing LLM performance by evaluating conceptual consistency and the ability of handling logical inconsistencies. It proposes enhancing LLMs through knowledge integration.  [Strengths & Weaknesses] strength"
+        }
+      ]
+    }
+  }
+}

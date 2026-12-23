@@ -1,0 +1,1080 @@
+# AreaChair 3D Registry — Layer 3 Venues (se-pl, 8 venues)
+schemaVersion: "1.0.0"
+subfield: se-pl
+venueCount: 8
+venues:
+  - id: icse
+    stagingId: icse
+    name: ICSE
+    fullName: "IEEE/ACM International Conference on Software Engineering"
+    aliases:
+      - icse2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "two_cycle_hotcrp_open_science_threats_to_validity_rebuttal"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://conf.researchr.org/track/icse-2025/icse-2025-research-track"
+      additionalUrls:
+        - "https://www.sigsoft.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 2
+      template: acmart-sigconf
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threats_to_validity
+        - data_availability
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: mandatory
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Flagship SE conference running two submission cycles per year on HotCRP with a 4-pillar rubric (Soundness, Significance, Novelty, Verifiability/Open Science), mandatory Open Science replication package check, and strict Threats to Validity scrutiny."
+      sections:
+        - "Overall Recommendation (Strong Accept / Weak Accept / Borderline / Weak Reject / Strong Reject)"
+        - "Reviewer Confidence / Expertise"
+        - "Paper Summary"
+        - "Soundness (Methodology, Statistics & Threats to Validity)"
+        - "Significance & Practical Impact for SE"
+        - "Novelty & Originality"
+        - "Verifiability, Transparency & Open Science Compliance"
+        - "Presentation & Clarity"
+        - "Detailed Comments & Rebuttal Questions"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Rating"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: sigsoft_5_tier_categorical
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - championing for ICSE main track"
+          - "4: Weak Accept - solid SE contribution above threshold"
+          - "3: Borderline - needs discussion/rebuttal to settle"
+          - "2: Weak Reject - weak threats-to-validity, eval, or significance"
+          - "1: Strong Reject - unsound, missing replication, or incremental"
+      subscores:
+        - key: soundness
+          label: Soundness
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (Poor / Fair / Good / Excellent)"
+        - key: significance
+          label: Significance
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (Poor / Fair / Good / Excellent)"
+        - key: novelty
+          label: Novelty
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (Poor / Fair / Good / Excellent)"
+        - key: verifiability_open_science
+          label: "Verifiability / Open Science"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 + Mandatory Replication Package Audit"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Conditional / Shepherded)"
+        - Reject
+        - "Desk Reject (Open Science / Double-Blind)"
+      specialMandatoryFields:
+        - "Mandatory Open Science / Replication Package link (anonymous Zenodo/Figshare/repo) or explicit justification"
+        - "Explicit four-axis Threats to Validity section (Construct, Internal, External, Conclusion/Reliability)"
+        - "10-page IEEE/ACM body limit (+ 2 pages references)"
+      workflowNotes:
+        rebuttal: "Two-cycle HotCRP review with structured Author Rebuttal (~500-700 words) before PC online discussion and PC meeting."
+        revisionOrShepherding: "Supports Conditional Accept / Shepherding or Revise-and-Resubmit guidance depending on cycle rules; post-acceptance Artifact Evaluation track."
+        artifactEvaluation: "Dedicated ICSE Artifact Evaluation Track awarding ACM Available, Functional, and Reusable badges."
+        deliberationStructure: "3+ PC Reviewers -> Online Consensus -> Area Board / PC Meeting (~20-22% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "An ICSE paper without an anonymous replication package (code, scripts, prompts, datasets) is dead on arrival unless working on proprietary industrial systems with an explicit NDA justification."
+        - "Reviewers actively punish boilerplate 'Threats to Validity' paragraphs—they check whether the listed threats actually match data leakage, benchmark bias, or proxy-metric flaws (e.g., GitHub stars as a proxy for code quality)."
+        - "LLM-for-SE papers face intense scrutiny for GitHub training-data contamination (evaluating on Defects4J/HumanEval/SWE-bench without temporal or decontamination controls) and missing non-LLM static/dynamic baselines."
+      fatalRejectionTriggers:
+        - "Missing or inaccessible replication package / violation of ICSE Open Science policy"
+        - "Superficial or missing Threats to Validity (failing to address construct, internal, external, and conclusion validity)"
+        - "Toy or tiny benchmark selection (e.g., 3 small Java repos) or unverified benchmark contamination in LLM4SE studies"
+        - "Automated bug-finding/repair/testing tools ignoring false-positive burden, developer triage cost, or scalability on real repositories"
+        - "Empirical studies lacking proper statistical tests, effect sizes (Cliff's delta/Cohen's d), or inter-rater reliability (Cohen's kappa)"
+      championTriggers:
+        - "Undeniable practical relevance to real software engineering (real bugs fixed, real developer productivity gains, or rigorous empirical truths) paired with spotless Open Science hygiene."
+      storytellingArc:
+        openingMove: "Concrete SE failure/cost -> motivating code snippet -> why existing tools/studies fall short -> clear solution + explicit RQ preview + open replication package link."
+        requiredNarrativeBeats:
+          - "Real Developer / Software Engineering Pain Point"
+          - "Motivating Code/Bug Example"
+          - "Explicit Research Questions (RQ1-RQ4)"
+          - "Principled Technique or Empirical Protocol"
+          - "Multi-Project Real-World Evaluation with Effect Sizes"
+          - "Thorough Threats to Validity & Open Artifact."
+        introductionBlueprint:
+          - "Concrete SE failure/cost -> motivating code snippet -> why existing tools/studies fall short -> clear solution + explicit RQ preview + open replication package link."
+        classicPitfalls:
+          - "Treating accuracy/F1 in isolation without showing whether developers would actually accept the tool's output."
+          - "Pasting a generic copy-pasted Threats to Validity section from a previous paper."
+    matcherKeywords:
+      - icse
+      - "software engineering"
+      - testing
+      - debugging
+      - "program repair"
+      - "code generation"
+      - "developer study"
+      - "threats to validity"
+  - id: fse
+    stagingId: fse
+    name: FSE
+    fullName: "ACM International Conference on the Foundations of Software Engineering (PACMSE)"
+    aliases:
+      - esec-fse
+      - pacmse
+      - fse2026
+    kind: conference
+    isHybridJournalConference: true
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "pacmse_journal_hybrid_revision_round_acm_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://conf.researchr.org/home/fse-2025"
+      additionalUrls:
+        - "https://dl.acm.org/journal/pacmse"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 18
+      maxWords: null
+      columns: 1
+      template: acmart-pacmse
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threats_to_validity
+        - data_availability
+      rebuttalModel: major_revision
+      artifactEvaluation: mandatory
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "FSE transitioned to publishing in PACMSE (Proceedings of the ACM on Software Engineering), combining conference deadlines with a structured journal-style Major/Minor Revision round on HotCRP, SIGSOFT Empirical Standards alignment, and ACM Artifact Evaluation."
+      sections:
+        - "Overall Decision Recommendation (Accept / Minor Revision / Major Revision / Reject)"
+        - "Reviewer Confidence"
+        - "Paper Summary"
+        - "Foundational Soundness & Formal/Empirical Rigor"
+        - "Significance & Originality"
+        - "Clarity & Reproducibility / Data Availability"
+        - "Threats to Validity Evaluation"
+        - "Required Changes for Revision (if Minor/Major Revision)"
+        - "Detailed Comments & Rebuttal Questions"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: pacmse_4_tier_revision_integrated
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Ready for PACMSE publication"
+          - "Minor Revision: Small bounded edits verified by reviewers/shepherd"
+          - "Major Revision: Strong foundation; targeted substantial revision round before final decision"
+          - "Reject: Below FSE/PACMSE bar or unfixable flaws"
+      subscores:
+        - key: foundational_soundness
+          label: "Foundational Soundness"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: originality_depth
+          label: "Originality & Depth"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: empirical_formal_verification_rigor
+          label: "Empirical / Formal Verification Rigor"
+          scale:
+            - qualitative
+          scaleNote: "SIGSOFT Empirical Standards alignment"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Minor Revision -> Accept"
+        - "Major Revision -> Accept/Reject"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "PACMSE 18-page single-column ACM format (excluding references)"
+        - "Data Availability Statement (mandatory section in paper)"
+        - "Explicit revision response letter + diff for Major/Minor Revision round"
+      workflowNotes:
+        rebuttal: "Author response period during Round 1 followed by formal Revision window (~4-6 weeks) for papers granted Revision status."
+        revisionOrShepherding: "Built-in PACMSE Revision round reviewed by the same PC members to verify required empirical/formal additions."
+        artifactEvaluation: "Dedicated ACM Artifact Evaluation Track awarding Available, Functional, and Reusable badges."
+        deliberationStructure: "PC Reviewers -> Online discussion -> Round-1 decision (Accept/Revision/Reject) -> Round-2 verification -> PACMSE publication."
+    communityCulture:
+      unwrittenNorms:
+        - "True to 'Foundations', FSE appreciates conceptual, formal, program-analysis, testing/verification, and deeply principled empirical foundations slightly more than pure ad-hoc engineering tools."
+        - "SIGSOFT Empirical Standards (explicit checklists for experiments, case studies, qualitative studies, benchmarking) are actively referenced by FSE PC members."
+        - "FSE's PACMSE Revision round rescues many strong papers whose initial drafts lacked one baseline or deeper validity check—treating Revision tasks seriously is decisive."
+      fatalRejectionTriggers:
+        - "Superficial heuristic engineering lacking conceptual or foundational SE insight"
+        - "Violating SIGSOFT Empirical Standards (uncontrolled confounders, missing statistical effect sizes, unvalidated qualitative coding)"
+        - "Missing Data Availability / Open Science artifact without legitimate justification"
+        - "Incomplete fulfillment of Major Revision requirements in Round 2"
+      championTriggers:
+        - "Clean foundational insight bridging formal rigor and real software artifacts, backed by exemplary empirical discipline."
+      storytellingArc:
+        openingMove: "Articulate the foundational SE gap -> show concrete failure example -> state core conceptual/algorithmic contribution -> preview structured RQs and verified empirical/formal findings."
+        requiredNarrativeBeats:
+          - "Foundational SE Problem"
+          - "Motivating Program/Process Example"
+          - "Principled Formal or Empirical Foundation"
+          - "Rigorous Multi-Subject Validation"
+          - "Deep Threats to Validity & Data Availability."
+        introductionBlueprint:
+          - "Articulate the foundational SE gap -> show concrete failure example -> state core conceptual/algorithmic contribution -> preview structured RQs and verified empirical/formal findings."
+        classicPitfalls:
+          - "Submitting a thin tool demo without articulating the underlying generalizable foundation."
+    matcherKeywords:
+      - fse
+      - pacmse
+      - "foundations of software engineering"
+      - "static analysis"
+      - testing
+      - "empirical software engineering"
+      - maintenance
+  - id: ase
+    stagingId: ase
+    name: ASE
+    fullName: "IEEE/ACM International Conference on Automated Software Engineering"
+    aliases:
+      - ase2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: ieee
+    platform: HotCRP
+    reviewModel: "single_cycle_hotcrp_rebuttal_tool_automation_ae"
+    rankings:
+      core: A
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://conf.researchr.org/home/ase-2025"
+      additionalUrls:
+        - "https://www.sigsoft.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 2
+      template: IEEEtran
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threats_to_validity
+        - data_availability
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier automated SE conference on HotCRP focusing squarely on automation (testing, fuzzing, program repair, synthesis, static/dynamic analysis, AI/LLM-assisted SE tools), using 1-5/Strong-to-Weak scales, rebuttal, and Artifact Evaluation."
+      sections:
+        - "Overall Evaluation (Strong Accept / Accept / Weak Accept / Weak Reject / Reject / Strong Reject)"
+        - "Reviewer Confidence"
+        - "Paper Summary"
+        - "Automation Novelty & Technical Soundness"
+        - "Tool Realism, Scalability & False-Positive Analysis"
+        - "Empirical Rigor & Baselines"
+        - "Threats to Validity & Replication Package"
+        - "Questions for Author Rebuttal"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Evaluation"
+        scale: [1, 2, 3, 4, 5, 6]
+        scaleType: integer
+        nativeScaleType: hotcrp_6_point_forced_direction
+        acceptThreshold: 4
+        anchors:
+          - "6: Strong Accept"
+          - "5: Accept"
+          - "4: Weak Accept"
+          - "3: Weak Reject"
+          - "2: Reject"
+          - "1: Strong Reject"
+      subscores:
+        - key: automation_significance
+          label: "Automation Significance"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: technical_soundness_scalability
+          label: "Technical Soundness & Scalability"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: empirical_artifact_quality
+          label: "Empirical & Artifact Quality"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Conditional)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "10-page IEEE/ACM two-column limit (+ 2 pages references)"
+        - "Anonymous replication artifact link strongly expected"
+        - "Tool efficiency/overhead & false-positive/precision-recall reporting"
+      workflowNotes:
+        rebuttal: "Short HotCRP Author Rebuttal (~500 words) prior to PC discussion."
+        revisionOrShepherding: "Conditional acceptance/shepherding occasionally used for minor camera-ready fixes; no multi-month Major Revision track."
+        artifactEvaluation: "Post-acceptance ASE Artifact Evaluation awarding ACM Available, Functional, and Reusable badges."
+        deliberationStructure: "3+ PC Reviewers -> Author Rebuttal -> Online PC Discussion -> Area Chairs & PC Chairs (~20-23% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "ASE expects WORKING AUTOMATION: purely manual studies or abstract theories without an automated technique/algorithm/tool fit better at ICSE/FSE."
+        - "Fuzzing, automated test generation, bug localization, vulnerability detection, and agentic coding tools are heavily judged on real-world bug discovery (confirmed PRs/CVEs), runtime scalability, and ablation against strong existing tools."
+        - "Wrapper papers calling an off-the-shelf LLM API with 3 prompt heuristics without algorithmic program-analysis synergy face high rejection rates."
+      fatalRejectionTriggers:
+        - "Pure LLM prompt wrapper lacking principled automated SE insight or failing to beat deterministic static/dynamic baselines"
+        - "Missing runtime/API-cost/scalability evaluation or prohibitive false-positive rates"
+        - "Evaluating only on tiny synthetic benchmarks instead of real open-source repositories or standard fuzzing/repair suites"
+        - "Missing replication package or unaddressed Threats to Validity"
+      championTriggers:
+        - "An automated tool that demonstrably finds real previously unknown bugs, synthesizes verified fixes, or dramatically cuts engineering effort at practical runtime cost."
+      storytellingArc:
+        openingMove: "Painful manual SE bottleneck -> concrete failing program -> core automation insight -> working tool results on real projects (incl. newly discovered/fixed real bugs if applicable)."
+        requiredNarrativeBeats:
+          - "Manual/Fragile SE Bottleneck"
+          - "Why Prior Automation Fails (Concrete Code Case)"
+          - "Automated Algorithm/Tool Design"
+          - "Real-Project Benchmark + Newly Found Real Bugs/Patches"
+          - "Cost, Ablation & Threats to Validity."
+        introductionBlueprint:
+          - "Painful manual SE bottleneck -> concrete failing program -> core automation insight -> working tool results on real projects (incl. newly discovered/fixed real bugs if applicable)."
+        classicPitfalls:
+          - "Reporting only synthetic mutation scores when real-bug evaluation is feasible."
+    matcherKeywords:
+      - ase
+      - "automated software engineering"
+      - fuzzing
+      - "automated test generation"
+      - "bug localization"
+      - "program repair"
+      - llm4se
+  - id: popl
+    stagingId: popl
+    name: POPL
+    fullName: "ACM SIGPLAN Symposium on Principles of Programming Languages (PACMPL)"
+    aliases:
+      - popl2026
+      - pacmpl-popl
+    kind: conference
+    isHybridJournalConference: true
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "pacmpl_sigplan_abcd_author_response_conditional_accept_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://popl25.sigplan.org/track/POPL-2025-popl-research-papers"
+      additionalUrls:
+        - "https://www.sigplan.org/Resources/Reviewing/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 25
+      maxWords: null
+      columns: 1
+      template: acmart-pacmpl
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier PL theory & principles venue published in PACMPL using SIGPLAN's classic A/B/C/D paper-grade scale (explicitly tied to Champion intent), 1-3/1-4 Reviewer Expertise, Author Response, Conditional Accept / Minor Revision, and optional mechanized-proof Artifact Evaluation."
+      sections:
+        - "Overall Merit (A / B / C / D)"
+        - "Reviewer Expertise (X / Y / Z or 1 - 3)"
+        - "Paper Summary"
+        - "Assessment of Foundational PL Principles & Originality"
+        - "Formal Soundness, Metatheory & Proof Verification"
+        - "Clarity, Intuition & Presentation"
+        - "Detailed Technical Comments"
+        - "Questions for Author Response"
+        - "Required Conditions (if Conditional Accept)"
+        - "Comments to PC Only"
+      primaryRating:
+        name: "SIGPLAN Overall Grade"
+        scale:
+          - A
+          - B
+          - C
+          - D
+        scaleType: letter
+        nativeScaleType: sigplan_letter_A_B_C_D
+        acceptThreshold: B
+        anchors:
+          - "A: Good paper - high quality, significant PL principle; I will champion it"
+          - "B: OK paper - solid work with limitations; I will not fight strongly for it"
+          - "C: Weak paper - marginally acceptable or weak; will not vigorously oppose"
+          - "D: Serious problems - flawed proofs, incremental, or out of scope; I will argue to reject"
+      subscores:
+        - key: formal_soundness_proof_integrity
+          label: "Formal Soundness & Proof Integrity"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative strict verification"
+        - key: conceptual_generality_elegance
+          label: "Conceptual Generality & Elegance"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary criterion"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "X (3): Expert in this exact PL sub-area"
+        - "Y (2): Knowledgeable in PL"
+        - "Z (1): Informed outsider"
+      decisionTiers:
+        - Accept
+        - "Conditional Accept (Minor Revision)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "PACMPL 25-page single-column format (excluding references)"
+        - "Mechanized proof artifact (Coq / Lean / Isabelle / Agda) or rigorous supplementary proof appendix strongly valued"
+        - "Post-acceptance ACM Artifact Evaluation (Available / Functional / Reusable badges)"
+      workflowNotes:
+        rebuttal: "Author Response period (typically ~3-5 days, often unlimited or generous length in SIGPLAN) focused on resolving proof/technical questions before PC meeting."
+        revisionOrShepherding: "Conditional Accept (Minor Revision) issues a strict enumerated checklist of required changes verified by reviewers within ~1-2 months before PACMPL publication."
+        artifactEvaluation: "Strong POPL Artifact Evaluation checking mechanized proof compilation (zero `admit`/`sorry`), soundness, and prototype checkers."
+        deliberationStructure: "PC + ERC (External Review Committee) -> Author Response -> Online discussion -> PC Meeting (Champion 'A' essential)."
+    communityCulture:
+      unwrittenNorms:
+        - "POPL prizes mathematical beauty, foundational principles (type systems, semantics, program logics, verification, synthesis, probabilistic/quantum PL), and airtight metatheory—an unproven soundness claim or sneaky `admit` in Coq/Lean is fatal."
+        - "Simon Peyton Jones' storytelling gospel reigns supreme: start with an intuitive motivating example in Section 2 before drowning the reader in 4 pages of Greek inference rules."
+        - "If you omit mechanization for a complex syntactic type-soundness proof, expect sharp skepticism unless paper proofs are unusually clean and modular."
+      fatalRejectionTriggers:
+        - "Broken soundness/completeness proof, flawed counterexample, or unproven key lemma ('left to future work')"
+        - "Mechanized proof artifact relying on unjustified axioms or `Admitted`/`sorry` placeholders"
+        - "Wall of formal notation without intuition, motivating example, or clear explanation of why standard techniques fail"
+        - "Narrow engineering hack without a clean, generalizable PL principle"
+        - "Mischaracterizing decades of foundational PL literature (type theory, separation logic, abstract interpretation)"
+      championTriggers:
+        - "Conceptual elegance paired with an airtight mechanized proof and an effortless Section 2 overview that makes a deep idea look crystal clear."
+      storytellingArc:
+        openingMove: "Follow Simon Peyton Jones: Problem -> Why it's interesting -> Why existing PL abstractions fail -> Core insight -> Bulleted falsifiable contributions with forward section pointers -> Dedicated Section 2 Overview walkthrough."
+        requiredNarrativeBeats:
+          - "Clean PL Motivation"
+          - "Section 2 Intuitive Overview & Running Example (Key Ideas by Example)"
+          - "Formal Syntax, Semantics & Type/Logic Rules"
+          - "Metatheory & Mechanization Summary"
+          - "Case Studies / Expressiveness Evaluation"
+          - "Related Work (postponed toward end) & Limitations."
+        introductionBlueprint:
+          - "Follow Simon Peyton Jones: Problem -> Why it's interesting -> Why existing PL abstractions fail -> Core insight -> Bulleted falsifiable contributions with forward section pointers -> Dedicated Section 2 Overview walkthrough."
+        classicPitfalls:
+          - "Dumping 30 typing rules on Page 3 before showing a single concrete program."
+          - "Putting a massive Related Work section in Section 2 before explaining your own calculus."
+    matcherKeywords:
+      - popl
+      - "type theory"
+      - "operational semantics"
+      - "denotational semantics"
+      - "separation logic"
+      - coq
+      - lean
+      - isabelle
+      - soundness
+      - "lambda calculus"
+  - id: pldi
+    stagingId: pldi
+    name: PLDI
+    fullName: "ACM SIGPLAN Conference on Programming Language Design and Implementation (PACMPL)"
+    aliases:
+      - pldi2026
+      - pacmpl-pldi
+    kind: conference
+    isHybridJournalConference: true
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "pacmpl_sigplan_abcd_design_and_implementation_conditional_accept_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://pldi25.sigplan.org/track/pldi-2025-papers"
+      additionalUrls:
+        - "https://www.sigplan.org/Resources/Reviewing/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 20
+      maxWords: null
+      columns: 1
+      template: acmart-pacmpl
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier PL design & compiler/runtime implementation conference in PACMPL using SIGPLAN's A/B/C/D rating scale, Expertise scale, Author Response, Conditional Accept, and high-bar ACM Artifact Evaluation."
+      sections:
+        - "Overall Merit (A / B / C / D)"
+        - "Reviewer Expertise (X / Y / Z)"
+        - "Paper Summary"
+        - "PL Design Insight & Originality"
+        - "Implementation Rigor, Compiler/Runtime Soundness & Benchmarks"
+        - "Clarity & Pedagogical Overview"
+        - "Detailed Comments"
+        - "Questions for Author Response"
+        - "Conditional Accept Checklist (if applicable)"
+        - "Comments to PC Only"
+      primaryRating:
+        name: "SIGPLAN Overall Grade"
+        scale:
+          - A
+          - B
+          - C
+          - D
+        scaleType: letter
+        nativeScaleType: sigplan_letter_A_B_C_D
+        acceptThreshold: B
+        anchors:
+          - "A: Good paper - I will champion for PLDI/PACMPL"
+          - "B: OK paper - solid, will not fight strongly"
+          - "C: Weak paper - borderline/weak"
+          - "D: Serious problems - flawed design, weak implementation, or unconvincing eval"
+      subscores:
+        - key: language_compiler_design_insight
+          label: "Language/Compiler Design Insight"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: "implementation_empirical_evaluation_quality"
+          label: "Implementation & Empirical Evaluation Quality"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "X (3): Expert"
+        - "Y (2): Knowledgeable"
+        - "Z (1): Informed outsider"
+      decisionTiers:
+        - Accept
+        - "Conditional Accept (Minor Revision)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "PACMPL 20-page single-column format (excluding references)"
+        - "Mandatory Data-Availability / Artifact statement"
+        - "Post-acceptance ACM Artifact Evaluation (Available / Functional / Reusable / Reproduced)"
+      workflowNotes:
+        rebuttal: "SIGPLAN Author Response window (~4-5 days, generous length) before PC deliberation."
+        revisionOrShepherding: "Conditional Accept requires fulfilling explicit PC-enumerated revisions (verified by reviewers/shepherd within ~1-2 months)."
+        artifactEvaluation: "Very high AE adoption rate; checks compiler passes, runtimes, synthesis tools, and benchmark reproduction."
+        deliberationStructure: "PC + ERC -> Author Response -> Online Consensus -> PC Meeting (~18-22% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "PLDI demands BOTH Design AND Implementation: pure pen-and-paper type theory without an implementation belongs at POPL; pure micro-optimization inside LLVM with no general PL/compiler insight struggles to find a PLDI champion."
+        - "Real compiler/runtime/DSL/ML-compiler benchmarks (LLVM/MLIR, JVM, Rust, Triton/TVM, real production benchmarks) and compile-time + runtime + soundness verification are scrutinized closely."
+        - "Showing where an optimization breaks or slows down (compile time, code bloat, memory overhead) earns massive reviewer trust."
+      fatalRejectionTriggers:
+        - "Purely theoretical formalism with no real implementation or empirical validation on realistic programs"
+        - "Unsound compiler optimization or missing correctness/equivalence justification"
+        - "Comparing against an unoptimized compiler baseline (e.g., `-O0` or disabled standard LLVM passes)"
+        - "Toy 50-line microbenchmarks instead of real benchmark suites (SPEC, DaCapo, PyTorch/MLIR models, real C/Rust codebases)"
+        - "Ignoring compile-time overhead, memory footprint, or edge-case language semantics (aliasing, exceptions, concurrency)"
+      championTriggers:
+        - "An elegant language abstraction or compiler/synthesis algorithm built into a real toolchain that delivers unmistakable performance, safety, or expressiveness gains."
+      storytellingArc:
+        openingMove: "Motivating program/workload -> why existing compilers/languages fail -> key PL/compiler design insight -> concrete implementation & headline benchmark gains + soundness guarantees."
+        requiredNarrativeBeats:
+          - "Concrete PL/Compiler Bottleneck"
+          - "Illustrative Code Example (Before/After IR or Program)"
+          - "Clean Language/Compiler Design & Correctness Invariant"
+          - "Real Implementation in Production/Clean Toolchain"
+          - "Realistic Benchmark Suite Evaluation (Speedup + Compile Time + Soundness)"
+          - "Related Work & Scope."
+        introductionBlueprint:
+          - "Motivating program/workload -> why existing compilers/languages fail -> key PL/compiler design insight -> concrete implementation & headline benchmark gains + soundness guarantees."
+        classicPitfalls:
+          - "Hiding compile-time blowup (e.g., 10-hour SMT solver timeout) while advertising 1.5x runtime speedup."
+    matcherKeywords:
+      - pldi
+      - compiler
+      - llvm
+      - mlir
+      - "program synthesis"
+      - jit
+      - "garbage collection"
+      - "static analysis"
+      - "runtime optimization"
+      - dsl
+  - id: oopsla
+    stagingId: oopsla
+    name: OOPSLA
+    fullName: "ACM SIGPLAN International Conference on Object-Oriented Programming, Systems, Languages, and Applications (PACMPL)"
+    aliases:
+      - oopsla2026
+      - pacmpl-oopsla
+    kind: conference
+    isHybridJournalConference: true
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "pacmpl_two_round_major_revision_abcd_acm_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://2025.splashcon.org/track/OOPSLA"
+      additionalUrls:
+        - "https://www.sigplan.org/Resources/Reviewing/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 25
+      maxWords: null
+      columns: 1
+      template: acmart-pacmpl
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "OOPSLA (PACMPL) runs TWO annual submission rounds (OOPSLA1 & OOPSLA2) with explicit Major Revision (invited to next round with same reviewers + response letter/PDF diff) alongside Conditional Accept / Minor Revision, using SIGPLAN A/B/C/D paper scores."
+      sections:
+        - "Overall Merit (A / B / C / D)"
+        - "Reviewer Expertise (X / Y / Z)"
+        - "Decision Recommendation (Accept / Minor Revision / Major Revision / Reject)"
+        - "Paper Summary"
+        - "Strengths & Significance Across PL/Systems/SE"
+        - "Weaknesses & Technical Concerns"
+        - "Soundness, Evaluation & Artifact Readiness"
+        - "Questions for Author Response"
+        - "Explicit Revision Conditions (if Minor or Major Revision)"
+        - "Comments to PC Only"
+      primaryRating:
+        name: "SIGPLAN Overall Grade"
+        scale:
+          - A
+          - B
+          - C
+          - D
+        scaleType: letter
+        nativeScaleType: "sigplan_A_B_C_D_plus_pacmpl_revision_tiers"
+        acceptThreshold: B
+        anchors:
+          - "A: Good paper - strong champion"
+          - "B: OK paper - solid with minor flaws"
+          - "C: Weak paper - borderline / candidate for Major Revision if promising"
+          - "D: Serious problems - reject"
+      subscores:
+        - key: editorial_path_recommendation
+          label: "Editorial Path Recommendation"
+          scale:
+            - qualitative
+          scaleNote: "Accept / Conditional Accept (Minor) / Major Revision (Next Round) / Reject"
+        - key: broad_pl_systems_se_rigor
+          label: "Broad PL-Systems-SE Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Matched to paper style (formal, empirical, systems, or human-centered PL)"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "X (3): Expert"
+        - "Y (2): Knowledgeable"
+        - "Z (1): Informed outsider"
+      decisionTiers:
+        - Accept
+        - "Conditional Accept / Minor Revision"
+        - "Major Revision (Invited to Next Round)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "PACMPL single-column format (typical 25-28 pages)"
+        - "Major Revision resubmission requires point-by-point response letter + PDF diff reviewed by original PC"
+        - "Post-acceptance ACM Artifact Evaluation (Available / Functional / Reusable / Reproduced)"
+      workflowNotes:
+        rebuttal: "Author Response phase (~4-5 days) before Round 1 decision; Major Revision papers undergo a full second review cycle with the same core reviewers."
+        revisionOrShepherding: "Distinct Minor Revision (Conditional Accept, ~1-2 mo) AND Major Revision (resubmit in next OOPSLA round with guaranteed reviewer continuity)."
+        artifactEvaluation: "Comprehensive ACM SIGPLAN Artifact Evaluation (one of the largest AE communities in CS)."
+        deliberationStructure: "Review Committee (RC) + External Review Committee (ERC) -> Author Response -> Online deliberation -> Accept / Minor / Major Revision / Reject."
+    communityCulture:
+      unwrittenNorms:
+        - "OOPSLA is the most methodologically inclusive of the Big-3 SIGPLAN venues—welcoming type systems, program analysis, verification, runtimes/GC, empirical PL studies, live/visual programming, and human-factors/usability of programming languages."
+        - "Major Revision is a genuine, high-conversion pathway to PACMPL acceptance when authors address every enumerated concern thoroughly with a clean PDF diff."
+        - "Empirical and human-studies PL papers at OOPSLA are judged by full empirical/HCI rigor (proper study design, threats to validity, open artifacts), not waved through as 'just an empirical paper'."
+      fatalRejectionTriggers:
+        - "Failing to resolve concrete technical/evaluation conditions during a Major Revision round"
+        - "Mismatching claimed contribution style with evaluation evidence (e.g., claiming developer usability gains without a user study or realistic corpus)"
+        - "Weak baselines, missing artifact reproducibility, or broken formal soundness"
+        - "Poor motivation failing to explain why the problem matters beyond a toy language subset"
+      championTriggers:
+        - "Clear, impactful advance in how programmers write, analyze, verify, or execute real software, backed by clean exposition and strong artifacts."
+      storytellingArc:
+        openingMove: "Real programming problem -> running example -> clear methodological lens (formal, systems, or empirical) -> bulleted contributions + section pointers."
+        requiredNarrativeBeats:
+          - "Practical Programming/Language Challenge"
+          - "Concrete Motivating Example"
+          - "Core Design/Formalism/Study Methodology"
+          - "Rigorous Proof or Real-World Empirical Evaluation"
+          - "Honest Limitations & Artifact Availability."
+        introductionBlueprint:
+          - "Real programming problem -> running example -> clear methodological lens (formal, systems, or empirical) -> bulleted contributions + section pointers."
+        classicPitfalls:
+          - "Treating a Major Revision response as a debate rather than an execution checklist."
+    matcherKeywords:
+      - oopsla
+      - object-oriented
+      - "gradual typing"
+      - concurrency
+      - "static analysis"
+      - webassembly
+      - rust
+      - "type inference"
+      - "program verification"
+  - id: tse
+    stagingId: ieee_tse
+    name: "IEEE TSE"
+    fullName: "IEEE Transactions on Software Engineering"
+    aliases:
+      - ieee-tse
+      - ieee_tse
+    kind: journal
+    isHybridJournalConference: false
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: ieee
+    platform: "ScholarOne Manuscripts"
+    reviewModel: "archival_se_journal_multi_round_registered_and_regular"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.computer.org/csdl/journal/ts/write-for-us/15091"
+      additionalUrls:
+        - "https://www.computer.org/csdl/journal/ts"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: all_inclusive
+      maxBodyPages: 20
+      maxWords: null
+      columns: 2
+      template: IEEEtran
+      blinding: single-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threats_to_validity
+        - data_availability
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: mandatory
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "Flagship IEEE archival journal for software engineering. Uses ScholarOne multi-round review enforcing archival depth, multi-project/multi-language empirical breadth, rigorous statistical power, full four-axis Threats to Validity, open replication packages, and strict >=30% delta on ICSE/FSE/ASE extensions."
+      sections:
+        - "Summary of Contribution"
+        - "Novelty, Archival Depth & Extension Delta (if Conference-Derived)"
+        - "Methodological & Statistical Soundness"
+        - "Empirical Breadth & Generalizability"
+        - "Threats to Validity Completeness"
+        - "Open Science & Replication Package Audit"
+        - "Clarity & Writing Quality"
+        - "Detailed Major Revision Requirements"
+        - "Minor Comments"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: ieee_journal_4_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Ready for archival publication"
+          - "Minor Revision: Small bounded edits verified by AE"
+          - "Major Revision: Strong core; needs expanded subjects, statistical rigor, or restructuring (re-reviewed)"
+          - "Reject: Thin conference padding, weak methodology, or unfixable validity flaws"
+      subscores:
+        - key: empirical_formal_soundness
+          label: "Empirical / Formal Soundness"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative ScholarOne rubric"
+        - key: archival_significance_generalizability
+          label: "Archival Significance & Generalizability"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative ScholarOne rubric"
+        - key: replication_package_completeness
+          label: "Replication Package Completeness"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory check"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - High
+        - Medium
+        - Low
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Explicit >=30% substantive new technical extension cover letter + prior paper PDF if extending ICSE/FSE/ASE"
+        - "Complete Replication Package + point-by-point R1/R2 Response Letter with highlighted diff"
+        - "Full statistical reporting (p-values, multiple-testing corrections, effect sizes)"
+      workflowNotes:
+        rebuttal: "Multi-round journal revision (typically 6-12 weeks per round) with comprehensive point-by-point Response Letter and tracked manuscript diff."
+        revisionOrShepherding: "Associate Editor manages R1/R2 re-reviews (typically capped at 1-2 major revision cycles)."
+        artifactEvaluation: "Replication packages checked directly by reviewers; IEEE Code Ocean / Zenodo archival DOIs encouraged."
+        deliberationStructure: "EiC / Associate EiC desk screen -> Handling Associate Editor -> 3+ SE experts -> AE synthesis -> EiC decision."
+    communityCulture:
+      unwrittenNorms:
+        - "TSE expects significantly broader external validity than a single conference paper: multi-language, multi-project, longitudinal, or industrial + open-source validation."
+        - "Statistical sloppiness (missing Holm-Bonferroni correction across 20 hypotheses, reporting p-values without effect sizes, cherry-picked project lists) triggers instant Major Revision or Reject."
+        - "Conference-to-journal extensions that merely add 2 extra open-source projects without a new research dimension or algorithmic leap are frequently desk-rejected."
+      fatalRejectionTriggers:
+        - "Insufficient extension delta (<30% substantive new science) over a prior ICSE/FSE/ASE paper"
+        - "Missing statistical significance + effect-size analysis or unaddressed multiple-comparison inflation"
+        - "Narrow external validity (single toy dataset or single language without deep justification)"
+        - "Missing replication package or unaddressed Major Revision comments"
+      championTriggers:
+        - "Gold-standard empirical or methodological thoroughness that settles an important SE question decisively for both researchers and practitioners."
+      storytellingArc:
+        openingMove: "Frame broad SE problem -> synthesize prior state of knowledge -> state exact archival contributions (and explicit conference-extension delta if applicable) -> preview RQs and comprehensive evidence."
+        requiredNarrativeBeats:
+          - "Enduring SE Challenge"
+          - "Comprehensive Literature Taxonomy"
+          - "Explicit Research Questions & Formal/Empirical Methodology"
+          - "Large-Scale Multi-Context Validation with Statistical Rigor"
+          - "Deep Practical Implications & Comprehensive Threats to Validity"
+          - "Archival Synthesis."
+        introductionBlueprint:
+          - "Frame broad SE problem -> synthesize prior state of knowledge -> state exact archival contributions (and explicit conference-extension delta if applicable) -> preview RQs and comprehensive evidence."
+        classicPitfalls:
+          - "Reporting 15 shallow RQs instead of 3-5 deeply investigated, cohesive research questions."
+    matcherKeywords:
+      - tse
+      - "software engineering journal"
+      - "empirical study"
+      - multi-project
+      - "threats to validity"
+      - "replication package"
+      - "software quality"
+  - id: tosem
+    stagingId: acm_tosem
+    name: "ACM TOSEM"
+    fullName: "ACM Transactions on Software Engineering and Methodology"
+    aliases:
+      - acm-tosem
+      - acm_tosem
+    kind: journal
+    isHybridJournalConference: false
+    subfield: se-pl
+    stylometrySubfield: se_pl
+    publisher: acm
+    platform: "ScholarOne Manuscripts"
+    reviewModel: "archival_se_methodology_journal_multi_round_registered_reports"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://dl.acm.org/journal/tosem"
+      additionalUrls:
+        - "https://dl.acm.org/journal/tosem/author-guidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 35
+      maxWords: null
+      columns: 1
+      template: acmart-acmsmall
+      blinding: single-blind
+      forbiddenLatexPackages: []
+      mandatorySections:
+        - threats_to_validity
+        - data_availability
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: mandatory
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "ACM's flagship archival SE journal emphasizing methodological depth, formal/empirical rigor, Registered Reports, Open Science badges, and Journal-First presentation opportunities at ICSE/FSE."
+      sections:
+        - "Paper Summary"
+        - "Originality & Methodological Contribution"
+        - "Technical Soundness & Study/Proof Design"
+        - "Empirical Breadth, Reproducibility & Artifact Evaluation"
+        - "Threats to Validity & Ethical Rigor"
+        - "Literature Coverage & Presentation"
+        - "Mandatory Major Revision Points"
+        - "Minor Editorial Suggestions"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - "Reject with Resubmit Option"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: acm_tosem_5_tier_editorial
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Archival quality"
+          - "Minor Revision: Small bounded edits"
+          - "Major Revision: Strong potential; substantial new evaluation/analysis needed"
+          - "Reject with Resubmit: Needs structural redesign beyond single major revision"
+          - "Reject: Out of scope, incremental, or unsound"
+      subscores:
+        - key: methodological_rigor
+          label: "Methodological Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+        - key: open_science_replicability
+          label: "Open Science & Replicability"
+          scale:
+            - qualitative
+          scaleNote: "ACM Artifact Badging aligned"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - High
+        - Medium
+        - Low
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - "Reject (with/without resubmit)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Explicit Open Science / Artifact Availability section"
+        - "Explicit >=30% substantive new extension letter for conference-derived manuscripts"
+        - "Journal-First eligibility for presentation at ICSE / FSE"
+      workflowNotes:
+        rebuttal: "Multi-round journal revision with detailed response document and highlighted diff."
+        revisionOrShepherding: "Associate Editor manages R1/R2 rounds with original referees; Registered Reports undergo Stage-1 protocol review before data collection."
+        artifactEvaluation: "Integrates with ACM Artifact Review and Badging (Available / Functional / Reusable)."
+        deliberationStructure: "EiC / Board of Editors -> Associate Editor -> 3+ SE/Methodology referees -> Multi-round AE decision."
+    communityCulture:
+      unwrittenNorms:
+        - "True to 'Methodology', TOSEM especially welcomes rigorous methodological innovations, large-scale systematic empirical syntheses, formal-empirical hybrid studies, and high-quality Registered Reports."
+        - "Unverified claims about LLM/AI software agents without careful ablation, cost/latency analysis, contamination checks, and public artifacts are routinely pushed to Major Revision or Reject."
+      fatalRejectionTriggers:
+        - "Weak or opaque methodology (unreproducible qualitative coding, undocumented prompt/parameter choices, missing contamination controls)"
+        - "Missing Open Science artifact or shallow Threats to Validity"
+        - "Thin conference-paper padding failing the >=30% substantial new contribution rule"
+        - "Unresolved major flaws across two revision cycles"
+      championTriggers:
+        - "Exemplary methodological rigor and transparency that future SE papers can adopt as a template."
+      storytellingArc:
+        openingMove: "Problem stakes -> methodological gap in SE literature -> crisp contribution & explicit extension delta -> preview of comprehensive validation and open replication package."
+        requiredNarrativeBeats:
+          - "Important SE Methodology/Engineering Problem"
+          - "Principled Conceptual & Methodological Design"
+          - "Comprehensive Multi-Setting Validation"
+          - "Deep Qualitative & Quantitative Analysis"
+          - "Complete Threats to Validity & Open Artifacts."
+        introductionBlueprint:
+          - "Problem stakes -> methodological gap in SE literature -> crisp contribution & explicit extension delta -> preview of comprehensive validation and open replication package."
+        classicPitfalls:
+          - "Over-indexing on length (40 pages of repetitive tables) instead of deep analytical synthesis."
+    matcherKeywords:
+      - tosem
+      - "software engineering methodology"
+      - "registered report"
+      - "systematic study"
+      - "open science"
+      - "empirical software engineering"

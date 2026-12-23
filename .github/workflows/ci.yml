@@ -1,0 +1,44 @@
+name: AreaChair CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Run public hygiene and security scan
+        run: node scripts/public-scan.mjs
+
+      - name: Verify 52-venue registry and empirical dataset checksums
+        run: node scripts/verify-registry.mjs
+
+      - name: Verify cross-module JSON contracts
+        run: node scripts/verify-contracts.mjs
+
+      - name: Run automated unit and negative security tests
+        run: node --test test/*.test.mjs
+
+      - name: Smoke-test offline zero-key demo CLI
+        run: node bin/areachair.mjs demo --case ml-iclr --json

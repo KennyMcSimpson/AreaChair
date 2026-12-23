@@ -1,0 +1,31 @@
+{
+  "name": "areachair",
+  "version": "0.1.0",
+  "description": "Zero-dependency CS CORE A/A* peer-review simulator (52 venues across 9 subfields), governed multi-agent Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, and empirical pre-2023 De-AI coach.",
+  "author": {
+    "name": "AreaChair Contributors",
+    "url": "https://github.com/KennyMcSimpson/AreaChair"
+  },
+  "homepage": "https://github.com/KennyMcSimpson/AreaChair",
+  "repository": "https://github.com/KennyMcSimpson/AreaChair",
+  "license": "MIT",
+  "keywords": [
+    "peer-review",
+    "computer-science",
+    "academic-writing",
+    "roundtable",
+    "area-chair",
+    "preflight",
+    "rebuttal",
+    "de-ai",
+    "mcp"
+  ],
+  "skills": [
+    "./skills/areachair",
+    "./skills/areachair-preflight",
+    "./skills/areachair-review",
+    "./skills/areachair-roundtable",
+    "./skills/areachair-rebuttal",
+    "./skills/areachair-deai"
+  ]
+}

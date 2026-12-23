@@ -1,0 +1,18 @@
+# AreaChair 3D Registry — Layer 1 Publisher: Association for Computational Linguistics (ACL / ARR)
+publisherId: acl
+name: "Association for Computational Linguistics (ACL / ARR)"
+homepage: "https://aclrollingreview.org"
+defaultTemplate: acl_latex
+defaultColumns: 2
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - titlesec
+  - savetrees
+  - fullpage
+  - geometry
+defaultExtensionRequirementPct: 30
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - "OpenReview (ARR)"
+  - "OpenReview / MIT Press Editorial System"
+formattingNotes: "Unified ACL Rolling Review (ARR) pipeline decoupling Soundness from Excitement with mandatory Limitations section (outside main page cap) and Responsible NLP Research Checklist."

@@ -1,0 +1,18 @@
+# AreaChair 3D Registry — Layer 1 Publisher: Institute of Electrical and Electronics Engineers (IEEE / IEEE CS)
+publisherId: ieee
+name: "Institute of Electrical and Electronics Engineers (IEEE / IEEE CS)"
+homepage: "https://www.ieee.org/publications"
+defaultTemplate: IEEEtran
+defaultColumns: 2
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - savetrees
+  - fullpage
+defaultExtensionRequirementPct: 30
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - "ScholarOne Manuscripts"
+  - HotCRP
+  - "PaperCept (IEEE RAS CEB)"
+  - "PCS (VIS) / ScholarOne (TVCG)"
+formattingNotes: "Uses IEEEtran or ieeeconf LaTeX styles. IEEE Transactions journals (TPAMI, TIFS, TSE, TKDE, TVCG) are typically single-blind and strictly enforce >=30% substantive new content over prior conference papers."

@@ -1,0 +1,79 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Security & Privacy
+subfieldId: security-privacy
+displayName: "Security & Privacy"
+stagingSubfieldKey: security_privacy
+defaultStylometrySubfield: security
+stylometrySubfields:
+  - security
+reviewCulture: "Multi-cycle HotCRP review models with structured Major Revision (bounded Revision Tasks) tracks, strict dedicated Ethics & Responsible Disclosure committees, mandatory threat-model scrutiny, and rigorous Artifact Evaluation (including USENIX Security's mandatory Open Science availability requirement)."
+defaultUnwrittenNorms:
+  - "Multi-cycle HotCRP review models with structured Major Revision (bounded Revision Tasks) tracks, strict dedicated Ethics & Responsible Disclosure committees, mandatory threat-model scrutiny, and rigorous Artifact Evaluation (including USENIX Security's mandatory Open Science availability requirement)."
+  - "Champion expectation: Discovery of a high-impact, systemic vulnerability class with responsible disclosure and deployed vendor fixes"
+  - "Champion expectation: Clean, formally or empirically sound defense that holds up against adaptive adversaries at deployable overhead"
+  - "Champion expectation: Exemplary ethical rigor, transparent threat model, and reproducible artifact"
+defaultFatalRejectionTriggers:
+  - "Vague, unrealistic, or strawman threat model misaligned with actual deployment boundaries"
+  - "Failure to evaluate defenses against an adaptive attacker aware of the defense mechanism"
+  - "Unethical live-system probing, missing IRB documentation, or dropping unpatched zero-days without responsible disclosure"
+  - "Impractical false-positive rates, prohibitive runtime overhead, or attack chains requiring contrived preconditions"
+  - "Missing mandatory Ethics Considerations or Open Science/Artifact Availability justification"
+defaultChampionTriggers:
+  - "Discovery of a high-impact, systemic vulnerability class with responsible disclosure and deployed vendor fixes"
+  - "Clean, formally or empirically sound defense that holds up against adaptive adversaries at deployable overhead"
+  - "Exemplary ethical rigor, transparent threat model, and reproducible artifact"
+defaultStorytellingArc:
+  openingMove: "Lead with the concrete vulnerability class, privacy threat, or trust-boundary failure (20.3% of pre-2023 Security abstracts open with a threat/problem hook — highest in CS) and formalize the Threat Model by Page 2."
+  requiredNarrativeBeats:
+    - "Concrete Security/Privacy Gap: demonstrate a real vulnerability class, systemic privacy leak, or cryptographic/system defense bottleneck."
+    - "Explicit Threat Model & Trust Boundaries: formalize adversary capabilities, goals, observability, and explicit out-of-scope assumptions upfront."
+    - "Attack Mechanism / Defense Design & Security Analysis: provide rigorous formal proofs, systematic attack methodology, or defense architecture with adaptive-adversary resistance."
+    - "Real-World / Realistic Evaluation: measure precision/recall, false positives, performance overhead, and adaptive evasion resistance on real targets or realistic testbeds."
+    - "Ethics, Responsible Disclosure & Mitigations: document IRB status, coordinated vendor disclosure timeline, and real-world harm minimization."
+    - "Limitations & Residual Risks: state assumptions under which the defense can be bypassed or the attack fails."
+  classicPitfalls:
+    - "Vague or strawman threat model misaligned with real attacker capabilities."
+    - "Evaluating a defense only against static attacks without an adaptive adversary."
+    - "Omitting IRB approval, responsible disclosure timelines, Ethics Considerations, or Open Science availability."
+pre2023StylometryBaselines:
+  - stylometryKey: security
+    pre2023PaperCount: 64
+    sentenceLengthMean: 23.4239
+    withinDocSentenceCvMean: 0.3474
+    rootTtrMean: 7.7347
+    firstPersonPluralPer1k: 23.5418
+    passivePer1k: 6.5882
+    claimToHedgeRatio: 1.1954
+    llmCompositePre2023Per10k: 45.678
+    llmCompositePost2023Per10k: 54.061
+    post2023LiftRatio: 1.184
+matcherKeywords:
+  - security
+  - privacy
+  - vulnerability
+  - exploit
+  - adversary
+  - "threat model"
+  - cryptography
+  - encryption
+  - zero-knowledge
+  - "differential privacy"
+  - side-channel
+  - spectre
+  - meltdown
+  - fuzzing
+  - malware
+  - intrusion
+  - authentication
+  - tls
+  - enclave
+  - sgx
+  - tee
+  - sandbox
+  - "memory safety"
+  - backdoor
+  - poisoning
+  - "membership inference"
+  - watermark
+  - forensics
+  - "responsible disclosure"
+  - attack

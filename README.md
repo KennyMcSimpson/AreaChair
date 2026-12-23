@@ -1,0 +1,236 @@
+<div align="center">
+  <img src="assets/logo.svg" alt="AreaChair logo" width="96" height="96" />
+  <h1>AreaChair</h1>
+  <p><strong>Empirical CS CORE A/A* peer-review simulator, governed dual-mode roundtable, un-overridable Area Chair math gate, and pre-2023 human-voice coach — in zero-dependency Node.js.</strong></p>
+
+  <p>
+    <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Windows%20%7C%20macOS%20%7C%20Linux-266948?style=flat-square" alt="CI Matrix" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-b85a3a?style=flat-square" alt="Version 0.1.0" /></a>
+    <a href="#52-core-aa-venues-across-all-9-cs-subfields"><img src="https://img.shields.io/badge/venues-52%20CORE%20A%2FA*-181715?style=flat-square" alt="52 CORE A/A* Venues" /></a>
+    <a href="docs/METHODOLOGY.md"><img src="https://img.shields.io/badge/corpus-656%20Pre--2023%20CS%20Papers-3b5998?style=flat-square" alt="656 Pre-2023 CS Papers" /></a>
+    <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0%20npm%20deps-266948?style=flat-square" alt="0 Dependencies" /></a>
+    <a href="test/"><img src="https://img.shields.io/badge/tests-87%20passing-266948?style=flat-square" alt="87 Passing Tests" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-57534c?style=flat-square" alt="MIT License" /></a>
+  </p>
+
+  <p>
+    <a href="#10-second-zero-key-quickstart">Quickstart</a> &middot;
+    <a href="#why-areachair">Comparison</a> &middot;
+    <a href="#grounded-in-real-data-not-prompt-vibes">Empirical Data</a> &middot;
+    <a href="#52-core-aa-venues-across-all-9-cs-subfields">52 Venues</a> &middot;
+    <a href="#dual-mode-mini-roundtable--ac-math-gate">Roundtable &amp; Math Gate</a> &middot;
+    <a href="#de-ai-myth-vs-evidence-audit">De-AI Audit</a> &middot;
+    <a href="#6-skill-agent-workflow-suite">Agent Skills</a> &middot;
+    <a href="docs/METHODOLOGY.md">Methodology</a>
+  </p>
+</div>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg" />
+    <img alt="AreaChair Deliberation Glass Box preview" src="assets/hero-light.svg" width="100%" />
+  </picture>
+</p>
+
+---
+
+## 10-Second Zero-Key Quickstart
+
+Requires **Node.js >= 22** — zero `npm install`, zero Python environment, zero Docker, zero cloud uploads.
+
+```bash
+git clone https://github.com/KennyMcSimpson/AreaChair.git
+cd AreaChair
+
+# 1. Instant offline Glass-Box demo (0 API keys, 0 disk writes)
+node bin/areachair.mjs demo --case ml-iclr --tui
+
+# 2. Launch the local 127.0.0.1 Editorial Review Studio (interactive UI)
+node bin/areachair.mjs studio --demo
+
+# 3. $0 venue auto-match across all 52 CORE A/A* venues in 9 CS subfields
+node bin/areachair.mjs match ./paper.tex
+
+# 4. $0 10-family Tier-0 desk-reject preflight (statcheck, split leakage, blinding, citations)
+node bin/areachair.mjs check ./overleaf-export.zip --venue neurips --code ./src
+
+# 5. $0 Pre-2023 CS De-AI scan + myth-vs-evidence audit (never flags "moreover" or single em-dashes)
+node bin/areachair.mjs deai ./paper.tex --venue osdi --mode scan
+
+# 6. Cost-capped blind multi-seat review (--dry-run previews worst-case USD before spending a cent)
+node bin/areachair.mjs review ./paper.tex --venue iclr --tier standard --roundtable api --dry-run
+
+# 7. Seat your actual coding agents around one local peer-review table (Mode A: JOIN.md + thin MCP)
+node bin/areachair.mjs roundtable init --paper ./paper.tex --venue ieee-sp --room ./ac-room
+```
+
+---
+
+## Why AreaChair?
+
+Most AI paper-review tools either act as polite single-prompt cheerleaders, leak unpublished double-blind manuscripts to closed cloud servers, burn millions of tokens on unconstrained agent chatter, or judge OSDI/POPL/CHI/STOC papers with a generic NeurIPS prompt.
+
+**AreaChair** replaces black-box prompt vibes with **authentic 52-venue CS forms**, **deterministic `$0` local desk-reject and pre-2023 stylometry gates**, a **0-LLM Anti-Fluff Kill Cam**, and an **un-overridable Area Chair mathematical gate**.
+
+| Capability | **AreaChair** | **PaperSpine** | **PaperJury** | **The AI Scientist** | **AgentReview** | **paperreview.ai** |
+|---|---|---|---|---|---|---|
+| **Runtime & Setup** | **Node >= 22, 0 npm deps** | Python 3.12+ ZIP manager + auto-updater | Node + split Claude/Codex repos | Python + GPU + LaTeX | Python / Jupyter script | Closed cloud SaaS |
+| **CS CORE A/A* Venue Fidelity** | **52 venues across all 9 CS subfields** (52 unique forms) | Generalist STEM / Nature (0 CS conf forms) | 13 AI/CV/NLP conferences only | Single NeurIPS template | ICLR only | ICLR / ML centric |
+| **Blind R1 Seal + Anti-Fluff Roundtable** | **SHA-256 R1 seal + 0-LLM Kill Cam + Position Flips** | None | Unconstrained loop (**2.47h, 6.76M tok/paper**) | Single-shot prompt | Unconstrained chat (sycophancy drift) | Black-box single pass |
+| **Multi-Agent Seating (Real Agents)** | **Dual-Mode: Mode A (`JOIN.md` + 1-tool MCP) & Mode B BYOK** | No | No | No | No | No |
+| **Un-Overridable AC Math Gate** | **Forced stance, `D_min >= 1`, Severity Cap, Veto, `N_min=14`** | No | Explicitly omits score gates & AC meta-review | No | LLM-only AC (soft overrides) | Opaque single score |
+| **`$0` Local Preflight (`statcheck` + Code Leak)** | **10 check families, 100% in-memory archive ingest** | No | Basic ledger + LaTeX patcher | No | No | No (cloud upload) |
+| **Empirical Pre-2023 CS De-AI Baseline** | **656 pre-2023 + 424 post-2023 CS papers + Tier-D block** | Qualitative voice guide (no CS corpus stats) | No | No | No | No |
+| **Typical Cost / Confidentiality** | **`$0` local / `<$0.25` BYOK (5 USD caps); 100% local** | Host LLM tokens | High token burn (6.76M avg) | Cloud API / GPU | Cloud API | **Unpublished PDF uploaded to cloud** |
+
+---
+
+## Grounded in Real Data, Not Prompt Vibes
+
+Every calibration threshold, reviewer archetype, rejection-lift weight, and stylometric target in AreaChair comes from frozen, SHA-256-verified empirical datasets shipped in [`data/`](data/) and documented in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md):
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/glassbox-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/glassbox-light.svg" />
+    <img alt="Empirical Pre-2023 CS Corpus Drift and OpenReview Rejection Lifts" src="assets/glassbox-light.svg" width="100%" />
+  </picture>
+</p>
+
+- **Pre-2023 Clean CS Baseline vs. Post-2023 Shift (`1,080` open-access papers across `32` venues & `10` CS subfields; `367,318` words analyzed)**:
+  - **656 clean human papers (`2019-01-01` to `2022-10-31`, 100% strictly `<= 2022-11-30`)** vs. **424 matched post-2023 papers (`2024–2025`)** plus **160 full-text PDF section excerpts** (`Introduction`, `Method`, `Discussion`).
+  - Composite LLM-associated markers surged **+58.2%** in abstracts (`42.02 -> 66.49` per 10k words, Mann-Whitney `p = 0.000001`) and **+24.4%** in body prose across **10/10 CS subfields** (`CV 2.03x`, `NLP 1.89x`, `Robotics 1.64x`, `Systems 1.59x`, `AI/ML 1.55x`, down to `Theory 1.20x` and `Security 1.18x`) — while all **7 native CS control idioms declined `-14.3%`** (`115.14 -> 98.66`/10k).
+  - **Internet myths empirically refuted**: em/en-dashes did *not* increase (`0.59 -> 0.48`/1k, `p = 0.856`); length-adjusted lexical diversity actually *rose* post-2023 (`Root-TTR 8.117 -> 8.330`, `p = 0.000009`); and pre-2023 CS authors routinely wrote `moreover` (`5.79%`, lift `1.03x`), `furthermore` (`5.95%`, `0.92x`), `utilize` (`4.88%`, `1.04x`), `robust` (`10.06%`, `0.91x`), and `landscape` (`0.92%`, `1.03x`). AreaChair never falsely flags those as sole AI proof.
+- **Real OpenReview Peer-Review & Area Chair Calibration (`143` papers · `556` individual reviews · `143` AC meta-reviews · `1,345` discussion comments)**:
+  - On `66` real split-score papers, **confidence-weighted mean achieves `72.73%` accuracy vs. `69.70%` for raw mean** — and **21 of 143 papers (`14.69%`) saw explicit AC overrides** (16 accepts below nominal mean; 5 rejects at or above mean).
+  - **Lethality is asymmetric**: **Overclaiming / unsupported claims** carries a **`2.98x` Clear Reject / Clear Accept lift** (`2.48x` overall), followed by **Limited Novelty / Incrementalism (`1.99x`)** and **Reproducibility / Missing Details (`1.50x`)** — whereas baseline comments appear on ~49% of *all* papers (`1.11x` lift).
+  - **Champion & Rebuttal mechanics**: Acceptance hits **`81.82%`** when an AC notes Champion advocacy (`n=22`) and **`73.08%`** when a rebuttal resolves concerns (`n=26`), while a single high-confidence reject (`rating 1–3`, `confidence 4–5`) routinely sinks 3–4 lower-confidence accepts.
+
+---
+
+## Layered Architecture
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/architecture-light.svg" />
+    <img alt="AreaChair layered architecture diagram" src="assets/architecture-light.svg" width="100%" />
+  </picture>
+</p>
+
+Every run follows a strict cost-and-integrity funnel:
+1. **In-Memory Multi-Format Ingest (`$0`)**: Parses `.tex`, Overleaf `.zip`, arXiv `.tar.gz`, `.pdf`, `.docx`, `.md`, and `.ipynb` strictly in memory with Zip-Slip, Tar-Slip, overlapping-header ZIP bomb, and `20 MiB` inflate guards.
+2. **10-Family Tier-0 Desk-Reject Preflight (`$0`)**: Page/word caps, forbidden LaTeX packages, mandatory sections, adaptive blinding audit, citation/DOI hygiene, retracted datasets, exact Lanczos-Gamma `statcheck` (`t`/`F`/`r`/`z`/`chi2`), static Python/R/ipynb split-leakage scanning, LaTeX syntax checks, and hidden prompt-injection hygiene.
+3. **Pre-2023 CS De-AI Radar (`$0`)**: Scores 33 four-layer signals against your subfield's pre-2023 corpus norms, enforces AST scientific-fidelity locks, and blocks Tier-D evasion snake oil.
+4. **Dual-Mode Mini-Roundtable + Un-Overridable AC Math Gate**: Seals blind Round-1 ballots via SHA-256, moderates concise Round-2 cross-examination under the 0-LLM Anti-Fluff Kill Cam, logs evidence-backed Position Flips, and locks the final Area Chair meta-review to 6 deterministic mathematical invariants.
+5. **Surgical Revision, Storytelling & Rebuttal Coach**: Separates `valid-fixable` prose edits from `author-required` experiments/proofs (never fabricating missing baselines), coaches venue-native storytelling arcs, simulates rebuttal score flips, and exports standalone HTML reports, SVG readiness badges, or static GitHub Pages.
+
+---
+
+## 52 CORE A/A* Venues Across All 9 CS Subfields
+
+AreaChair's 3D YAML registry (`registry/publishers/` × `registry/souls/` × `registry/venues/`) encodes **52 distinct, non-duplicated review forms** with official URL provenance, 180-day TTL checks, fatal rejection triggers, and community storytelling playbooks:
+
+| CS Subfield | Count | Registered Flagship Venues (CORE A/A*) | Native Scales & Signature Workflow Mechanics |
+|---|---:|---|---|
+| **AI & Machine Learning** | 7 | NeurIPS, ICML, ICLR, AAAI, IJCAI, JMLR, TMLR | NeurIPS `1–6` + 4 subscores; ICLR `{1,3,5,6,8,10}` + live PDF edits; ICML binary Claim-Evidence gates; AAAI/IJCAI Phase-1 triage; TMLR zero-SOTA binary gates |
+| **Computer Vision** | 4 | CVPR, ICCV, ECCV, IEEE TPAMI | CVF `1–5` categorical + 1-page visual rebuttal; ECCV `1–6` forced-direction LNCS; TPAMI mandatory `>=30%` Extension Delta cover letter |
+| **Natural Language Processing** | 4 | ACL (ARR), EMNLP, NAACL, TACL | ARR half-point `1.0–5.0` decoupling Soundness vs Excitement + mandatory Limitations; TACL `(a)-(d)` editorial grades with 12-month `(d)` lockout |
+| **Systems, Net & Arch** | 9 | OSDI, SOSP, NSDI, SIGCOMM, ASPLOS, EuroSys, FAST, ISCA, ACM TOCS | HotCRP `1–5` / `A–D` Champion grades; Heavy/Light 2-round PC + Shepherding; ASPLOS cross-layer + EuroSys revision cycles; ISCA PPA & FAST SSD preconditioning |
+| **Security & Privacy** | 5 | IEEE S&P (Oakland), USENIX Security, ACM CCS, NDSS, IEEE TIFS | Bounded Major Revision Task contracts; mandatory Threat Model, Ethics & Open Science gates; CCS Cycle-A-to-B embargo; TIFS redlined `.R1/.R2` |
+| **Software Eng & PL** | 8 | ICSE, FSE, ASE, POPL, PLDI, OOPSLA, IEEE TSE, ACM TOSEM | SIGPLAN `A/B/C/D` + `X/Y/Z` expertise; PACMPL/PACMSE Minor & Major Revision; ICSE Open Science + 4-axis Threats to Validity; Coq/Lean proof mechanization |
+| **Databases, DM & IR** | 5 | SIGMOD, VLDB (PVLDB), KDD, SIGIR, IEEE TKDE | PVLDB monthly One-Shot Revise + E&A track; SIGMOD 4-cycle +1p revision; KDD Research vs ADS production A/B; SIGIR `-3..+3` + BEIR/TREC OOD |
+| **HCI & Graphics** | 4 | CHI, UIST, SIGGRAPH/TOG, IEEE TVCG | CHI `A/ARR/RR/RRX/X` + 5-week R&R + Wobbrock contribution types; UIST video demo; SIGGRAPH protest-anchored `1–5` (5 reviews); TVCG Munzner model |
+| **Theory & Robotics** | 6 | STOC, FOCS, SODA, RSS, ICRA, IJRR | STOC/FOCS/SODA strictly binary Accept/Reject (zero R&R, zero rebuttal, Technical Overview mandatory); RSS qualitative 5-tier + hardware trials; ICRA single-blind `U` unsuitable |
+
+Run `node bin/areachair.mjs info <venue>` or `node bin/areachair.mjs diff neurips tpami` to inspect any venue's exact form or retargeting migration checklist.
+
+---
+
+## Dual-Mode Mini-Roundtable & AC Math Gate
+
+### Dual-Mode Seating (Same Append-Only `events.jsonl` & Glass Box)
+
+- **Mode A — Real Multi-Agent Embedded Room (`--roundtable embedded`)**: `areachair roundtable init` generates per-seat `JOIN.md`, scoped tokens, `./room.sh`/`room.cmd`, and a minimal single-tool stdio MCP server (`areachair_room`). Seat Claude Code, Codex, Antigravity, Gemini CLI, PI, or local Ollama around the same local table with **zero edits to any host config**.
+- **Mode B — Isolated Single-Agent / BYOK API (`--roundtable api`)**: Runs isolated blind reviewer personas across OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, local Ollama (`$0`), or offline `mock/deterministic`, using **1+N shared KV-cache prefix ordering** and a live **Seat-2 cache-miss tripwire** (`< 20%` hit rate halts immediately instead of silently burning budget).
+
+### 0-LLM Anti-Fluff Kill Cam (`src/roundtable/protocol.mjs`)
+
+Every deliberation turn passes deterministic checks before hitting `events.jsonl` (1st strike allows 1 blunt rewrite; 2nd forfeits the turn):
+1. **`fluff_pleasantry`**: Strikes sycophantic openers (*"Great point!"*, *"I completely agree"*, *"Thanks for raising..."*) and forces leading with stance + anchor.
+2. **`over_budget` + `low_novelty`**: Caps words (`240` R2 / `160` R3 / `320` AC) and blocks `>= 0.45` 3-gram Jaccard recycling without a new substantive directive.
+3. **`unanchored_challenge`**: Every `<<ROOM:CHALLENGE>>` requires a manuscript anchor (`[SEC:n]`/`[TAB:n]`/`[FIG:n]`/`[EQ:n]`/`[TIER0]`) OR a byte-exact `>= 8`-char `<<ROOM:QUOTE seq=N text="...">>`; bans style nits.
+4. **`vote_hedge_forbidden` + `phase_directive_forbidden`**: Bans `0`/`NEUTRAL`/`ABSTAIN`/`BORDERLINE` votes and blocks cross-phase `VOTE`/`VERDICT` hijacking.
+
+### 6 Un-Overridable Area Chair Mathematical Gate Rules (`src/council/math-gate.mjs`)
+
+The Area Chair prose synthesizer can *explain* the verdict, **never override it** (`cannotOverrideMathGate: true`; contradicting prose is mechanically intercepted):
+1. **Forced Stance**: `overallScore ∈ {-3, -2, -1, +1, +2, +3}` (`0` is rejected as an invalid ballot).
+2. **10-Dimension Charter Weakest-Link Floor**: Unconditional `ACCEPT` requires global `D_min >= 1` across all 10 orthogonal dimensions (`0..3`) on every seat.
+3. **Severity Score Cap (Prose-Safe)**: Any unresolved `P0` clamps seat score `<= -3`; `P1` clamps `<= -1`; `P2` clamps `<= +1` — with false-positive immunity for `p0.05`, `P100 GPU`, `participant P1`, and `no P0 issues`.
+4. **High-Confidence Reject Veto**: Any seat with `effectiveScore <= -2`, `confidence >= 4`, and an anchored unresolved `P0`/`P1` mechanically blocks `ACCEPT`.
+5. **Divergence Arbitration**: Spread `max - min >= 4` triggers explicit AC arbitration and confidence-weighted evaluation.
+6. **Anti-Reviewer-Shopping & Binomial Rubber-Stamp Guard**: Identical `(dossierSha256, venueId)` re-rolls are blocked without `--allow-recheck`; `N_min = 14` consecutive non-rejections (`p0 = 0.20, alpha = 0.05`) triggers `RUBBER_STAMP_ALERT` (honestly reporting `UNDETERMINED` at `N <= 13`).
+
+---
+
+## De-AI Myth vs. Evidence Audit
+
+Based on our audit of **28 widely circulated internet methods** (`data/deai-myth-vs-evidence.json`) and **33 four-layer signals** (`data/ai-signals-catalog.json`) calibrated against `656` pre-2023 CS papers:
+
+| Evidence Tier | Count | Representative Methods | Scientific & Reviewer Impact | AreaChair Posture |
+|---|---:|---|---|---|
+| **Tier A — Proven Substantive** | 8 | Concrete failure-case anchoring; structural de-templating; pre-2023 subfield calibration; mechanistic limitations; AST-locked subtractive polishing; causal table diagnosis | Eliminates Layer 1–4 AI flavor while directly raising technical rigor and reviewer trust | **Default workflow** (with venue-compliant disclosure support) |
+| **Tier B — Useful Tactical** | 6 | Two-tier lexical pruning; sentence cadence rebalancing; parenthetical folding; read-aloud cadence check | Helpful surgical passes when paired with Tier A structural edits | **Supported inside pipeline** |
+| **Tier C — Superficial / Fragile** | 8 | 200-word ban lists; em-dash-only find/replace; "burstiness 10 / high perplexity" prompts; grumpy-professor roleplay; thesaurus synonym swapping | Pink-elephant priming, reasoning depth drop, or "tortured phrases" (*"profound learning"*, *"irregular woodland"*) | **Flagged & discouraged** |
+| **Tier D — Harmful / Snake Oil** | 6 | Commercial AI humanizers; multi-hop back-translation; intentional typos; zero-width Unicode (`U+200B`) & Cyrillic/Greek homoglyphs; hidden PDF white-text prompt injections; blind "0% detector" chasing | Silently mutates numbers/p-values/citations or triggers **immediate desk rejection & academic misconduct sanctions** | **Mechanically blocked & alerted** (while exempting genuine math/units like `12 μs` and `O_ε(n)`) |
+
+---
+
+## 6-Skill Agent Workflow Suite
+
+Install AreaChair's **6 lean, zero-daemon skills** via pure file copy (zero symlinks, junction-safe, zero host config edits) or point any skill-capable agent at [`llms.txt`](llms.txt):
+
+```bash
+node bin/areachair.mjs install antigravity   # Pure-copy plugin + skills (strict 10-key plugin.json)
+node bin/areachair.mjs install claude-code   # .claude-plugin/marketplace.json + skills/
+node bin/areachair.mjs install codex         # Native Codex skill pack + JOIN.md turn-over support
+node bin/areachair.mjs install openclaw      # Standard frontmatter SKILL.md bundle
+node bin/areachair.mjs install pi            # Native PI skill directory
+```
+
+| Skill | Focus | Default Cost | CLI Backing |
+|---|---|---|---|
+| `skills/areachair` | Master intent router & end-to-end orchestrator | `$0` routing | All subcommands |
+| `skills/areachair-preflight` | Desk-reject preflight, 52-venue auto-match & retarget diff | `$0.00` | `check`, `match`, `diff` |
+| `skills/areachair-review` | Cost-previewed blind review + authentic forms + AC Math Gate | `$0` local / `<$0.25` BYOK | `review` |
+| `skills/areachair-roundtable` | Mode A (`JOIN.md` + thin stdio MCP) & Mode B Mini-Roundtable | `$0` moderation | `roundtable`, `mcp` |
+| `skills/areachair-rebuttal` | P0->P2 revision plan, venue storytelling & rebuttal flip simulator | `$0` plan / `<$0.10` sim | `info`, `rebuttal` |
+| `skills/areachair-deai` | Pre-2023 CS De-AI scan, AST fidelity lock & Tier-D guard | `$0.00` scan | `deai` |
+
+---
+
+## Security, Local Privacy & Verification
+
+- **100% Local-First**: Zero telemetry, zero hidden network calls, zero auto-updaters. Free cloud endpoints (`:free`) exit with code `3` (`PRIVACY_CONFIRM_REQUIRED`) unless `--confirm-non-confidential` is passed explicitly.
+- **Hardened Loopback Studio**: Binds strictly to `127.0.0.1`, enforces exact `Host` & `Origin` checks against DNS rebinding, serves zero `innerHTML` and zero `'unsafe-inline'` CSP, and protects mutations with an ephemeral bearer token.
+- **Zero-Delete Runtime**: Production modules under `bin/` and `src/` contain zero file-deletion APIs (`rm`/`unlink`/`rmdir`), zero `shell: true`, and redact 20+ secret/credential categories before writing logs or HTML exports.
+- **Reproducible CI Gates**:
+
+```bash
+node scripts/public-scan.mjs       # 0 CJK, 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 rm/innerHTML/shell:true, node --check
+node scripts/verify-registry.mjs   # 52/52 venues, 9/9 subfields, 52/52 unique forms, frozen dataset SHA-256 checksums
+node scripts/verify-contracts.mjs  # End-to-end validation of all 7 versioned JSON contracts (1.0.0)
+node --test test/*.test.mjs        # 87 unit + negative security control tests across 16 suites
+```
+
+---
+
+## Documentation & License
+
+- **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)** — Full scientific appendix: pre-2023 corpus methodology, OpenReview AC analysis, 33-signal & 28-method De-AI taxonomy, and AC mathematical gate equations.
+- **[`SECURITY.md`](SECURITY.md)** — Threat model, archive/path/loopback/MCP security boundaries, and disclosure policy.
+- **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — How to add venues to the 3D YAML registry and run verification gates.
+- **[`CHANGELOG.md`](CHANGELOG.md)** — Release history.
+- **[`LICENSE`](LICENSE)** — MIT License (`2026 AreaChair Contributors`).

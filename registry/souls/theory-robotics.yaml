@@ -1,0 +1,89 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Theoretical Computer Science & Robotics
+subfieldId: theory-robotics
+displayName: "Theoretical Computer Science & Robotics"
+stagingSubfieldKey: theory_robotics
+defaultStylometrySubfield: theory
+stylometrySubfields:
+  - theory
+  - robotics
+reviewCulture: "Two sharply contrasting elite sub-cultures: Theoretical CS (STOC/FOCS/SODA) operates strict binary Accept/Reject with NO R&R, prioritizing barrier-breaking proof techniques, mathematical certainty, and crisp Technical Overviews; Robotics (RSS/ICRA/IJRR) demands embodied physical validation, hardware-software realism, failure-mode transparency, multi-trial real-robot experiments, and video proof."
+defaultUnwrittenNorms:
+  - "Two sharply contrasting elite sub-cultures: Theoretical CS (STOC/FOCS/SODA) operates strict binary Accept/Reject with NO R&R, prioritizing barrier-breaking proof techniques, mathematical certainty, and crisp Technical Overviews; Robotics (RSS/ICRA/IJRR) demands embodied physical validation, hardware-software realism, failure-mode transparency, multi-trial real-robot experiments, and video proof."
+  - "Champion expectation: Theory: resolves a longstanding open question or introduces a sleek, reusable proof technique that unlocks follow-up work"
+  - "Champion expectation: Robotics: demonstrates unmistakable, repeatable real-world physical capability backed by principled theory, quantitative multi-trial stats, and honest failure analysis"
+defaultFatalRejectionTriggers:
+  - "Theory: incremental epsilon-bound improvement using standard machinery without a new generalizable technique"
+  - "Theory: missing or impenetrable Technical Overview forcing reviewers to reverse-engineer 40 pages of lemmas, or subtle gaps in core proofs"
+  - "Robotics: simulation-only evaluation ignoring sim-to-real contact, latency, calibration, and sensor-noise gaps"
+  - "Robotics: cherry-picked single-run hardware video without multi-trial success rates, failure cases, or fair on-robot baseline runs"
+  - "Robotics: over-engineered bespoke hardware/sensors without proving they are necessary for the scientific hypothesis"
+defaultChampionTriggers:
+  - "Theory: resolves a longstanding open question or introduces a sleek, reusable proof technique that unlocks follow-up work"
+  - "Robotics: demonstrates unmistakable, repeatable real-world physical capability backed by principled theory, quantitative multi-trial stats, and honest failure analysis"
+defaultStorytellingArc:
+  openingMove: "For Theory: state the open problem, known hardness barrier, and crisp Main Theorems + self-contained Technical Overview (41.4% open directly with \"We study/prove...\" or formal setup; lowest decorative word rate in CS at 17.0/10k). For Robotics: frame a hard physical embodied problem and prove real-robot multi-trial capability."
+  requiredNarrativeBeats:
+    - "Theory: State the classic open problem & known barrier -> Crisp Main Theorems & comparison table -> Self-contained Technical Overview explaining key proof ideas and why previous barriers break -> Clean formal proofs."
+    - "Robotics: Frame an embodied physical perception/planning/control/manipulation challenge -> Expose why idealized sim or prior controllers fail under real sensor/contact noise -> Clean algorithmic/hardware formulation -> Real-world robot hardware trials across multiple episodes + ablations + failure analysis -> Honest physical constraints & sim-to-real boundaries."
+  classicPitfalls:
+    - "Theory: incremental epsilon-bound improvement without a reusable technique, or missing Technical Overview."
+    - "Theory: any subtle gap in proofs (strictly binary Accept/Reject with zero rebuttal at STOC/FOCS/SODA)."
+    - "Robotics: simulation-only validation ignoring sim-to-real contact/noise or single cherry-picked robot video."
+pre2023StylometryBaselines:
+  - stylometryKey: theory
+    pre2023PaperCount: 70
+    sentenceLengthMean: 27.4712
+    withinDocSentenceCvMean: 0.4343
+    rootTtrMean: 7.7436
+    firstPersonPluralPer1k: 25.0065
+    passivePer1k: 8.5101
+    claimToHedgeRatio: 1.6224
+    llmCompositePre2023Per10k: 17.02
+    llmCompositePost2023Per10k: 20.473
+    post2023LiftRatio: 1.203
+  - stylometryKey: robotics
+    pre2023PaperCount: 58
+    sentenceLengthMean: 23.2506
+    withinDocSentenceCvMean: 0.3531
+    rootTtrMean: 8.3837
+    firstPersonPluralPer1k: 26.9884
+    passivePer1k: 6.1987
+    claimToHedgeRatio: 2.5484
+    llmCompositePre2023Per10k: 51.498
+    llmCompositePost2023Per10k: 84.445
+    post2023LiftRatio: 1.64
+matcherKeywords:
+  - theorem
+  - lemma
+  - proof
+  - "approximation algorithm"
+  - "lower bound"
+  - complexity
+  - np-hard
+  - seth
+  - sublinear
+  - "streaming algorithm"
+  - "dynamic graph"
+  - "spectral graph"
+  - "cryptographic assumption"
+  - "mechanism design"
+  - "online algorithm"
+  - "randomized algorithm"
+  - robotics
+  - manipulation
+  - locomotion
+  - slam
+  - "motion planning"
+  - "trajectory optimization"
+  - sim-to-real
+  - grasping
+  - quadruped
+  - humanoid
+  - kinematics
+  - dynamics
+  - lidar
+  - "real robot"
+  - "hardware trial"
+  - "control policy"
+  - mpc
+  - actuator

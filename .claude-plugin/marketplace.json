@@ -1,0 +1,34 @@
+{
+  "name": "areachair-marketplace",
+  "owner": {
+    "name": "AreaChair Contributors",
+    "url": "https://github.com/KennyMcSimpson/AreaChair"
+  },
+  "metadata": {
+    "description": "Official AreaChair marketplace for zero-dependency CS CORE A/A* peer review, governed multi-agent roundtables, rebuttal simulation, and empirical pre-2023 De-AI coaching.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "areachair",
+      "source": "./",
+      "description": "CS CORE A/A* peer-review simulator (52 venues, 9 subfields), $0 Tier-0 desk-reject preflight, dual-mode Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, and pre-2023 De-AI coach.",
+      "version": "0.1.0",
+      "author": {
+        "name": "AreaChair Contributors"
+      },
+      "homepage": "https://github.com/KennyMcSimpson/AreaChair",
+      "repository": "https://github.com/KennyMcSimpson/AreaChair",
+      "license": "MIT",
+      "category": "research",
+      "tags": [
+        "peer-review",
+        "cs-conferences",
+        "roundtable",
+        "rebuttal",
+        "de-ai",
+        "zero-deps"
+      ]
+    }
+  ]
+}

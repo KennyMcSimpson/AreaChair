@@ -1,0 +1,1189 @@
+# AreaChair 3D Registry — Layer 3 Venues (systems-net-arch, 9 venues)
+schemaVersion: "1.0.0"
+subfield: systems-net-arch
+venueCount: 9
+venues:
+  - id: osdi
+    stagingId: osdi
+    name: OSDI
+    fullName: "USENIX Symposium on Operating Systems Design and Implementation"
+    aliases:
+      - osdi2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: usenix
+    platform: HotCRP
+    reviewModel: "heavy_light_pc_two_round_rebuttal_shepherding_usenix_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.usenix.org/conference/osdi25/call-for-papers"
+      additionalUrls:
+        - "https://www.usenix.org/conference/osdi25/call-for-artifacts"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: usenix
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "OSDI runs on HotCRP with a Heavy/Light PC structure, 1-5 Overall Merit + 1-5 Reviewer Expertise, an explicit Operational Systems track option, short rebuttal for Round-2 papers, strict Shepherding, and post-acceptance USENIX Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 5)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Detailed Comments for Authors"
+        - "Questions for Author Response"
+        - "Operational Systems Track Fit (if applicable)"
+        - "Comments for PC Only"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - I will champion this paper at the PC meeting"
+          - "4: Accept - solid systems contribution above the OSDI bar"
+          - "3: Weak Accept / Borderline - interesting idea, notable concerns"
+          - "2: Weak Reject - significant evaluation/design flaws or incremental"
+          - "1: Strong Reject - fatal technical flaws or out of scope"
+      subscores:
+        - key: systems_insight_design_novelty
+          label: "Systems Insight & Design Novelty"
+          scale:
+            - qualitative
+          scaleNote: "Evaluated qualitatively in Strengths/Weaknesses"
+        - key: "end_to_end_implementation_real_workload_evaluati"
+          label: "End-to-End Implementation & Real-Workload Evaluation"
+          scale:
+            - qualitative
+          scaleNote: "Evaluated qualitatively in Strengths/Weaknesses"
+        - key: operational_relevance
+          label: "Operational Relevance"
+          scale:
+            - qualitative
+          scaleNote: "Explicit criterion for Operational Systems track"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert in exact subsystem/topic"
+        - "4: Knowledgeable"
+        - "3: Some familiarity"
+        - "2: Passing familiarity"
+        - "1: No familiarity"
+      decisionTiers:
+        - Accept
+        - "Accept with Shepherding"
+        - "Reject (Round 2)"
+        - "Early Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "12-page USENIX two-column body limit (+ unlimited references)"
+        - "Mandatory Ethical Considerations statement when involving human/live production systems"
+        - "Post-acceptance USENIX Artifact Evaluation (Available / Functional / Reproduced badges)"
+      workflowNotes:
+        rebuttal: "Round-1 triage cuts bottom submissions; Round-2 papers receive 5-6 total reviews and a concise ~500-word HotCRP Author Response targeting specific reviewer questions prior to PC meeting."
+        revisionOrShepherding: "Mandatory Shepherding for conditionally accepted papers (designated PC member verifies agreed evaluation/clarification edits before camera-ready sign-off)."
+        artifactEvaluation: "Post-acceptance USENIX Artifact Evaluation (Kick-the-Tires + Evaluation phase -> Artifacts Available, Functional, Reproduced badges)."
+        deliberationStructure: "Heavy PC + Light PC -> Round 1 (3 reviews) -> Round 2 (2-3 more reviews) -> Online Discussion -> Full PC Meeting (Champion required to push a paper over the ~16-18% acceptance bar)."
+    communityCulture:
+      unwrittenNorms:
+        - "OSDI lives by the Champion rule: three lukewarm '3/Weak Accept' scores almost always lose at the PC meeting to a polarized paper with one passionate '5' Champion who refutes skeptics."
+        - "Evaluating only on synthetic microbenchmarks without real-world end-to-end applications (e.g., RocksDB, Linux kernel, vLLM/PyTorch, real cloud traces) is nearly an automatic Round-1 kill."
+        - "ML-for-Systems or Systems-for-ML papers at OSDI must deliver genuine systems abstractions/architectural insights, NOT just ML accuracy numbers or wrapping an existing inference engine."
+      fatalRejectionTriggers:
+        - "Synthetic-only workloads or toy prototypes lacking real-system end-to-end implementation and evaluation"
+        - "Missing failure recovery, crash consistency, tail latency (p99), or concurrency/locking analysis"
+        - "Pure engineering effort ('we rewrote X faster') without a generalizable systems design lesson"
+        - "Unfair baseline setup (comparing against untuned open-source defaults or outdated systems)"
+        - "Hand-waving scalability, deployment overhead, or workload assumptions"
+      championTriggers:
+        - "A startlingly clean abstraction that dissolves a long-standing systems trade-off, proved on real hardware with real applications and honest failure/overhead analysis."
+      storytellingArc:
+        openingMove: "Follow John Wilkes' 4-sentence pitch expanded to 1.2 pages: real bottleneck with measurements -> why existing systems fundamentally hit a wall -> your core design insight -> concrete prototype built + headline end-to-end speedups/savings on real workloads."
+        requiredNarrativeBeats:
+          - "Quantified Real-World Pain Point"
+          - "Fundamental Tension in Existing Systems"
+          - "Crisp Core Abstraction / Insight"
+          - "Concrete System Architecture & Subtle Edge Cases"
+          - "Real-Hardware End-to-End Evaluation + Bottleneck Breakdown Microbenchmarks"
+          - "Operational Limitations."
+        introductionBlueprint:
+          - "Follow John Wilkes' 4-sentence pitch expanded to 1.2 pages: real bottleneck with measurements -> why existing systems fundamentally hit a wall -> your core design insight -> concrete prototype built + headline end-to-end speedups/savings on real workloads."
+        classicPitfalls:
+          - "Describing 10 system components like a software manual instead of highlighting the 1-2 deep design insights."
+          - "Waiting until Section 7 to explain performance overheads or failure modes."
+    matcherKeywords:
+      - osdi
+      - "operating systems"
+      - "distributed systems"
+      - kernel
+      - "llm serving"
+      - "gpu cluster"
+      - cloud
+      - "fault tolerance"
+      - "tail latency"
+  - id: sosp
+    stagingId: sosp
+    name: SOSP
+    fullName: "ACM Symposium on Operating Systems Principles"
+    aliases:
+      - sosp2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "heavy_light_pc_champion_deliberation_shepherding_acm_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://sigops.org/s/conferences/sosp/2025/"
+      additionalUrls:
+        - "https://sigops.org/s/conferences/sosp/2024/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: acmart-sigplan
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "ACM SIGOPS flagship (now annual since 2023) using HotCRP with Heavy/Light PC, strict Champion-oriented merit tiers (A-D / 1-5), strong preference for enduring systems principles, Shepherding, and ACM Artifact Badging."
+      sections:
+        - "Overall Merit (Champion / Accept / Weak Accept / Weak Reject / Reject)"
+        - "Reviewer Expertise"
+        - "Paper Summary"
+        - "Key Principles & Strengths"
+        - "Weaknesses & Technical Concerns"
+        - "Evaluation & Workload Realism Critique"
+        - "Detailed Comments & Questions for Rebuttal"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_5_tier_champion_anchored
+        acceptThreshold: 4
+        anchors:
+          - "5 (A / Strong Accept): Enduring systems principle; I will actively champion"
+          - "4 (B / Accept): Strong systems paper; clearly meets SOSP bar"
+          - "3 (C / Weak Accept): Solid work with notable reservations; won't fight hard"
+          - "2 (D / Weak Reject): Flawed evaluation, weak principle, or incremental"
+          - "1 (Strong Reject): Serious soundness flaws or inappropriate"
+      subscores:
+        - key: enduring_principles_generality
+          label: "Enduring Principles / Generality"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+        - key: "system_implementation_real_world_validation"
+          label: "System Implementation & Real-World Validation"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Reject (Round 2)"
+        - "Early Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "12-page ACM two-column limit (+ references)"
+        - "Optional post-acceptance ACM Artifact Evaluation (Available / Functional / Reproduced badges)"
+        - "Mandatory ethical & real-world deployment disclosure when relevant"
+      workflowNotes:
+        rebuttal: "Two-round HotCRP review with a strict ~500-word Author Response for papers surviving Round 1."
+        revisionOrShepherding: "Formal Shepherding for conditionally accepted papers (shepherd verifies mandatory fixes before final acceptance)."
+        artifactEvaluation: "Post-acceptance ACM SIGOPS Artifact Evaluation Committee awards Available, Functional, and Reproduced badges."
+        deliberationStructure: "Heavy PC + Light PC -> Round 1 triage -> Round 2 deep reviews -> Online consensus -> In-person/hybrid PC Meeting focused on Champion advocacy (~15-18% acceptance rate)."
+    communityCulture:
+      unwrittenNorms:
+        - "SOSP puts extra cultural weight on 'Principles'—reviewers ask 'Will systems researchers still cite this design principle or verification/distributed/OS abstraction 10 years from now?'"
+        - "Formally verified systems, distributed consensus/storage, kernel architecture, and large-scale AI infrastructure papers thrive when they reveal deep, general principles rather than point optimizations."
+        - "A single unresolved correctness bug in a distributed protocol or concurrency proof will sink an otherwise fast system."
+      fatalRejectionTriggers:
+        - "Point optimization tied to one fleeting hardware SKU or framework version without an enduring principle"
+        - "Unproven safety/liveness/crash-consistency claims in distributed or storage systems"
+        - "Toy benchmarks or simulation-only validation where a real implementation is feasible"
+        - "Overclaiming generality while hiding restrictive workload assumptions"
+        - "Defensive or evasive 500-word rebuttal failing to answer core PC questions"
+      championTriggers:
+        - "Timeless architectural clarity: a principle so clean that PC members immediately see how it reshapes OS, distributed, or AI systems."
+      storytellingArc:
+        openingMove: "Open with a sharp systems tension -> demonstrate empirically why current designs break -> state your enduring principle in plain English -> summarize prototype + real-workload validation."
+        requiredNarrativeBeats:
+          - "Enduring Systems Challenge"
+          - "Why Existing Abstractions Fundamentally Fail"
+          - "Clean Principle & Invariants"
+          - "Implementation & Correctness Engineering"
+          - "Real-World Applications + Microbenchmark Attribution"
+          - "Scope & Lessons Learned."
+        introductionBlueprint:
+          - "Open with a sharp systems tension -> demonstrate empirically why current designs break -> state your enduring principle in plain English -> summarize prototype + real-workload validation."
+        classicPitfalls:
+          - "Confusing complexity of implementation (lines of code) with depth of systems principle."
+          - "Omitting a clear correctness/fault model for distributed or persistent-state systems."
+    matcherKeywords:
+      - sosp
+      - "operating systems principles"
+      - consensus
+      - "formal verification"
+      - "distributed systems"
+      - kernel
+      - "file system"
+      - virtualization
+  - id: nsdi
+    stagingId: nsdi
+    name: NSDI
+    fullName: "USENIX Symposium on Networked Systems Design and Implementation"
+    aliases:
+      - nsdi2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: usenix
+    platform: HotCRP
+    reviewModel: "two_cycle_fall_spring_hotcrp_operational_track_shepherding"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.usenix.org/conference/nsdi25/call-for-papers"
+      additionalUrls:
+        - "https://www.usenix.org/conference/nsdi25/call-for-artifacts"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: usenix
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - ethics
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "NSDI operates two annual deadlines (Fall and Spring) on HotCRP with distinct Research vs. Operational Systems tracks, 1-5 Overall Merit + Expertise, concise Author Response, Shepherding, and USENIX Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 5)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Detailed Comments"
+        - "Questions for Author Response"
+        - "Operational Systems Evaluation (if Operational Track)"
+        - "Comments for PC Only"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept (Champion)"
+          - "4: Accept"
+          - "3: Weak Accept / Borderline"
+          - "2: Weak Reject"
+          - "1: Strong Reject"
+      subscores:
+        - key: networked_systems_insight_realism
+          label: "Networked Systems Insight & Realism"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative review criteria"
+        - key: testbed_production_deployment_validation
+          label: "Testbed / Production Deployment Validation"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative review criteria"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Reject (Round 2)"
+        - "Early Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Mandatory Ethics statement (especially for internet measurement, traffic interception, or live network experiments)"
+        - "Explicit Track selection (Regular Research vs. Operational Systems)"
+        - "12-page USENIX limit + optional post-acceptance USENIX AE badges"
+      workflowNotes:
+        rebuttal: "Round-2 papers receive a brief HotCRP Author Response (~500 words) before the PC meeting."
+        revisionOrShepherding: "Shepherding assigned to conditionally accepted papers; Fall-cycle rejects may substantially revise for future cycles (subject to NSDI resubmission rules)."
+        artifactEvaluation: "Post-acceptance USENIX AE awarding Available, Functional, and Reproduced badges."
+        deliberationStructure: "Two-round HotCRP review -> Online discussion -> PC Meeting (~16-20% acceptance across Fall & Spring cycles)."
+    communityCulture:
+      unwrittenNorms:
+        - "NSDI strongly rewards real networked prototypes (programmable switches/P4, RDMA/SmartNICs, datacenter fabrics, cellular/wireless testbeds, real production telemetry) over pure ns-3 simulation."
+        - "The Operational Systems track explicitly values hard-won production deployment lessons from industry/cloud operators even when algorithmic novelty is modest—do NOT apply pure novelty-snobbery to Operational track papers."
+        - "Ignoring tail latency, incast, packet loss, link failures, or hardware table/SRAM limits in P4/NIC designs triggers quick rejection."
+      fatalRejectionTriggers:
+        - "Pure simulation evaluation (ns-3/Mininet only) when real testbed or production trace validation is expected"
+        - "Unrealistic hardware assumptions (ignoring switch SRAM, pipeline stages, PCIe/NIC bottlenecks, or clock sync error)"
+        - "Missing comparison against modern congestion control, routing, or RDMA/collective-communication baselines"
+        - "Missing ethics justification for live internet measurements or user traffic traces"
+        - "Evaluating only uniform synthetic traffic instead of skewed/bursty datacenter or WAN traces"
+      championTriggers:
+        - "Real hardware/production impact backed by an elegant protocol or systems mechanism that respects real switch/NIC/WAN constraints."
+      storytellingArc:
+        openingMove: "Quantify network pain point (tail latency, collective stall, link underutilization) -> diagnose architectural root cause -> state core mechanism -> summarize real-hardware + large-scale trace results."
+        requiredNarrativeBeats:
+          - "Networked Bottleneck with Production/Testbed Measurements"
+          - "Fundamental Protocol/Hardware Tension"
+          - "Clean Networked Systems Design"
+          - "Real Switch/NIC/Cluster Implementation"
+          - "Realistic Traffic + Failure Injection Evaluation"
+          - "Deployment Lessons."
+        introductionBlueprint:
+          - "Quantify network pain point (tail latency, collective stall, link underutilization) -> diagnose architectural root cause -> state core mechanism -> summarize real-hardware + large-scale trace results."
+        classicPitfalls:
+          - "Treating network hardware as an infinite-memory oracle."
+          - "Reporting average throughput while hiding p99.9 flow completion time (FCT) regressions."
+    matcherKeywords:
+      - nsdi
+      - "networked systems"
+      - "datacenter network"
+      - rdma
+      - "congestion control"
+      - smartnic
+      - p4
+      - "video streaming"
+      - cellular
+  - id: sigcomm
+    stagingId: sigcomm
+    name: SIGCOMM
+    fullName: "ACM SIGCOMM Conference on Applications, Technologies, Architectures, and Protocols for Computer Communication"
+    aliases:
+      - sigcomm2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "two_round_hotcrp_1_to_5_shepherding_acm_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://conferences.sigcomm.org/sigcomm/2025/cfp/"
+      additionalUrls:
+        - "https://www.sigcomm.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: acmart-sigconf
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - ethics
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier ACM networking conference using a 1-5 Overall Merit scale (where >=3 is technically acceptable, though selectivity requires strong 4/5 champions), Expertise scale, mandatory Ethics statement, Shepherding, and ACM Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Confidence / Expertise"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Detailed Technical Critique"
+        - "Ethical Issues Evaluation"
+        - "Comments for PC Only"
+      primaryRating:
+        name: "Overall Rating"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: sigcomm_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - groundbreaking networking contribution; must publish"
+          - "4: Accept - solid, well-executed paper clearly above bar"
+          - "3: Borderline / Weak Accept - technically acceptable with reservations"
+          - "2: Borderline / Weak Reject - significant flaws or weak novelty/evaluation"
+          - "1: Strong Reject - deeply flawed or out of scope"
+      subscores:
+        - key: conceptual_architectural_significance
+          label: "Conceptual & Architectural Significance"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative rubric"
+        - key: empirical_analytical_validation
+          label: "Empirical / Analytical Validation"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative rubric"
+        - key: ethics_compliance
+          label: "Ethics Compliance"
+          scale:
+            - qualitative
+          scaleNote: "Explicit check (human subjects, active measurements)"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "3: Expert"
+        - "2: Knowledgeable"
+        - "1: Passing familiarity"
+      decisionTiers:
+        - Accept
+        - "Accept with Shepherd"
+        - "Reject (Round 2)"
+        - "Early Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "12-page ACM two-column body limit (+ appendices/references)"
+        - "Mandatory Ethics section (even if 'This work does not raise any ethical issues')"
+        - "Post-acceptance ACM Artifact Evaluation (Available / Functional / Reproduced badges)"
+      workflowNotes:
+        rebuttal: "Short rebuttal/author response in cycles enabling it (or PC-driven Q&A), followed by Heavy/Light PC deliberation."
+        revisionOrShepherding: "Shepherding widely used to guarantee requested evaluation additions, softened claims, and camera-ready polish."
+        artifactEvaluation: "Post-acceptance ACM SIGCOMM Artifact Evaluation Committee awards standard ACM badges."
+        deliberationStructure: "Two-round HotCRP review -> Online discussion -> Full PC Meeting (highly selective ~15-20% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "Compared to NSDI, SIGCOMM places slightly stronger emphasis on fundamental networking architecture, Internet-scale measurement, wireless/satellite/optical physical-to-transport co-design, and formal network verification."
+        - "Papers claiming Internet-wide impact based solely on a 4-node lab experiment without scalability analysis or real trace grounding face steep resistance."
+        - "Clarity of the 'networking insight'—why this belongs at SIGCOMM rather than a generic ML or distributed-systems venue—is essential."
+      fatalRejectionTriggers:
+        - "Missing networking insight (pure ML model applied to a network dataset without protocol/architectural understanding)"
+        - "Synthetic traffic models disconnected from bursty, heavy-tailed real network traces"
+        - "Unverified scalability claims or unmodeled control-plane/state overheads"
+        - "Missing or unconvincing ethics analysis for active Internet scanning or ISP traffic measurement"
+        - "Incomplete comparison with state-of-the-art congestion control, routing, or transport protocols"
+      championTriggers:
+        - "Visionary yet grounded networking insight that illuminates how real networks behave or unlocks a major new communication/transport architecture."
+      storytellingArc:
+        openingMove: "Establish real network scale & stakes -> explain fundamental protocol/physical bottleneck -> present clean architectural idea -> summarize real deployment/testbed + large-scale trace proof."
+        requiredNarrativeBeats:
+          - "Fundamental Networking Problem"
+          - "Empirical Evidence from Real Networks/Traces"
+          - "Architectural / Protocol Principle"
+          - "Formal or Systems Design"
+          - "Testbed + Large-Scale Trace/Sim Validation"
+          - "Deployment & Ethics Analysis."
+        introductionBlueprint:
+          - "Establish real network scale & stakes -> explain fundamental protocol/physical bottleneck -> present clean architectural idea -> summarize real deployment/testbed + large-scale trace proof."
+        classicPitfalls:
+          - "Confusing a small lab prototype with Internet-scale deployability without discussing incremental deployment or backward compatibility."
+    matcherKeywords:
+      - sigcomm
+      - internet
+      - bgp
+      - routing
+      - "congestion control"
+      - "datacenter fabric"
+      - wireless
+      - satellite
+      - "programmable switch"
+      - packet
+  - id: asplos
+    stagingId: asplos
+    name: ASPLOS
+    fullName: "ACM International Conference on Architectural Support for Programming Languages and Operating Systems"
+    aliases:
+      - asplos2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "multi_cycle_summer_fall_spring_cross_layer_revision_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.asplos-conference.org/asplos2025/"
+      additionalUrls:
+        - "https://www.asplos-conference.org/asplos2025/ae/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 11
+      maxWords: null
+      columns: 2
+      template: acmart-sigplan
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "ASPLOS pioneered multi-cycle annual deadlines (Summer / Fall / Spring) on HotCRP with a mandatory cross-layer ethos (spanning >=2 of Architecture, PL/Compilers, and OS/Systems), author rebuttal, Major Revision / Conditional Accept path, and ACM Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - "Cross-Layer Relevance (Arch / PL / OS)"
+        - Strengths
+        - Weaknesses
+        - "Questions for Author Rebuttal"
+        - "Revision Requirements (if recommending Revision)"
+        - "Comments to PC Only"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: "hotcrp_integer_1_to_5_with_revision_option"
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - exemplary cross-layer breakthrough"
+          - "4: Accept - strong paper meeting ASPLOS bar"
+          - "3: Weak Accept / Revision candidate"
+          - "2: Weak Reject - weak cross-layer insight or flawed evaluation"
+          - "1: Strong Reject - unsound or single-layer incremental"
+      subscores:
+        - key: cross_layer_architectural_insight
+          label: "Cross-Layer Architectural Insight"
+          scale:
+            - qualitative
+          scaleNote: "Explicit ASPLOS rubric criterion"
+        - key: hardware_software_evaluation_rigor
+          label: "Hardware/Software Evaluation Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative evaluation criterion"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Revision (Next Cycle)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Cross-layer scope alignment across Architecture, Compilers/PL, and Systems/OS"
+        - "Multi-cycle Revision tracking (revised papers submitted to next cycle with explicit change summary)"
+        - "Post-acceptance ACM Artifact Evaluation (Available / Functional / Reusable / Reproduced)"
+      workflowNotes:
+        rebuttal: "Author rebuttal window on HotCRP before PC meeting; reviewers explicitly pose concrete questions to settle borderline doubts."
+        revisionOrShepherding: "Supports both Shepherding (minor conditions) and Revision decisions inviting targeted resubmission to a subsequent cycle with the same PC."
+        artifactEvaluation: "Robust ACM Artifact Evaluation Committee awarding Available, Functional, Reusable, and Reproduced badges (strong adoption for both hardware simulators and SW prototypes)."
+        deliberationStructure: "External Review Committee (ERC) + PC -> Author Rebuttal -> Online discussion -> PC Meeting (~18-22% acceptance across cycles)."
+    communityCulture:
+      unwrittenNorms:
+        - "ASPLOS's signature identity is CROSS-LAYER CO-DESIGN: a pure microarchitecture tweak belongs at ISCA/MICRO, a pure OS scheduler at OSDI, and a pure compiler pass at PLDI—ASPLOS rewards co-design across the HW/SW boundary."
+        - "Reviewers closely check whether hardware changes actually justify their silicon/area/ISA complexity vs. a pure software baseline."
+        - "For hardware proposals evaluated via simulators (gem5, GPGPU-Sim, Ramulator), unvalidated timing/energy models or missing area/power overheads draw instant attacks."
+      fatalRejectionTriggers:
+        - "Purely single-layer paper lacking genuine cross-layer (HW/PL/OS) insight"
+        - "Proposing invasive ISA/hardware changes when an optimized software baseline achieves 90% of the benefit"
+        - "Simulator-only evaluation with missing warmup, unrealistic memory hierarchy, or omitted area/power/energy accounting"
+        - "Toy kernels instead of representative SPEC, MLPerf, datacenter, or real-application workloads"
+        - "Failing to address concrete Revision tasks in a cross-cycle resubmission"
+      championTriggers:
+        - "An elegant HW/SW boundary redesign that makes both hardware simpler and software dramatically faster or safer, validated end-to-end."
+      storytellingArc:
+        openingMove: "Highlight the impedance mismatch between software abstractions and modern hardware -> quantify lost performance/efficiency -> present the clean cross-layer interface -> report end-to-end speedup + area/power/complexity costs."
+        requiredNarrativeBeats:
+          - "Cross-Layer Semantic Gap"
+          - "Why Single-Layer HW or SW Solutions Hit a Wall"
+          - "Co-Designed Interface/Mechanism"
+          - "Realistic HW/SW Prototype or Validated Simulator"
+          - "Full End-to-End Performance + Power/Area/Overhead Analysis"
+          - "Generality Across Layers."
+        introductionBlueprint:
+          - "Highlight the impedance mismatch between software abstractions and modern hardware -> quantify lost performance/efficiency -> present the clean cross-layer interface -> report end-to-end speedup + area/power/complexity costs."
+        classicPitfalls:
+          - "Claiming 'minimal hardware overhead' without synthesizing RTL or citing CACTI/McPAT area/power numbers."
+          - "Comparing a custom hardware accelerator against an unoptimized single-threaded Python/CPU baseline."
+    matcherKeywords:
+      - asplos
+      - "hardware-software co-design"
+      - cxl
+      - "memory hierarchy"
+      - compiler
+      - isa
+      - accelerator
+      - gpu
+      - "virtual memory"
+  - id: eurosys
+    stagingId: eurosys
+    name: EuroSys
+    fullName: "ACM European Conference on Computer Systems"
+    aliases:
+      - eurosys2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "two_cycle_fall_spring_hotcrp_revision_cooperative_acm_ae"
+    rankings:
+      core: A
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://2025.eurosys.org/cfp.html"
+      additionalUrls:
+        - "https://2025.eurosys.org/ae.html"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: acmart-sigplan
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "EuroSys runs Fall and Spring submission cycles on HotCRP with a Revision track (invited to next cycle), Shepherding, Shadow PC educational initiative, and a cooperative post-acceptance ACM Artifact Evaluation process."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Detailed Comments & Actionable Suggestions"
+        - "Questions for Author Response"
+        - "Mandatory Revision Checklist (if Revision)"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - must accept"
+          - "4: Accept - strong systems paper"
+          - "3: Weak Accept / Borderline - revision or discussion needed"
+          - "2: Weak Reject - notable weaknesses"
+          - "1: Strong Reject - flawed or out of scope"
+      subscores:
+        - key: technical_soundness_engineering_rigor
+          label: "Technical Soundness & Engineering Rigor"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: artifact_reproducibility_readiness
+          label: "Artifact & Reproducibility Readiness"
+          scale:
+            - qualitative
+          scaleNote: "Explicitly evaluated in post-acceptance AE"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Revision (Next Cycle)"
+        - Reject
+        - "Early Reject"
+      specialMandatoryFields:
+        - "12-page ACM body limit (+ references)"
+        - "Cooperative ACM Artifact Evaluation (Available / Functional / Reproduced badges, with interactive Kick-the-Tires phase)"
+        - "Optional Shadow PC review feedback (separate from main PC decision)"
+      workflowNotes:
+        rebuttal: "Short HotCRP Author Response (~500 words) for Round-2 papers before PC meeting."
+        revisionOrShepherding: "Supports Conditional Accept (Shepherding) AND Revision (resubmission to the next cycle with revision summary letter)."
+        artifactEvaluation: "Highly regarded cooperative ACM Artifact Evaluation (explicitly non-adversarial Kick-the-Tires + reproduction badges)."
+        deliberationStructure: "Two-round HotCRP review -> Online discussion -> PC Meeting (~16-20% acceptance across Fall & Spring cycles)."
+    communityCulture:
+      unwrittenNorms:
+        - "EuroSys bridges OSDI/SOSP rigor with strong European/international systems breadth (cloud, distributed, security-systems, storage, confidential computing/TEEs, serverless, ML systems)."
+        - "Artifact availability and clean experimental reproducibility are culturally celebrated—EuroSys has one of the highest AE participation rates in systems."
+        - "A well-scoped, deeply evaluated systems paper with honest trade-offs fares much better than an overhyped 'grand unified cloud OS'."
+      fatalRejectionTriggers:
+        - "Missing real-system implementation or reliance on unconvincing toy microbenchmarks"
+        - "Ignoring security/isolation or multi-tenant interference overheads in cloud/TEE/OS papers"
+        - "Weak baseline comparisons against contemporary open-source systems"
+        - "Failing to resolve concrete concerns raised in a prior Revision round"
+      championTriggers:
+        - "Solid end-to-end systems engineering backed by a crisp design principle, thorough realistic evaluation, and reproducible open artifacts."
+      storytellingArc:
+        openingMove: "Practical systems problem -> root cause in existing systems -> clean design insight -> implemented prototype + quantitative end-to-end evidence."
+        requiredNarrativeBeats:
+          - "Concrete Systems Bottleneck"
+          - "Clear Design Trade-off Analysis"
+          - "Clean Prototype Architecture"
+          - "End-to-End Real Application Evaluation + Sensitivity Breakdown"
+          - "Reproducible Artifact & Limitations."
+        introductionBlueprint:
+          - "Practical systems problem -> root cause in existing systems -> clean design insight -> implemented prototype + quantitative end-to-end evidence."
+        classicPitfalls:
+          - "Overclaiming generality beyond the evaluated OS/hardware environment without candid trade-off discussion."
+    matcherKeywords:
+      - eurosys
+      - systems
+      - cloud
+      - tee
+      - ebpf
+      - serverless
+      - scheduling
+      - isolation
+      - microservices
+      - container
+  - id: fast
+    stagingId: fast
+    name: FAST
+    fullName: "USENIX Conference on File and Storage Technologies"
+    aliases:
+      - usenix-fast
+      - fast2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: usenix
+    platform: HotCRP
+    reviewModel: "two_round_hotcrp_storage_shepherding_usenix_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.usenix.org/conference/fast25/call-for-papers"
+      additionalUrls:
+        - "https://www.usenix.org/conference/fast25/call-for-artifacts"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: usenix
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier storage and file-systems conference on HotCRP with 1-5 Overall Merit + Expertise, deep scrutiny of crash consistency, durability, write amplification, real storage traces, Shepherding, and USENIX AE."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Storage Realism, Crash Consistency & Trace Critique"
+        - "Detailed Comments for Authors"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept (Champion)"
+          - "4: Accept"
+          - "3: Weak Accept / Borderline"
+          - "2: Weak Reject"
+          - "1: Strong Reject"
+      subscores:
+        - key: storage_principle_hardware_fidelity
+          label: "Storage Principle & Hardware Fidelity"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: "durability_crash_consistency_tail_latency_evalua"
+          label: "Durability / Crash Consistency / Tail-Latency Evaluation"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Reject (Round 2)"
+        - "Early Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "12-page USENIX limit (+ references)"
+        - "Post-acceptance USENIX Artifact Evaluation (Available / Functional / Reproduced badges)"
+        - "Explicit storage hardware specs (NVMe/ZNS/CXL/PMEM/HDD models, queue depth, fsync semantics)"
+      workflowNotes:
+        rebuttal: "Short HotCRP Author Response (~500 words) for Round-2 papers before PC meeting."
+        revisionOrShepherding: "Active Shepherding for conditionally accepted papers (verifying missing crash tests, write-amplification plots, or clarified persistence semantics)."
+        artifactEvaluation: "Post-acceptance USENIX FAST Artifact Evaluation awarding Available, Functional, and Reproduced badges."
+        deliberationStructure: "Two-round HotCRP review -> Online discussion -> Full PC Meeting (~18-22% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "FAST reviewers have x-ray vision for cheated persistence semantics: bypassing `fsync`, ignoring SSD internal GC/write amplification, or testing only on an empty freshly formatted drive is an instant red flag."
+        - "Real storage traces (MSR Cambridge, Alibaba/Meta/Google block/KV traces, Filebench, YCSB on real RocksDB/ext4/F2FS) and steady-state SSD preconditioning are expected."
+        - "Field measurement studies of real datacenter storage failures, SSD wear, or cloud file systems are warmly welcomed when rich in actionable design lessons."
+      fatalRejectionTriggers:
+        - "Evaluating SSD/NVMe storage without steady-state preconditioning or ignoring garbage-collection tail spikes"
+        - "Weak or hand-waved crash-consistency / power-loss durability guarantees"
+        - "Omitting write amplification (WAF), space amplification, or CPU/DRAM overhead alongside throughput gains"
+        - "Synthetic uniform random I/O only, ignoring real skewed block/KV/filesystem traces"
+        - "Outdated or untuned storage baselines (e.g., comparing against unconfigured ext4/RocksDB)"
+      championTriggers:
+        - "Deep respect for physical storage reality (persistence, GC, tail latency, recovery) combined with a clean design that dramatically cuts amplification or latency on real workloads."
+      storytellingArc:
+        openingMove: "Pinpoint physical storage shift (ZNS, NVMe, CXL, cloud object stores) or workload shift -> quantify cost/tail-latency bottleneck -> present core storage principle -> summarize real-drive + real-trace results."
+        requiredNarrativeBeats:
+          - "Concrete Storage Hardware/Workload Bottleneck"
+          - "Persistence/Amplification Root Cause"
+          - "Clean Storage Abstraction & Crash-Consistency Invariant"
+          - "Real Kernel/User-Space Implementation"
+          - "Preconditioned Real-Hardware + Real-Trace Evaluation (Throughput, p99 Latency, WAF, Recovery Time)"
+          - "Durability Limits."
+        introductionBlueprint:
+          - "Pinpoint physical storage shift (ZNS, NVMe, CXL, cloud object stores) or workload shift -> quantify cost/tail-latency bottleneck -> present core storage principle -> summarize real-drive + real-trace results."
+        classicPitfalls:
+          - "Testing a new filesystem only on RAM-disk emulation while claiming NVMe/SSD wins."
+          - "Forgetting crash-consistency testing (e.g., power-cut / crashmonkey / recovery verification)."
+    matcherKeywords:
+      - fast
+      - storage
+      - "file system"
+      - ssd
+      - nvme
+      - ftl
+      - "write amplification"
+      - "crash consistency"
+      - "key-value store"
+      - "erasure coding"
+      - fsync
+  - id: isca
+    stagingId: isca
+    name: ISCA
+    fullName: "ACM/IEEE International Symposium on Computer Architecture"
+    aliases:
+      - isca2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "two_round_hotcrp_erc_rebuttal_revision_acm_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://iscaconf.org/isca2025/"
+      additionalUrls:
+        - "https://www.sigarch.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 11
+      maxWords: null
+      columns: 2
+      template: IEEEtran-isca
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier computer architecture conference (ACM SIGARCH / IEEE TCCA) using HotCRP with PC + External Review Committee (ERC), 1-5 Overall Merit + Expertise, structured Author Rebuttal, optional Revision/Shepherding, and ACM Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Simulation Methodology, Workloads & PPA (Power/Performance/Area) Rigor"
+        - "Questions for Author Rebuttal"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - seminal architecture contribution"
+          - "4: Accept - strong microarchitecture/accelerator paper"
+          - "3: Weak Accept / Borderline"
+          - "2: Weak Reject - weak hardware justification or simulation flaws"
+          - "1: Strong Reject - unsound or trivial"
+      subscores:
+        - key: "architectural_novelty_hardware_justification"
+          label: "Architectural Novelty & Hardware Justification"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: simulation_rtl_fidelity_ppa_accounting
+          label: "Simulation / RTL Fidelity & PPA Accounting"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Reject (Round 2)"
+        - "Early Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "11-page IEEE/ACM two-column limit (+ references)"
+        - "Explicit microarchitectural / simulator configuration table (gem5, Ramulator, Accel-Sim, RTL synthesis process node)"
+        - "Post-acceptance ACM Artifact Evaluation (Available / Functional / Reproduced badges)"
+      workflowNotes:
+        rebuttal: "Structured HotCRP Author Rebuttal (typically ~750-1000 words) allowing targeted new simulation sensitivity numbers before PC deliberation."
+        revisionOrShepherding: "Supports Shepherding / Conditional Accept (and in recent cycles structured Major Revision or Industry Track integration)."
+        artifactEvaluation: "Post-acceptance ACM Artifact Evaluation validating simulator patches, RTL/synthesis scripts, and benchmark plots."
+        deliberationStructure: "PC + ERC -> Round 1 triage -> Round 2 + Author Rebuttal -> Online discussion -> Full PC Meeting (~18-20% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "ISCA reviewers scrutinize hardware realism ruthlessly: claiming 10x speedup with an unmodeled SRAM crossbar, magical prefetch oracle, or ignored off-chip HBM/DRAM bandwidth ceiling is fatal."
+        - "Full PPA (Performance, Power, Area — ideally via Verilog/Chisel RTL synthesis or validated CACTI/McPAT/DRAMsim3 models) is expected for any hardware structure or AI accelerator."
+        - "Evaluating only on tiny outdated benchmarks (e.g., 5 SPEC2006 slices or ResNet-18 alone) without modern workloads (LLMs, SPEC2017, graph/datacenter traces, MLPerf) draws immediate rejection."
+      fatalRejectionTriggers:
+        - "Missing or hand-waved area, power, energy, and critical-path timing/frequency overheads"
+        - "Unvalidated simulator assumptions (ignoring cache coherence, TLB/page walks, NoC contention, or off-chip memory bandwidth)"
+        - "Comparing a custom ASIC accelerator against an unoptimized CPU or outdated GPU baseline"
+        - "Unrepresentative or cherry-picked benchmark subsets without geomean reporting and sensitivity sweeps"
+        - "Over-complex microarchitectural state machines with unclear verification or exception-handling semantics"
+      championTriggers:
+        - "Elegant, low-overhead hardware insight backed by cycle-accurate/RTL-validated PPA numbers and unmistakable workload relevance."
+      storytellingArc:
+        openingMove: "Show quantitative roofline/energy/cycle breakdown on real workloads -> pinpoint hardware inefficiency -> present clean microarchitectural idea -> report geomean speedup, energy reduction, and exact mm^2 area overhead."
+        requiredNarrativeBeats:
+          - "Physical/Microarchitectural Bottleneck (Roofline/Energy/Bandwidth Breakdown)"
+          - "Why Existing Hardware Fails"
+          - "Clean Microarchitectural / Accelerator Mechanism"
+          - "Exact Hardware Cost (RTL/Area/Power/Timing)"
+          - "Representative Workload Suite Evaluation + Sensitivity Sweeps"
+          - "Generality & Limits."
+        introductionBlueprint:
+          - "Show quantitative roofline/energy/cycle breakdown on real workloads -> pinpoint hardware inefficiency -> present clean microarchitectural idea -> report geomean speedup, energy reduction, and exact mm^2 area overhead."
+        classicPitfalls:
+          - "Reporting arithmetic mean instead of geometric mean of speedups."
+          - "Hiding critical-path clock frequency degradation or huge on-chip SRAM buffer requirements."
+    matcherKeywords:
+      - isca
+      - "computer architecture"
+      - microarchitecture
+      - rtl
+      - asic
+      - ppa
+      - cache
+      - dram
+      - hbm
+      - "systolic array"
+      - "branch predictor"
+      - gem5
+  - id: tocs
+    stagingId: acm_tocs
+    name: "ACM TOCS"
+    fullName: "ACM Transactions on Computer Systems"
+    aliases:
+      - acm-tocs
+      - acm_tocs
+    kind: journal
+    isHybridJournalConference: false
+    subfield: systems-net-arch
+    stylometrySubfield: systems
+    publisher: acm
+    platform: "ScholarOne Manuscripts"
+    reviewModel: "archival_systems_journal_multi_round_extended_best_papers"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://dl.acm.org/journal/tocs"
+      additionalUrls:
+        - "https://dl.acm.org/journal/tocs/author-guidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 40
+      maxWords: null
+      columns: 1
+      template: acmart-acmlarge
+      blinding: single-blind
+      forbiddenLatexPackages: []
+      mandatorySections:
+        - extension_cover_letter
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "ACM's flagship archival systems journal (home to extended OSDI/SOSP/ASPLOS/EuroSys/NSDI best papers and direct full-length submissions). Uses long-form ScholarOne expert reviews and multi-round Associate Editor deliberation."
+      sections:
+        - "Summary of System & Archival Contribution"
+        - "Originality & Long-Term Significance (including >=30% New Material if Conference Extension)"
+        - "Architectural Soundness & Correctness"
+        - "Comprehensiveness of Evaluation & Real-World Deployment Evidence"
+        - "Exposition, Completeness & Archival Quality"
+        - "Major Revision Requirements"
+        - "Minor Editorial Comments"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: acm_transactions_editorial_4_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Definitive archival systems paper"
+          - "Minor Revision: Ready pending localized edits checked by AE"
+          - "Major Revision: Strong core; requires deeper evaluation, deployment experience, or formalization"
+          - "Reject: Incremental, insufficient archival depth, or flawed"
+      subscores:
+        - key: archival_longevity_completeness
+          label: "Archival Longevity & Completeness"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative scholarly evaluation"
+        - key: conference_extension_delta
+          label: "Conference Extension Delta"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory >=30% substantive new technical content check when extended"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - High
+        - Medium
+        - Low
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "No cramped 12-page limit (typical archival papers run 25-45 pages)"
+        - "Explicit Summary of Differences for extended conference versions"
+        - "ACM Reproducibility / Artifact badging option"
+      workflowNotes:
+        rebuttal: "Multi-round journal revision with full point-by-point response letter and diff."
+        revisionOrShepherding: "Associate Editor shepherds Major and Minor Revisions across 1-2 rounds."
+        artifactEvaluation: "Supports ACM Artifact Review and Badging via ACM Digital Library."
+        deliberationStructure: "Editor-in-Chief -> Associate Editor -> 3+ senior systems referees -> Multi-round AE decision."
+    communityCulture:
+      unwrittenNorms:
+        - "TOCS is read as the archival textbook record of landmark systems: reviewers expect full protocol specifications, complete edge-case handling, longitudinal deployment lessons, and deep sensitivity experiments impossible to fit in 12 conference pages."
+        - "Padding a conference paper with extra background text without new technical substance or real operational experience fails the archival bar."
+      fatalRejectionTriggers:
+        - "Thin conference-extension submission lacking genuine new technical depth, proofs, or longitudinal evaluation"
+        - "Incomplete system specifications that leave readers unable to understand failure recovery or subtle edge cases"
+        - "Failure to execute requested multi-workload or scalability studies during Major Revision"
+      championTriggers:
+        - "Complete, timeless systems craftsmanship—including candid post-deployment lessons, edge-case engineering, and exhaustive evaluation."
+      storytellingArc:
+        openingMove: "Frame the lasting systems challenge -> summarize complete system architecture -> explicitly highlight archival extensions/new insights -> provide a clean roadmap."
+        requiredNarrativeBeats:
+          - "Enduring Systems Problem"
+          - "Full Design & Formal/Invariant Specification"
+          - "Complete Implementation & Subtle Operational Lessons"
+          - "Comprehensive Multi-Workload Evaluation"
+          - "Long-Term Retrospective & Limitations."
+        introductionBlueprint:
+          - "Frame the lasting systems challenge -> summarize complete system architecture -> explicitly highlight archival extensions/new insights -> provide a clean roadmap."
+        classicPitfalls:
+          - "Copying a conference paper verbatim and appending a disconnected extra section."
+    matcherKeywords:
+      - tocs
+      - "computer systems"
+      - "archival systems"
+      - "deployment experience"
+      - "protocol specification"
+      - "journal extension"

@@ -1,0 +1,83 @@
+# AreaChair 3D Registry — Layer 2 Subfield Review Soul: Systems, Operating Systems, Architecture & Networking
+subfieldId: systems-net-arch
+displayName: "Systems, Operating Systems, Architecture & Networking"
+stagingSubfieldKey: systems_os_arch_net
+defaultStylometrySubfield: systems
+stylometrySubfields:
+  - systems
+reviewCulture: "HotCRP-driven Heavy/Light Program Committee culture centered on real-system end-to-end artifacts, hardware/production workload realism, Champion-driven PC meetings, conditional shepherding, and ACM/USENIX Artifact Evaluation badges."
+defaultUnwrittenNorms:
+  - "HotCRP-driven Heavy/Light Program Committee culture centered on real-system end-to-end artifacts, hardware/production workload realism, Champion-driven PC meetings, conditional shepherding, and ACM/USENIX Artifact Evaluation badges."
+  - "Champion expectation: A crisp, memorable architectural principle that unlocks an order-of-magnitude win or new capability on real hardware/production workloads"
+  - "Champion expectation: End-to-end working prototype that survives realistic stress, failure injection, and production-trace evaluation"
+  - "Champion expectation: Honest trade-off analysis and clean open-source artifact ready for AE badges"
+defaultFatalRejectionTriggers:
+  - "Synthetic-only microbenchmarks without real-world application workloads or production traces"
+  - "Incremental engineering integration ('we ported X to Rust/GPU/eBPF') lacking a generalizable systems insight"
+  - "Ignoring tail latency (p99/p999), failure recovery, concurrency hazards, or memory/energy overheads"
+  - "Unfair or strawman baselines (comparing a hand-tuned C++ prototype against an untuned default config)"
+  - "Unvalidated simulator assumptions in architecture/networking without sensitivity sweeps or hardware calibration"
+defaultChampionTriggers:
+  - "A crisp, memorable architectural principle that unlocks an order-of-magnitude win or new capability on real hardware/production workloads"
+  - "End-to-end working prototype that survives realistic stress, failure injection, and production-trace evaluation"
+  - "Honest trade-off analysis and clean open-source artifact ready for AE badges"
+defaultStorytellingArc:
+  openingMove: "Follow John Wilkes four-sentence systems pitch: quantify a real hardware/production bottleneck, expose the architectural tension, state the crisp systems principle, and report real-workload consequences (artifact-centric voice; lowest \"we/our\" rate in CS at 15.3/1k)."
+  requiredNarrativeBeats:
+    - "Real-World Systems Bottleneck: quantify a painful latency, throughput, reliability, energy, or cost wall using production traces or hardware measurements."
+    - "Why Existing Abstractions Fail: expose the fundamental architectural tension or mismatch, not just missing engineering polish."
+    - "Key Design Insight & Clean Abstraction: articulate the core systems principle and interface before diving into subsystem mechanics."
+    - "Real Implementation & Edge Cases: address concurrency, crash consistency, fault tolerance, tail latency, and deployment constraints."
+    - "End-to-End Evaluation + Microbenchmarks: validate on real applications/traces on real hardware (or rigorously validated simulators for architecture), explaining WHERE gains come from via bottleneck breakdowns."
+    - "Operational Trade-offs & Scope: honestly specify overheads, failure scenarios, and workload regimes where the design does not win."
+  classicPitfalls:
+    - "Evaluating only on synthetic microbenchmarks without real applications or production traces."
+    - "Omitting p99/p999 tail latency, crash consistency, fault tolerance, or PPA/memory overheads."
+    - "Presenting pure engineering integration without a generalizable systems or architectural principle."
+pre2023StylometryBaselines:
+  - stylometryKey: systems
+    pre2023PaperCount: 66
+    sentenceLengthMean: 24.4462
+    withinDocSentenceCvMean: 0.3562
+    rootTtrMean: 8.3848
+    firstPersonPluralPer1k: 15.3194
+    passivePer1k: 6.6819
+    claimToHedgeRatio: 2.7324
+    llmCompositePre2023Per10k: 44.003
+    llmCompositePost2023Per10k: 69.99
+    post2023LiftRatio: 1.591
+matcherKeywords:
+  - "operating system"
+  - kernel
+  - "distributed system"
+  - consensus
+  - raft
+  - paxos
+  - storage
+  - "file system"
+  - ssd
+  - nvme
+  - nvm
+  - "crash consistency"
+  - "tail latency"
+  - p99
+  - throughput
+  - rdma
+  - ebpf
+  - datacenter
+  - network
+  - "congestion control"
+  - routing
+  - p4
+  - "programmable switch"
+  - nic
+  - microarchitecture
+  - "cache coherence"
+  - dram
+  - gpu
+  - accelerator
+  - rtl
+  - verilog
+  - scheduling
+  - virtualization
+  - container

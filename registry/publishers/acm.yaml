@@ -1,0 +1,18 @@
+# AreaChair 3D Registry — Layer 1 Publisher: Association for Computing Machinery (ACM)
+publisherId: acm
+name: "Association for Computing Machinery (ACM)"
+homepage: "https://www.acm.org/publications"
+defaultTemplate: acmart
+defaultColumns: 2
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - savetrees
+  - fullpage
+defaultExtensionRequirementPct: 30
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - HotCRP
+  - "PCS (Precision Conference)"
+  - "ScholarOne Manuscripts"
+  - "CMT / HotCRP"
+formattingNotes: "Uses the official acmart LaTeX class (sigconf, sigplan, pacmpl, pacmse, pacmmod, acmtog, acmlarge, acmsmall, or manuscript). Archival journal extensions require >=30% substantive new technical content."

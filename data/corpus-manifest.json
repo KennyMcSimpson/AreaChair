@@ -1,0 +1,498 @@
+{
+  "schemaVersion": "1.0.0",
+  "artifact": "corpus-manifest",
+  "curated_at": "2026-12-24",
+  "description": "Verifiable provenance manifest separating AreaChair Phase-1 clean pre-2023 stylometry baselines, matched post-2023 drift comparisons, real OpenReview peer-review/AC meta-review cohorts, community venue rubrics, and audited De-AI methodology datasets.",
+  "data_taxonomy": {
+    "clean_pre2023_baseline": {
+      "role": "Uncontaminated human CS academic prose reference baseline (strictly pre-ChatGPT <= 2022-11-30).",
+      "used_by": ["src/coach/deai-scanner.mjs", "src/coach/deai-protocol.mjs", "registry/souls/*.yaml"],
+      "allowed_as_human_ground_truth": true
+    },
+    "post2023_comparison": {
+      "role": "Matched 2024-2025 venue slice used strictly to measure empirical post-ChatGPT stylistic lift ratios and refute myths. NEVER mixed into clean human training/reference baselines.",
+      "used_by": ["src/coach/deai-scanner.mjs"],
+      "allowed_as_human_ground_truth": false
+    },
+    "empirical_peer_review_calibration": {
+      "role": "Real OpenReview reviews, confidence ratings, AC meta-reviews, overrides, and rebuttal threads used to calibrate reviewer archetypes and Area Chair math-gate decision rules.",
+      "used_by": [
+        "src/council/seats.mjs",
+        "src/council/math-gate.mjs",
+        "src/council/ac-synthesizer.mjs",
+        "src/coach/rebuttal-sim.mjs"
+      ],
+      "allowed_as_human_ground_truth": true
+    },
+    "community_attitudes_and_venue_rubrics": {
+      "role": "52 flagship CORE A/A* CS venue review forms, hard gates, unwritten norms, fatal rejection triggers, and 12 canonical CS professor storytelling/reviewing essays compiled into the 3D YAML registry.",
+      "used_by": [
+        "src/core/registry.mjs",
+        "src/core/venue-matcher.mjs",
+        "src/core/venue-diff.mjs",
+        "src/coach/story-coach.mjs"
+      ],
+      "allowed_as_human_ground_truth": true
+    },
+    "deai_signals_and_myth_vs_evidence": {
+      "role": "33 four-layer AI-paper flavor signals, 28 audited Tier A-D de-AI/evasion techniques, and 7-stage fidelity-locked rewrite protocol with anti-snake-oil guardrails.",
+      "used_by": ["src/coach/deai-scanner.mjs", "src/coach/deai-protocol.mjs"],
+      "allowed_as_human_ground_truth": true
+    }
+  },
+  "corpora": {
+    "pre2023_clean_baseline": {
+      "source_file": "pre2023_corpus.jsonl",
+      "sha256": "dbfe5e213e7a08b1c95fa52a14e446927f9a86687a6db1f5c9b6ddf97bd65cd3",
+      "paper_count": 656,
+      "fulltext_excerpt_count": 100,
+      "total_abstract_words": 116384,
+      "total_excerpt_words": 107418,
+      "date_bounds": { "min": "2019-01-01", "max": "2022-10-31", "strict_cutoff": "2022-11-30", "verified_all_lte_cutoff": true },
+      "subfields_count": 10,
+      "venue_count": 32,
+      "venues": {
+        "ICML": 46,
+        "USENIX Security": 44,
+        "ECCV": 40,
+        "ACL": 40,
+        "RSS": 36,
+        "OSDI": 36,
+        "CHI": 30,
+        "SIGGRAPH/TOG": 30,
+        "NeurIPS": 26,
+        "CVPR": 26,
+        "CoRL": 22,
+        "ICSE": 22,
+        "NDSS": 20,
+        "EMNLP": 18,
+        "ECOOP": 18,
+        "PACMPL": 18,
+        "NSDI": 18,
+        "ICALP": 18,
+        "ITCS": 18,
+        "ICDT": 16,
+        "NAACL": 16,
+        "SIGMOD": 15,
+        "VLDB": 14,
+        "ESA": 14,
+        "SIGIR": 13,
+        "FAST": 12,
+        "FOCS": 12,
+        "SODA": 6,
+        "PLDI": 5,
+        "KDD": 4,
+        "STOC": 2,
+        "POPL": 1
+      },
+      "sources": {
+        "hal_open_archive": 198,
+        "usenix": 110,
+        "drops_lipics": 84,
+        "acl_anthology": 74,
+        "pmlr": 68,
+        "ecva": 40,
+        "rss_proceedings": 36,
+        "neurips_proceedings": 26,
+        "ndss": 20
+      },
+      "verified_samples": [
+        {
+          "paper_id": "pmlr:v139:akbari21a",
+          "subfield": "ai_ml",
+          "venue": "ICML",
+          "date": "2021-07-18",
+          "source": "pmlr",
+          "url": "https://proceedings.mlr.press/v139/akbari21a.html",
+          "title": "How Does Loss Function Affect Generalization Performance of Deep Learning? Application to Human Age Estimation",
+          "has_excerpt": false,
+          "sha256": "498b531145151ff76d6bb491ef74b2a1266814a8c07d1142eca9e87c0f3cf795"
+        },
+        {
+          "paper_id": "hal:hal-02456437",
+          "subfield": "cv",
+          "venue": "CVPR",
+          "date": "2019-06-15",
+          "source": "hal_open_archive",
+          "url": "https://normandie-univ.hal.science/hal-02456437v1",
+          "title": "A neural network based on SPD manifold learning for skeleton-based hand gesture recognition",
+          "has_excerpt": false,
+          "sha256": "2755f3bad4702acbd8445c8ed1695f05f825cb5cfa61dfeaac2e143c40e4949a"
+        },
+        {
+          "paper_id": "lipics:10.4230/LIPIcs.ICDT.2022.10",
+          "subfield": "db_dm_ir",
+          "venue": "ICDT",
+          "date": "2022-03-29",
+          "source": "drops_lipics",
+          "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ICDT.2022.10",
+          "title": "Splitting Spanner Atoms: A Tool for Acyclic Core Spanners",
+          "has_excerpt": false,
+          "sha256": "ef26dd441b83ad3af061ef627e7468fffa46e3c796a61eba8b95f1d8a4e39602"
+        },
+        {
+          "paper_id": "hal:hal-01984397",
+          "subfield": "hci_graphics",
+          "venue": "CHI",
+          "date": "2019-05-01",
+          "source": "hal_open_archive",
+          "url": "https://hal.science/hal-01984397v1",
+          "title": "Effects of Moderation and Opinion Heterogeneity on Attitude towards the Online Deliberation Experience",
+          "has_excerpt": false,
+          "sha256": "f3efc9ada1b813a583fab4a94e7a103ae9326359aa34605801420fb4dcf97f6f"
+        },
+        {
+          "paper_id": "acl:2021.acl-long.144",
+          "subfield": "nlp",
+          "venue": "ACL",
+          "date": "2021-08-01",
+          "source": "acl_anthology",
+          "url": "https://aclanthology.org/2021.acl-long.144/",
+          "title": "Causal Analysis of Syntactic Agreement Mechanisms in Neural Language Models",
+          "has_excerpt": true,
+          "sha256": "7a4fee29b11c4fda5297b1a4c12afb0cc740ad0e9449327550a18808d8d0ad58"
+        },
+        {
+          "paper_id": "pmlr:v164:antonova22a",
+          "subfield": "robotics",
+          "venue": "CoRL",
+          "date": "2021-11-08",
+          "source": "pmlr",
+          "url": "https://proceedings.mlr.press/v164/antonova22a.html",
+          "title": "Learning to be Multimodal : Co-evolving Sensory Modalities and Sensor Properties",
+          "has_excerpt": false,
+          "sha256": "34be3eca8493bd97870be67395b6067b7ac90c50d89d81e335307e31845ac9a0"
+        },
+        {
+          "paper_id": "lipics:10.4230/LIPIcs.ECOOP.2022.10",
+          "subfield": "se_pl",
+          "venue": "ECOOP",
+          "date": "2022-06-06",
+          "source": "drops_lipics",
+          "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2022.10",
+          "title": "Accumulation Analysis",
+          "has_excerpt": false,
+          "sha256": "a607efa99f720fc822627ccac35c70c00c532e013f96af3ef951d1f6af590f9c"
+        },
+        {
+          "paper_id": "ndss:2022:8485",
+          "subfield": "security",
+          "venue": "NDSS",
+          "date": "2022-04-24",
+          "source": "ndss",
+          "url": "https://www.ndss-symposium.org/ndss-paper/8485/",
+          "title": "FANDEMIC: Firmware Attack Construction and Deployment on Power Management Integrated Circuit and Impacts on IoT Applications",
+          "has_excerpt": false,
+          "sha256": "833d46565b5bb35835dfcc9ee56aeeab6aa64eb11265f80d663519378594beba"
+        },
+        {
+          "paper_id": "usenix:fast22:bacs",
+          "subfield": "systems",
+          "venue": "FAST",
+          "date": "2022-02-22",
+          "source": "usenix",
+          "url": "https://www.usenix.org/conference/fast22/presentation/bacs",
+          "title": "DUPEFS: Leaking Data Over the Network With Filesystem Deduplication Side Channels",
+          "has_excerpt": false,
+          "sha256": "a4a441d05859e79e3badaf631e85bd7e47cdaabc06096ef8d7253a222789e174"
+        },
+        {
+          "paper_id": "lipics:10.4230/LIPIcs.ESA.2022.17",
+          "subfield": "theory",
+          "venue": "ESA",
+          "date": "2022-09-05",
+          "source": "drops_lipics",
+          "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2022.17",
+          "title": "Simple Dynamic Spanners with Near-Optimal Recourse Against an Adaptive Adversary",
+          "has_excerpt": true,
+          "sha256": "4ad3058db91ad8c1efd9817dd0a6fff9c4f75b37170bea25c5facba0d0c0e184"
+        }
+      ]
+    },
+    "post2023_comparison": {
+      "source_file": "post2023_comparison.jsonl",
+      "sha256": "78ce0493a38609b761a919692ca5d5a9f1cffe7cc607b5bbceab178b2c5d2129",
+      "paper_count": 424,
+      "fulltext_excerpt_count": 60,
+      "total_abstract_words": 78959,
+      "total_excerpt_words": 64557,
+      "date_bounds": {
+        "min": "2024-01-05",
+        "max": "2025-12-15",
+        "window": ["2024-01-01", "2025-12-31"],
+        "verified_all_in_window": true
+      },
+      "subfields_count": 10,
+      "venue_count": 31,
+      "venues": {
+        "ICML": 24,
+        "USENIX Security": 24,
+        "NeurIPS": 22,
+        "ECCV": 22,
+        "ACL": 22,
+        "EMNLP": 22,
+        "CVPR": 20,
+        "CHI": 20,
+        "SIGGRAPH/TOG": 20,
+        "CoRL": 18,
+        "RSS": 18,
+        "NDSS": 18,
+        "NSDI": 16,
+        "OSDI": 16,
+        "ICDT": 14,
+        "ECOOP": 14,
+        "VLDB": 12,
+        "ICSE": 12,
+        "ICALP": 12,
+        "ITCS": 12,
+        "PACMPL": 11,
+        "FAST": 10,
+        "ESA": 10,
+        "SIGIR": 8,
+        "FOCS": 7,
+        "KDD": 4,
+        "SIGMOD": 4,
+        "POPL": 4,
+        "STOC": 4,
+        "SODA": 3,
+        "PLDI": 1
+      },
+      "sources": {
+        "hal_open_archive": 130,
+        "usenix": 66,
+        "drops_lipics": 62,
+        "acl_anthology": 44,
+        "pmlr": 42,
+        "neurips_proceedings": 22,
+        "ecva": 22,
+        "rss_proceedings": 18,
+        "ndss": 18
+      },
+      "verified_samples": [
+        {
+          "paper_id": "pmlr:v235:agarwal24e",
+          "subfield": "ai_ml",
+          "venue": "ICML",
+          "date": "2024-07-21",
+          "source": "pmlr",
+          "url": "https://proceedings.mlr.press/v235/agarwal24e.html",
+          "title": "The Non-linear $F$-Design and Applications to Interactive Learning",
+          "has_excerpt": true,
+          "sha256": "175abae2cd86cd7d48c8488b9aeac2c421af83a98003528934717db16d630a4e"
+        },
+        {
+          "paper_id": "hal:hal-04611902",
+          "subfield": "cv",
+          "venue": "CVPR",
+          "date": "2024-06-16",
+          "source": "hal_open_archive",
+          "url": "https://hal.science/hal-04611902v1",
+          "title": "Collaborating Foundation Models for Domain Generalized Semantic Segmentation",
+          "has_excerpt": false,
+          "sha256": "df234bc15cfa372cd1ebc0db4454ef3c8c4960fc1c83dd046e3a40bb2e4bfce2"
+        },
+        {
+          "paper_id": "lipics:10.4230/LIPIcs.ICDT.2024.12",
+          "subfield": "db_dm_ir",
+          "venue": "ICDT",
+          "date": "2024-03-25",
+          "source": "drops_lipics",
+          "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ICDT.2024.12",
+          "title": "Enumeration and Updates for Conjunctive Linear Algebra Queries Through Expressibility",
+          "has_excerpt": false,
+          "sha256": "d757bdfd809d64cc6600649842eefced02fdccbf1ad3e01e9f426522dc74ccb5"
+        },
+        {
+          "paper_id": "hal:hal-04475132",
+          "subfield": "hci_graphics",
+          "venue": "CHI",
+          "date": "2024-05-11",
+          "source": "hal_open_archive",
+          "url": "https://inria.hal.science/hal-04475132v1",
+          "title": "Understanding the Challenges of OpenSCAD Users for 3D Printing",
+          "has_excerpt": false,
+          "sha256": "a3047dd108b1f8e0e6d767fc981442e6dc204a4c0cd76fe4d0ce2864d0e5b0ea"
+        },
+        {
+          "paper_id": "acl:2024.acl-long.167",
+          "subfield": "nlp",
+          "venue": "ACL",
+          "date": "2024-08-01",
+          "source": "acl_anthology",
+          "url": "https://aclanthology.org/2024.acl-long.167/",
+          "title": "Virtual Compiler Is All You Need For Assembly Code Search",
+          "has_excerpt": false,
+          "sha256": "284b297b558d18c042bba7f6e4685565b147147015300686e9dc78f4b44932dc"
+        },
+        {
+          "paper_id": "pmlr:v270:cheng25b",
+          "subfield": "robotics",
+          "venue": "CoRL",
+          "date": "2024-11-06",
+          "source": "pmlr",
+          "url": "https://proceedings.mlr.press/v270/cheng25b.html",
+          "title": "Open-TeleVision: Teleoperation with Immersive Active Visual Feedback",
+          "has_excerpt": false,
+          "sha256": "ba8a246dcdcaccfcf3adb04e51448c1518715645bdf9830e12f9f67d5f74fc04"
+        },
+        {
+          "paper_id": "lipics:10.4230/LIPIcs.ECOOP.2024.11",
+          "subfield": "se_pl",
+          "venue": "ECOOP",
+          "date": "2024-09-16",
+          "source": "drops_lipics",
+          "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ECOOP.2024.11",
+          "title": "Regrading Policies for Flexible Information Flow Control in Session-Typed Concurrency",
+          "has_excerpt": false,
+          "sha256": "d75f46c976c4e5003bbd48f3667a5d13df8afa0544c2660589d54dbc12a839c4"
+        },
+        {
+          "paper_id": "ndss:2024:acoustic-keystroke-leakage-on-smart-televisions",
+          "subfield": "security",
+          "venue": "NDSS",
+          "date": "2024-02-26",
+          "source": "ndss",
+          "url": "https://www.ndss-symposium.org/ndss-paper/acoustic-keystroke-leakage-on-smart-televisions/",
+          "title": "Acoustic Keystroke Leakage on Smart Televisions",
+          "has_excerpt": false,
+          "sha256": "83786fc16743299317c2ee86c7749f796c17afd4c2d5bb49b8cb1e4d3b7c9366"
+        },
+        {
+          "paper_id": "usenix:fast24:curtis-maury",
+          "subfield": "systems",
+          "venue": "FAST",
+          "date": "2024-02-27",
+          "source": "usenix",
+          "url": "https://www.usenix.org/conference/fast24/presentation/curtis-maury",
+          "title": "I/O in a Flash: Evolution of ONTAP to Low-Latency SSDs",
+          "has_excerpt": false,
+          "sha256": "0cb1979aaf9a682651edcfa3586231181ae419459d222c64d68c1acd563b9c82"
+        },
+        {
+          "paper_id": "lipics:10.4230/LIPIcs.ESA.2024.29",
+          "subfield": "theory",
+          "venue": "ESA",
+          "date": "2024-09-02",
+          "source": "drops_lipics",
+          "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2024.29",
+          "title": "A Euclidean Embedding for Computing Persistent Homology with Gaussian Kernels",
+          "has_excerpt": false,
+          "sha256": "d782b63dc94be673853724264f353761a38d8898235957f51a04a9d639c5d0cf"
+        }
+      ]
+    },
+    "openreview_review_cohort": {
+      "source_file": "openreview_sample.jsonl",
+      "sha256": "409655f6a40a9eacab4295df594a65dff7bebbaab9f4acfa080160558033c282",
+      "paper_count": 143,
+      "individual_review_count": 556,
+      "ac_meta_review_count": 143,
+      "discussion_comment_count": 1345,
+      "venues": {
+        "COLM 2024": 4,
+        "CoRL 2024": 3,
+        "ICLR 2022": 18,
+        "ICLR 2023": 26,
+        "ICLR 2024": 43,
+        "NeurIPS 2022": 10,
+        "NeurIPS 2023": 18,
+        "NeurIPS 2024": 21
+      },
+      "strata": {
+        "accept_clear": 39,
+        "accept_oral": 5,
+        "accept_spotlight": 8,
+        "borderline_accept": 40,
+        "borderline_reject": 27,
+        "reject_clear": 24
+      },
+      "public_archives": [
+        {
+          "dataset": "nhop/OpenReview",
+          "url": "https://huggingface.co/datasets/nhop/OpenReview",
+          "contents": "Real OpenReview submissions, forum IDs, individual reviews, normalized ratings/confidences, AC meta-reviews, and rebuttal/discussion threads."
+        },
+        {
+          "dataset": "smallari/openreview-iclr2024-peer-reviews-RAW",
+          "url": "https://huggingface.co/datasets/smallari/openreview-iclr2024-peer-reviews-RAW",
+          "contents": "Real ICLR 2024 OpenReview submissions with exact Oral/Spotlight/Poster/Reject tiers and raw review ratings."
+        }
+      ],
+      "verified_samples": [
+        {
+          "forum_id": "iI1CzEhEMU",
+          "forum_url": "https://openreview.net/forum?id=iI1CzEhEMU",
+          "venue": "COLM 2024",
+          "stratum": "accept_clear",
+          "decision_label": "Accept",
+          "num_reviews": 4,
+          "rating_mean_10pt": 6.062,
+          "rating_spread_10pt": 2.25,
+          "title": "Do Large Language Models Have Compositional Ability? An Investigation into Limitations and Scalability"
+        },
+        {
+          "forum_id": "Vd0KvChLXr",
+          "forum_url": "https://openreview.net/forum?id=Vd0KvChLXr",
+          "venue": "COLM 2024",
+          "stratum": "borderline_accept",
+          "decision_label": "Accept",
+          "num_reviews": 3,
+          "rating_mean_10pt": 5.125,
+          "rating_spread_10pt": 3.375,
+          "title": "Generating Synthetic Datasets for Few-shot Prompt Tuning"
+        },
+        {
+          "forum_id": "7qaCQiuOVf",
+          "forum_url": "https://openreview.net/forum?id=7qaCQiuOVf",
+          "venue": "ICLR 2022",
+          "stratum": "borderline_reject",
+          "decision_label": "Reject",
+          "num_reviews": 4,
+          "rating_mean_10pt": 4.75,
+          "rating_spread_10pt": 3,
+          "title": "Interpreting Reinforcement Policies through Local Behaviors"
+        },
+        {
+          "forum_id": "7TFcl1Xkr7",
+          "forum_url": "https://openreview.net/forum?id=7TFcl1Xkr7",
+          "venue": "ICLR 2022",
+          "stratum": "reject_clear",
+          "decision_label": "Reject",
+          "num_reviews": 5,
+          "rating_mean_10pt": 3,
+          "rating_spread_10pt": 0,
+          "title": "Interactive Model with Structural Loss for Language-based Abductive Reasoning"
+        },
+        {
+          "forum_id": "6PbvbLyqT6",
+          "forum_url": "https://openreview.net/forum?id=6PbvbLyqT6",
+          "venue": "ICLR 2024",
+          "stratum": "accept_oral",
+          "decision_label": "Accept (oral)",
+          "num_reviews": 4,
+          "rating_mean_10pt": 8,
+          "rating_spread_10pt": 0,
+          "title": "Dynamic Discounted Counterfactual Regret Minimization"
+        },
+        {
+          "forum_id": "9zhHVyLY4K",
+          "forum_url": "https://openreview.net/forum?id=9zhHVyLY4K",
+          "venue": "ICLR 2024",
+          "stratum": "accept_spotlight",
+          "decision_label": "Accept (spotlight)",
+          "num_reviews": 4,
+          "rating_mean_10pt": 6.5,
+          "rating_spread_10pt": 2,
+          "title": "Leveraging Generative Models for Unsupervised Alignment of Neural Time Series Data"
+        }
+      ]
+    }
+  },
+  "frozen_data_files": {
+    "stylometry-baselines.json": { "bytes": 632005, "sha256": "ccd3d1aebefcc2a658cf785d34ec09e1e2950d8b028a4f902b52a477eccfe32e" },
+    "openreview-calibration.json": { "bytes": 47430, "sha256": "b0a8aa2410ac1d1f2e921c1ccfa94a162cce259d3b28dc84ca6e4e4d07fdaade" },
+    "ai-signals-catalog.json": { "bytes": 57008, "sha256": "7716ae18dd3a7f0094a86ceadfa715c1070c67bce307dc5035f2eebfe83da9db" },
+    "deai-myth-vs-evidence.json": { "bytes": 42396, "sha256": "876770445099983acb3892953bd28e21e5e14cf1769f27679adccef24a3de547" },
+    "deai-rewrite-protocol.json": { "bytes": 25521, "sha256": "15330cd7f788caef2d1eac36fbb9fe340a688ab8c33280923d6fcbee4c45aa1e" }
+  }
+}

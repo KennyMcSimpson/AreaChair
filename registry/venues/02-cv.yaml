@@ -1,0 +1,567 @@
+# AreaChair 3D Registry — Layer 3 Venues (cv, 4 venues)
+schemaVersion: "1.0.0"
+subfield: cv
+venueCount: 4
+venues:
+  - id: cvpr
+    stagingId: cvpr
+    name: CVPR
+    fullName: "IEEE/CVF Conference on Computer Vision and Pattern Recognition"
+    aliases:
+      - cvpr2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: cv
+    stylometrySubfield: cv
+    publisher: cvf
+    platform: OpenReview
+    reviewModel: "single_cycle_openreview_rebuttal_irresponsible_reviewer_enforcement"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://cvpr.thecvf.com/Conferences/2025/ReviewerGuidelines"
+      additionalUrls:
+        - "https://cvpr.thecvf.com/Conferences/2024/ReviewerGuidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: cvpr
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections: []
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "CVPR uses a streamlined 5-tier qualitative/numeric recommendation scale on OpenReview without separate mandatory numeric sub-scores, pairing detailed text critique with strict reviewer-quality enforcement (irresponsible reviewers risk desk rejection of their own submissions)."
+      sections:
+        - Summary
+        - Strengths
+        - Weaknesses
+        - "Questions / Rebuttal Points"
+        - "Rating (Overall Recommendation)"
+        - Confidence
+        - "Ethics Flag"
+        - "Confidential Comments to Area Chair"
+      primaryRating:
+        name: "Overall Rating"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: integer_1_to_5_categorical
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - exciting, high-impact, clear accept"
+          - "4: Weak Accept - solid paper leaning accept"
+          - "3: Borderline - undecided; rebuttal/discussion decisive"
+          - "2: Weak Reject - notable flaws or weak validation"
+          - "1: Reject - serious flaws, incremental, or out of scope"
+      subscores:
+        - key: novelty_originality
+          label: "Novelty / Originality"
+          scale:
+            - qualitative
+          scaleNote: "Assessed qualitatively inside Strengths & Weaknesses"
+        - key: technical_soundness_ablations
+          label: "Technical Soundness & Ablations"
+          scale:
+            - qualitative
+          scaleNote: "Assessed qualitatively inside Strengths & Weaknesses"
+        - key: visual_presentation_clarity
+          label: "Visual / Presentation Clarity"
+          scale:
+            - qualitative
+          scaleNote: "Assessed qualitatively inside Strengths & Weaknesses"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Absolute certainty in assessment"
+        - "4: Confident"
+        - "3: Fairly confident"
+        - "2: Not very confident"
+        - "1: Guessing"
+      decisionTiers:
+        - "Accept (Oral / Award Candidate)"
+        - "Accept (Highlight)"
+        - "Accept (Poster)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Strict 8-page main text limit (+ unlimited references)"
+        - "Optional supplementary video/PDF due 1 week after main deadline"
+        - "Strict LLM-review prohibition & irresponsible-reviewer penalty policy"
+      workflowNotes:
+        rebuttal: "1-week 1-page PDF (or structured OpenReview markdown) rebuttal allowing compact quantitative tables and visual comparisons; NO main PDF edits."
+        revisionOrShepherding: "No R&R or shepherding."
+        artifactEvaluation: "No separate AE badge; supplementary videos and code release commitments carry high visual trust."
+        deliberationStructure: "3 Reviewers -> Area Chair (AC) -> Senior Area Chair (SAC) -> Program Chairs (Award Candidates / Oral / Highlight / Poster)."
+    communityCulture:
+      unwrittenNorms:
+        - "Show, don't just tell: Figure 1 (the teaser) and qualitative comparison grids make or break first impressions within 60 seconds."
+        - "A 'Borderline' (3) is the most common CVPR score—concise, data-packed rebuttals with requested ablation tables frequently flip 3/3/4 into Accept."
+        - "Comparing a new model pretrained on larger/newer data against an older backbone without equalizing training budgets is an instant credibility killer."
+      fatalRejectionTriggers:
+        - "Cherry-picked qualitative results hiding blurry textures, geometric distortion, or failure modes"
+        - "Unfair baseline comparison (different backbone, resolution, pretraining corpus, or extra supervision)"
+        - "Missing ablation isolating each proposed loss/module or missing inference latency/FLOPs/VRAM table"
+        - "Incremental combination of off-the-shelf vision foundation models (CLIP/SAM/Diffusion) with no deeper insight"
+        - "Breaking 8-page formatting rules or leaking identity in supplementary videos/repositories"
+      championTriggers:
+        - "Unmistakable visual breakthrough or clean, general-purpose representation that solves a notoriously stubborn vision failure mode with simple design."
+      storytellingArc:
+        openingMove: "Top of Page 1: High-contrast Teaser Figure illustrating input -> prior failure -> your result."
+        requiredNarrativeBeats:
+          - "Compelling Visual Teaser (Fig. 1)"
+          - "Clear Visual/Geometric Bottleneck"
+          - "Intuitive Formulation"
+          - "Fair SOTA Benchmarks"
+          - "Clean Module Ablations"
+          - "Honest Qualitative Comparisons & Failure Cases."
+        introductionBlueprint:
+          - "Top of Page 1: High-contrast Teaser Figure illustrating input -> prior failure -> your result."
+          - "Para 1: Concrete visual task and real-world/scientific stakes."
+          - "Para 2: Precise failure mode of existing vision paradigms."
+          - "Para 3: Key geometric, structural, or representational insight."
+          - "Para 4: Compact contribution bullets with benchmark & efficiency highlights."
+        classicPitfalls:
+          - "Cramming unreadable tiny figures or omitting zoomed-in crop comparisons."
+          - "Skipping runtime/memory numbers for heavy 3D/video/diffusion methods."
+    matcherKeywords:
+      - cvpr
+      - "computer vision"
+      - "object detection"
+      - segmentation
+      - "3d vision"
+      - "video generation"
+      - vlm
+      - multimodal
+      - image
+  - id: iccv
+    stagingId: iccv
+    name: ICCV
+    fullName: "IEEE/CVF International Conference on Computer Vision"
+    aliases:
+      - iccv2025
+      - iccv2027
+    kind: conference
+    isHybridJournalConference: false
+    subfield: cv
+    stylometrySubfield: cv
+    publisher: cvf
+    platform: OpenReview
+    reviewModel: biennial_odd_year_openreview_rebuttal
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://iccv.thecvf.com/"
+      additionalUrls:
+        - "https://iccv.thecvf.com/Conferences/2025/ReviewerGuidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: iccv
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections: []
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Biennial CVF flagship (odd years) sharing CVPR's 8-page format and OpenReview infrastructure, with strong emphasis on foundational vision science, geometric/3D/low-level rigor, and explicit soundness/novelty justification."
+      sections:
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Justification of Rating / Rebuttal Prompts"
+        - "Overall Rating"
+        - "Reviewer Confidence"
+        - "Ethics & Policy Review Flag"
+        - "Confidential Comments to AC"
+      primaryRating:
+        name: "Overall Recommendation"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: integer_1_to_5_or_6_cvf_categorical
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - landmark vision paper"
+          - "4: Weak Accept / Accept - solid clear contribution"
+          - "3: Borderline - merits and flaws balanced"
+          - "2: Weak Reject - significant empirical or novelty gaps"
+          - "1: Strong Reject - unsound or derivative"
+      subscores:
+        - key: originality_vision_insight
+          label: "Originality & Vision Insight"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative narrative section"
+        - key: experimental_ablation_rigor
+          label: "Experimental & Ablation Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative narrative section"
+        - key: clarity_visual_evidence
+          label: "Clarity & Visual Evidence"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative narrative section"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: Confident"
+        - "3: Fairly confident"
+        - "2: Low"
+        - "1: Guessing"
+      decisionTiers:
+        - "Accept (Oral)"
+        - "Accept (Highlight)"
+        - "Accept (Poster)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Strict 8-page limit + supplementary submission deadline"
+        - "Double-blind review + strict concurrent arXiv/identity hygiene"
+        - "Irresponsible reviewer enforcement (consistent with CVF policy)"
+      workflowNotes:
+        rebuttal: "1-week structured rebuttal (typically 1-page PDF or OpenReview response) before reviewer-AC discussion."
+        revisionOrShepherding: "No formal R&R or shepherding."
+        artifactEvaluation: "Optional supplementary code/video; no separate AE badge."
+        deliberationStructure: "3 Reviewers -> AC -> SAC -> Program Chairs (Oral / Highlight / Poster)."
+    communityCulture:
+      unwrittenNorms:
+        - "Because ICCV occurs every two years (odd years) with slightly tighter historical prestige around foundational vision, reviewers are particularly skeptical of rushed 'CVPR reject recycled without fixing core weaknesses'."
+        - "Deep 3D geometry, physics-based vision, video understanding, and clean theoretical/perceptual analysis receive strong respect alongside large multimodal models."
+        - "Evaluations limited to synthetic renders (e.g., ShapeNet/Blender only) without real-world image/video validation are routinely downgraded."
+      fatalRejectionTriggers:
+        - "Synthetic-only 3D/vision results with no real-world capture or in-the-wild generalization"
+        - "Recycling a recent CVPR rejection without addressing obvious missing baselines or ablations"
+        - "Over-complex multi-stage heuristics without demonstrating clean component necessity"
+        - "Lack of quantitative failure analysis or misleading crop/metric selection"
+      championTriggers:
+        - "Foundational vision insight that holds on messy real-world imagery/video, backed by crisp geometry/math and spotless visual comparisons."
+      storytellingArc:
+        openingMove: "Visual Teaser -> Why prior vision models break on real-world complexity -> Principled core idea -> Summary of real + benchmark proof."
+        requiredNarrativeBeats:
+          - "High-Impact Visual Problem"
+          - "Fundamental Geometric/Semantic Insight"
+          - "Clean Formulation"
+          - "Real-World + Standard Benchmarks"
+          - "Thorough Ablations & Efficiency"
+          - "Honest Failure Modes."
+        introductionBlueprint:
+          - "Visual Teaser -> Why prior vision models break on real-world complexity -> Principled core idea -> Summary of real + benchmark proof."
+        classicPitfalls:
+          - "Hiding real-world degradation behind synthetic benchmark scores."
+          - "Submitting dense architecture diagrams with 12 unlabeled sub-blocks."
+    matcherKeywords:
+      - iccv
+      - "3d reconstruction"
+      - geometry
+      - slam
+      - nerf
+      - "gaussian splatting"
+      - segmentation
+      - vision
+  - id: eccv
+    stagingId: eccv
+    name: ECCV
+    fullName: "European Conference on Computer Vision"
+    aliases:
+      - eccv2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: cv
+    stylometrySubfield: cv
+    publisher: cvf
+    platform: "OpenReview / CMT"
+    reviewModel: biennial_even_year_ln_cs_14page_rebuttal
+    rankings:
+      core: "A*"
+      ccf: B
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://eccv.ecva.net/"
+      additionalUrls:
+        - "https://eccv2024.ecva.net/Conferences/2024/ReviewersGuidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 14
+      maxWords: null
+      columns: 1
+      template: lncs
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections: []
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Biennial European CV flagship (even years, Springer LNCS 14-page single-column format) using a 6-point overall scale (no neutral middle) to force directional reviewer stances, plus dedicated novelty/soundness/clarity commentary."
+      sections:
+        - "Summary of Paper"
+        - Strengths
+        - Weaknesses
+        - "Preliminary Rating"
+        - "Final Rating (Post-Rebuttal)"
+        - "Reviewer Expertise / Confidence"
+        - "Ethics / Broader Impact Check"
+        - "Confidential Remarks to Area Chair"
+      primaryRating:
+        name: "Overall Recommendation"
+        scale: [1, 2, 3, 4, 5, 6]
+        scaleType: integer
+        nativeScaleType: integer_1_to_6_forced_direction
+        acceptThreshold: 4
+        anchors:
+          - "6: Strong Accept - top tier, clear accept"
+          - "5: Accept - solid contribution above threshold"
+          - "4: Weak Accept / Borderline Accept - leans positive"
+          - "3: Weak Reject / Borderline Reject - leans negative"
+          - "2: Reject - notable flaws or insufficient advance"
+          - "1: Strong Reject - fundamentally flawed"
+      subscores:
+        - key: originality_insight
+          label: "Originality & Insight"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative rubric in Strengths/Weaknesses"
+        - key: technical_soundness_completeness
+          label: "Technical Soundness & Completeness"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative rubric in Strengths/Weaknesses"
+        - key: presentation_reproducibility
+          label: "Presentation & Reproducibility"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative rubric in Strengths/Weaknesses"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: Confident"
+        - "3: Moderate"
+        - "2: Low"
+        - "1: Very low"
+      decisionTiers:
+        - "Accept (Oral)"
+        - "Accept (Poster)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Springer LNCS 14-page single-column format (excluding references)"
+        - "Post-rebuttal mandatory Final Rating update + justification"
+        - "Strict double-blind anonymity + AI-generated review prohibition"
+      workflowNotes:
+        rebuttal: "1-week structured author rebuttal (1-page LNCS PDF or OpenReview text) followed by mandatory reviewer post-rebuttal discussion and Final Rating update."
+        revisionOrShepherding: "No formal R&R or shepherding."
+        artifactEvaluation: "Supplementary zip/video allowed; no formal AE badge."
+        deliberationStructure: "3 Reviewers -> Area Chair (AC) -> Senior Area Chair (SAC) -> Program Chairs (Oral ~2-3%, Poster ~25%)."
+    communityCulture:
+      unwrittenNorms:
+        - "ECCV's 14-page single-column LNCS format offers slightly cleaner pedagogical breathing room than CVPR's cramped 8-page two-column format—reviewers expect thorough derivations, clean discussion of limitations, and well-spaced visual figures."
+        - "Because there is no neutral middle score on the 6-point scale (3=Borderline Reject vs 4=Borderline Accept), moving even one reviewer from 3 to 4 during rebuttal routinely flips the AC decision."
+        - "Strong European vision tradition values geometric clarity, mathematical elegance, interpretability, and scientific insight alongside raw leaderboard numbers."
+      fatalRejectionTriggers:
+        - "Leaving a 3/3/4 split unrescued because rebuttal fails to provide concrete requested numbers"
+        - "Formatting hacks or violating the 14-page LNCS main body ceiling"
+        - "Benchmark overfitting without cross-dataset generalization or clear ablation causality"
+        - "Poor qualitative presentation or ignoring close CVPR/ICCV concurrent work published months earlier"
+      championTriggers:
+        - "Scientific elegance and clean empirical validation that reads effortlessly in the LNCS format without breathless hype."
+      storytellingArc:
+        openingMove: "Use the single-column flow cleanly: Teaser Figure -> Problem & Gap -> Core Mechanism -> Bulleted Contributions with explicit empirical scope."
+        requiredNarrativeBeats:
+          - "Clear Vision Problem"
+          - "Principled Motivation (geometric/statistical/perceptual)"
+          - "Clean Method Derivation"
+          - "Controlled Benchmarks"
+          - "Thorough Ablation & Generalization"
+          - "Honest Failure & Limitation Analysis."
+        introductionBlueprint:
+          - "Use the single-column flow cleanly: Teaser Figure -> Problem & Gap -> Core Mechanism -> Bulleted Contributions with explicit empirical scope."
+        classicPitfalls:
+          - "Directly converting a cramped 8-page CVPR draft into LNCS without re-laying figures or expanding missing derivations/ablations."
+    matcherKeywords:
+      - eccv
+      - "computer vision"
+      - lncs
+      - "visual recognition"
+      - tracking
+      - "optical flow"
+      - diffusion
+      - "3d"
+  - id: tpami
+    stagingId: ieee_tpami
+    name: "IEEE TPAMI"
+    fullName: "IEEE Transactions on Pattern Analysis and Machine Intelligence"
+    aliases:
+      - ieee-tpami
+      - ieee_tpami
+      - pami
+    kind: journal
+    isHybridJournalConference: false
+    subfield: cv
+    stylometrySubfield: cv
+    publisher: ieee
+    platform: "ScholarOne Manuscripts"
+    reviewModel: "archival_journal_strict_30pct_extension_multi_round"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.computer.org/csdl/journal/tp/write-for-us/15080"
+      additionalUrls:
+        - "https://www.computer.org/csdl/journal/tp"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: all_inclusive
+      maxBodyPages: 14
+      maxWords: null
+      columns: 2
+      template: IEEEtran
+      blinding: single-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - extension_cover_letter
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "Flagship IEEE CS archival journal for CV/ML/pattern analysis. Enforces a strict >=30% substantial new technical extension policy for manuscripts derived from prior conference papers (CVPR/ICCV/ECCV/NeurIPS), verified via mandatory Delta Cover Letter and Associate Editor desk screening."
+      sections:
+        - "Summary of Contribution"
+        - "Novelty & Significance (including >=30% Extension Verification if Conference-Derived)"
+        - "Technical Depth & Theoretical Soundness"
+        - "Experimental Completeness, Generalization & Ablations"
+        - "Literature Positioning & Comparisons"
+        - "Presentation, Structure & Reproducibility"
+        - "Detailed Major Comments (Required for Revision)"
+        - "Detailed Minor Comments"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - "Accept As Is"
+          - "Minor Revision"
+          - "Major Revision"
+          - "Reject and Resubmit"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: ieee_journal_editorial_5_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept As Is: Archival quality, no further technical work needed"
+          - "Minor Revision: Ready pending small clarifications/edits checked by AE"
+          - "Major Revision: Strong archival potential; substantial experiments/proofs/rewriting required (re-reviewed)"
+          - "Reject and Resubmit: Promising direction but needs overhaul exceeding one revision cycle"
+          - "Reject: Insufficient advance, failed >=30% extension delta, or fatal flaws"
+      subscores:
+        - key: technical_soundness_depth
+          label: "Technical Soundness & Depth"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5 / Qualitative IEEE ScholarOne rubric"
+        - key: originality_archival_impact
+          label: "Originality & Archival Impact"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5 / Qualitative IEEE ScholarOne rubric"
+        - key: experimental_breadth_generalization
+          label: "Experimental Breadth & Generalization"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5 / Qualitative IEEE ScholarOne rubric"
+        - key: conference_extension_delta_30_rule
+          label: "Conference Extension Delta (>=30% rule)"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory AE + Reviewer audit when applicable"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "High (direct specialist)"
+        - "Medium (familiar)"
+        - "Low (general CV/ML)"
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - "Reject (with/without resubmit)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Mandatory Cover Letter explicitly detailing >=30% new technical delta over any prior conference paper (plus copy of prior conference PDF)"
+        - "Point-by-point Response Letter + marked-up/highlighted revised manuscript for R1/R2 rounds"
+        - "Strict 14-page initial submission limit (double-column IEEE Transactions format, excluding bios/appendices)"
+      workflowNotes:
+        rebuttal: "Multi-round Major/Minor Revision with exhaustive point-by-point response letter (often 10-30 pages) and highlighted manuscript diff."
+        revisionOrShepherding: "Structured Major Revision (typically 2-3 months window, sent back to original reviewers) and Minor Revision (AE-verified)."
+        artifactEvaluation: "Code/datasets strongly encouraged via IEEE Code Ocean / GitHub links for reproducibility."
+        deliberationStructure: "EiC / Associate EiC desk screen (high desk-reject rate on thin extensions) -> Handling Associate Editor (AE) -> 3+ Expert Referees -> Multi-round AE recommendation -> EiC approval."
+    communityCulture:
+      unwrittenNorms:
+        - "Adding 1 extra dataset, 2 ablation rows, and a longer Related Work to a CVPR paper is NOT 30% substantial extension—TPAMI AEs desk-reject 'conference-to-journal padding' routinely."
+        - "True TPAMI extensions introduce a genuinely new algorithmic component, unified theoretical analysis/generalization proof, or extension to a fundamentally harder task/modality."
+        - "Reviewers expect exhaustive cross-domain generalization, thorough sensitivity curves, complexity analysis, and mature writing that will age well over 5-10 years."
+      fatalRejectionTriggers:
+        - "Failing the >=30% substantial extension rule or omitting the explicit Delta Cover Letter + prior conference paper"
+        - "Shallow experimental breadth (single benchmark or narrow task scope unworthy of archival Transactions status)"
+        - "Superficial R1 revision that argues away reviewer-requested experiments instead of running them"
+        - "Weak theoretical/analytical depth or missing comparisons against recent journal & conference SOTA"
+        - "Poor writing quality or unpolished IEEE Transactions formatting"
+      championTriggers:
+        - "Archival completeness: unified mathematical framework, crystal-clear generalization across multiple vision benchmarks/modalities, and meticulous revision craftsmanship."
+      storytellingArc:
+        openingMove: "Para 1-2: Timeless visual/pattern-analysis challenge and limitations of prior families of approaches."
+        requiredNarrativeBeats:
+          - "Broad Archival Problem Framing"
+          - "Explicit Conceptual/Methodological Leap (and Delta Table if extending conference work)"
+          - "Complete Unified Framework & Theoretical Analysis"
+          - "Extensive Multi-Task / Cross-Domain Benchmarks"
+          - "Exhaustive Ablation, Complexity & Failure Studies"
+          - "Long-Term Archival Conclusions."
+        introductionBlueprint:
+          - "Para 1-2: Timeless visual/pattern-analysis challenge and limitations of prior families of approaches."
+          - "Para 3: Unified formulation and core conceptual breakthrough."
+          - "Para 4: Explicit 'Differences from Preliminary Conference Version' bullet list (if applicable) proving >30% technical novelty."
+          - "Para 5: Comprehensive summary of theoretical and multi-benchmark findings."
+        classicPitfalls:
+          - "Bolting an unrelated second method onto a CVPR paper just to hit a 30% word-count delta without narrative cohesion."
+          - "Treating R1 comments dismissively—in TPAMI, a single unconvinced referee can trigger R2 rejection."
+    matcherKeywords:
+      - tpami
+      - "pattern analysis"
+      - "machine intelligence"
+      - archival
+      - "journal extension"
+      - "computer vision"
+      - biometrics
+      - representation

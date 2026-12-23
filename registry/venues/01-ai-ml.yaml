@@ -1,0 +1,1041 @@
+# AreaChair 3D Registry — Layer 3 Venues (ai-ml, 7 venues)
+schemaVersion: "1.0.0"
+subfield: ai-ml
+venueCount: 7
+venues:
+  - id: neurips
+    stagingId: neurips
+    name: NeurIPS
+    fullName: "Conference on Neural Information Processing Systems"
+    aliases:
+      - nips
+      - neurips2025
+      - neurips2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: OpenReview
+    reviewModel: "single_cycle_openreview_rebuttal_sac_calibration"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://neurips.cc/Conferences/2025/ReviewerGuidelines"
+      additionalUrls:
+        - "https://neurips.cc/Conferences/2024/ReviewerGuidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 9
+      maxWords: null
+      columns: 1
+      template: neurips
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections:
+        - limitations
+        - checklist
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "NeurIPS 2025 transitioned from the 2024 1-10 scale + Soundness/Presentation/Contribution (1-4) form to a calibrated 1-6 overall scale + Quality/Clarity/Significance/Originality (1-4) form; AreaChair supports both historical 2024 and current 2025 schemas."
+      sections:
+        - Summary
+        - "Strengths and Weaknesses"
+        - Questions
+        - Limitations
+        - Quality
+        - Clarity
+        - Significance
+        - Originality
+        - Overall
+        - Confidence
+        - "Ethical Concerns"
+        - "NeurIPS Paper Checklist Verification"
+      primaryRating:
+        name: Overall
+        scale: [1, 2, 3, 4, 5, 6]
+        scaleType: integer
+        nativeScaleType: "integer_1_to_6_current_2025_with_legacy_1_to_10_2024"
+        acceptThreshold: 4
+        anchors:
+          - "6: Strong Accept - groundbreaking, technically flawless, top 2-3%"
+          - "5: Accept - technically solid, high impact, clearly above bar"
+          - "4: Borderline Accept - solid work leaning accept, minor reservations"
+          - "3: Borderline Reject - solid effort, weaknesses currently outweigh strengths"
+          - "2: Reject - notable technical flaws, weak evaluation, or insufficient advance"
+          - "1: Strong Reject - incorrect, well-known, or severe ethical/policy violation"
+        legacyScaleNote: "1-10 integer (1=Very Strong Reject .. 4=Borderline Reject, 5=Borderline Accept, 6=Weak Accept, 7=Accept, 8=Strong Accept, 10=Award Quality)"
+      subscores:
+        - key: quality
+          label: Quality
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+          legacyName: "Soundness (1-4)"
+        - key: clarity
+          label: Clarity
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+          legacyName: "Presentation (1-4)"
+        - key: significance
+          label: Significance
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+          legacyName: "Contribution (1-4)"
+        - key: originality
+          label: Originality
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+          legacyName: "Merged into Contribution in 2024"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Absolute certainty; very familiar with related work and carefully checked math/details"
+        - "4: Confident, though minor nuances or related work could be missed"
+        - "3: Fairly confident; some technical parts or math not checked in full"
+        - "2: Educated guess; outside core area or parts obscure"
+        - "1: Guessing; low familiarity"
+      decisionTiers:
+        - "Accept (Oral)"
+        - "Accept (Spotlight)"
+        - "Accept (Poster)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "NeurIPS Paper Checklist (reproducibility, error bars, compute resources, licenses, ethics)"
+        - "Dedicated Limitations assessment (explicitly scored in checklist)"
+        - "Ethics Review Flag for escalation to Ethics Reviewers"
+      workflowNotes:
+        rebuttal: "1-week author rebuttal on OpenReview (no PDF revision allowed during NeurIPS rebuttal; concise global + per-reviewer responses with limited character budget) followed by reviewer-AC discussion."
+        revisionOrShepherding: "No formal R&R or shepherding; conditional fixes are checked informally in camera-ready if accepted."
+        artifactEvaluation: "No separate AE badge track; code/data links and Paper Checklist disclosures strongly influence soundness/reproducibility ratings."
+        deliberationStructure: "3-5 Reviewers -> Area Chair (AC) meta-review -> Senior Area Chair (SAC) calibration & override audit -> Program Chairs final Oral/Spotlight/Poster cutoffs."
+    communityCulture:
+      unwrittenNorms:
+        - "Because PDF edits are disallowed during rebuttal, clarity and upfront ablations in the initial submission matter enormously; promises to 'add in camera-ready' rarely rescue a borderline reject unless backed by concrete rebuttal numbers."
+        - "ACs heavily discount generic low-confidence reviews and pay close attention to whether a high-confidence reviewer found a concrete flaw in proofs, data leakage, or baseline fairness."
+        - "A negative 'Limitations' checklist item or dishonest claim calibration triggers disproportionate skepticism even on strong empirical results."
+        - "Benchmark-chasing papers without conceptual insight increasingly stall in the 3/4 borderline swamp."
+      fatalRejectionTriggers:
+        - "Missing standard modern baselines or tuning proposed method far more heavily than baselines"
+        - "Single-seed results without variance/error bars on noisy benchmarks (RL, generative, small datasets)"
+        - "Uncalibrated hype or theoretical claims whose assumptions contradict the experimental setup"
+        - "Missing ablations leaving unclear which of 3-4 added loss terms/modules drives gains"
+        - "Violating double-blind anonymity or fabricating/sloppily completing the NeurIPS Paper Checklist"
+      championTriggers:
+        - "A genuinely memorable conceptual insight or simple, principled method that works broadly, paired with surgical ablations and zero hype."
+      storytellingArc:
+        openingMove: "Para 1: Concrete high-stakes ML bottleneck with quantitative or theoretical grounding."
+        requiredNarrativeBeats:
+          - "Sharp Problem Framing"
+          - "Diagnostic Observation (empirical/theoretical failure of current paradigm)"
+          - "Clean Unifying Principle"
+          - "Rigorous Controlled Evaluation"
+          - "Component Ablations & Scaling Behavior"
+          - "Honest Limitations."
+        introductionBlueprint:
+          - "Para 1: Concrete high-stakes ML bottleneck with quantitative or theoretical grounding."
+          - "Para 2: Why leading paradigms structurally fail (avoid laundry-list citations; diagnose the mechanism)."
+          - "Para 3: Core insight in one intuitive sentence + motivating Figure 1."
+          - "Para 4: Technical overview and why it resolves the bottleneck cleanly."
+          - "Para 5: Bulleted falsifiable contributions with headline numbers and exact scope."
+        classicPitfalls:
+          - "Writing a 'bag of tricks' paper pretending to be a unified theory."
+          - "Burying critical assumptions, compute budgets, or failure regimes in Appendix G."
+          - "Overloading the Intro with buzzwords ('foundation', 'paradigm shift', 'unprecedented') while showing 0.4% benchmark gain."
+    matcherKeywords:
+      - neurips
+      - "deep learning"
+      - optimization
+      - "reinforcement learning"
+      - theory
+      - "foundation models"
+      - bayesian
+      - generative
+  - id: icml
+    stagingId: icml
+    name: ICML
+    fullName: "International Conference on Machine Learning"
+    aliases:
+      - icml2025
+      - icml2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: OpenReview
+    reviewModel: "single_cycle_openreview_structured_claims_verification"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://icml.cc/Conferences/2025/ReviewerInstructions"
+      additionalUrls:
+        - "https://icml.cc/Conferences/2024/ReviewerInstructions"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: icml
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections:
+        - impact_statement
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "ICML 2025 adopted an explicitly verification-oriented review template separating Claims & Evidence, Methods & Evaluation Criteria, Theoretical Claims, Experimental Designs, and Relation to Broader Literature with explicit Yes/No + justification gates."
+      sections:
+        - "Summary of Claims and Contributions"
+        - "Claims And Evidence (Yes/No + Justification)"
+        - "Methods And Evaluation Criteria (Yes/No + Justification)"
+        - "Theoretical Claims (Proof Verification Statement)"
+        - "Experimental Designs Or Analyses"
+        - "Supplementary Material Check"
+        - "Relation To Broader Scientific Literature"
+        - "Essential References Not Discussed"
+        - "Other Strengths And Weaknesses"
+        - "Other Comments Or Suggestions"
+        - "Questions For Authors"
+        - "Overall Recommendation"
+        - "Confidence / Expertise"
+      primaryRating:
+        name: "Overall Recommendation"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - landmark or clearly top-tier contribution"
+          - "4: Accept - strong, well-substantiated paper"
+          - "3: Weak Accept - leaning accept, solid with minor addressable gaps"
+          - "2: Weak Reject - notable gaps in claims/evidence or limited contribution"
+          - "1: Strong Reject - flawed, unsupported, or out of scope"
+      subscores:
+        - key: claims_and_evidence
+          label: "Claims And Evidence"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Binary (Yes/No) + required textual audit of unsupported claims"
+        - key: methods_and_evaluation_criteria
+          label: "Methods And Evaluation Criteria"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Binary (Yes/No) + required justification"
+        - key: theoretical_proof_check
+          label: "Theoretical Proof Check"
+          scale:
+            - qualitative
+          scaleNote: "Structured audit naming which theorems/proofs were verified"
+      confidenceName: "Confidence / Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert, checked proofs and experimental protocol thoroughly"
+        - "4: Confident in core methodology and literature"
+        - "3: Fairly confident, did not verify every proof/detail"
+        - "2: Outside direct sub-area"
+        - "1: Low familiarity"
+      decisionTiers:
+        - "Accept (Oral)"
+        - "Accept (Spotlight)"
+        - "Accept (Poster)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Explicit Impact Statement (mandatory in paper)"
+        - "Explicit statement of which proofs/supplementary files the reviewer actually checked"
+        - "Strict LLM-reviewing compliance attestation"
+      workflowNotes:
+        rebuttal: "Author rebuttal on OpenReview (text only, no PDF edits) followed by mandatory AC-moderated reviewer discussion."
+        revisionOrShepherding: "No formal R&R; accepted papers incorporate final clarifications into camera-ready (9-page limit + references/appendices)."
+        artifactEvaluation: "No separate AE badge; reproducibility and supplementary code verification explicitly prompted on the review form."
+        deliberationStructure: "3-4 Reviewers -> Area Chair (AC) -> Senior Area Chair (SAC) -> Program Chairs (Oral ~1%, Spotlight ~3-4%, Poster ~20-25%)."
+    communityCulture:
+      unwrittenNorms:
+        - "ICML historically leans slightly more mathematically and algorithmically rigorous than NeurIPS/CVPR; sloppy definitions, hand-wavy theorems, or vacuous asymptotic bounds draw sharp scrutiny."
+        - "Because the 2025 form directly asks 'Are claims supported by clear and convincing evidence?', a single over-ambitious claim in the abstract can flip 'Claims And Evidence' to No and tank the paper."
+        - "Position Papers track has its own distinct standards; standard research papers must not read like opinion essays."
+      fatalRejectionTriggers:
+        - "Theoretical theorems resting on unrealistic assumptions (e.g., strong convexity/bounded gradients violated by the actual neural network experiments)"
+        - "Unverified or broken proof steps exposed by a rigorist reviewer"
+        - "Empirical evaluation criteria mismatched with the stated problem formulation"
+        - "Failing to discuss foundational prior ML literature (explicitly flagged in 'Essential References Not Discussed')"
+        - "Opaque hyperparameter tuning or missing compute/complexity comparisons"
+      championTriggers:
+        - "Mathematical cleanliness combined with honest, tightly controlled experiments where theory and empirics genuinely illuminate each other."
+      storytellingArc:
+        openingMove: "Para 1: Precise statement of the learning problem and why it is scientifically important."
+        requiredNarrativeBeats:
+          - "Rigorous Problem Formalization"
+          - "Fundamental Limitation of Prior Theory/Algorithms"
+          - "Clean Algorithmic/Theoretical Contribution"
+          - "Exact Assumptions & Guarantees"
+          - "Controlled Empirical Verification Matching the Theory"
+          - "Limitations & Broader Impact."
+        introductionBlueprint:
+          - "Para 1: Precise statement of the learning problem and why it is scientifically important."
+          - "Para 2: Concrete theoretical or empirical gap in prior art with sharp attribution."
+          - "Para 3: Main conceptual/algorithmic contribution stated with calibrated precision."
+          - "Para 4: Tight summary of main theorem(s) and/or empirical findings—no exaggerated scope."
+          - "Para 5: Crisp contribution list directly mapped to sections."
+        classicPitfalls:
+          - "Bolting a decorative, vacuous theorem onto an empirical heuristic ('mathiness')."
+          - "Making broad claims about 'general foundation models' while testing only synthetic linear models or CIFAR-10."
+    matcherKeywords:
+      - icml
+      - "machine learning"
+      - "statistical learning"
+      - optimization
+      - proof
+      - convergence
+      - rl
+      - kernel
+      - generalization
+  - id: iclr
+    stagingId: iclr
+    name: ICLR
+    fullName: "International Conference on Learning Representations"
+    aliases:
+      - iclr2025
+      - iclr2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: OpenReview
+    reviewModel: "open_public_review_live_rebuttal_pdf_revision"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://iclr.cc/Conferences/2025/ReviewerGuide"
+      additionalUrls:
+        - "https://iclr.cc/Conferences/2024/ReviewerGuide"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 1
+      template: iclr
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections: []
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "ICLR uses OpenReview's signature non-contiguous 1-10 overall rating scale ({1, 3, 5, 6, 8, 10}) paired with 1-4 Soundness/Presentation/Contribution sub-scores and 1-5 Confidence, plus open interactive discussion and live PDF manuscript updates during rebuttal."
+      sections:
+        - Summary
+        - Soundness
+        - Presentation
+        - Contribution
+        - Strengths
+        - Weaknesses
+        - Questions
+        - "Flag For Ethics Review"
+        - Rating
+        - Confidence
+        - "Code Of Conduct"
+      primaryRating:
+        name: Rating
+        scale: [1, 3, 5, 6, 8, 10]
+        scaleType: discrete_numeric
+        nativeScaleType: non_contiguous_discrete_1_to_10
+        acceptThreshold: 6
+        anchors:
+          - "10: strong accept, should be highlighted at the conference"
+          - "8: accept, good paper"
+          - "6: marginally above the acceptance threshold"
+          - "5: marginally below the acceptance threshold"
+          - "3: reject, not good enough"
+          - "1: strong reject"
+      subscores:
+        - key: soundness
+          label: Soundness
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+        - key: presentation
+          label: Presentation
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+        - key: contribution
+          label: Contribution
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 (1=poor, 2=fair, 3=good, 4=excellent)"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: You are absolutely certain about your assessment and very familiar with related work"
+        - "4: You are confident, unlikely but possible you missed minor nuances"
+        - "3: You are fairly confident, math/other details were not carefully checked"
+        - "2: Educated guess; outside core area or parts obscure"
+        - "1: Unable to assess with confidence"
+      decisionTiers:
+        - "Accept (Oral)"
+        - "Accept (Spotlight)"
+        - "Accept (Poster)"
+        - Reject
+        - Withdrawn
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Public OpenReview forum visibility (reviews remain public unless withdrawn before decision)"
+        - "Optional Reproducibility Statement and Ethics Statement sections in submission"
+        - "Mandatory Code of Conduct acknowledgment"
+      workflowNotes:
+        rebuttal: "Multi-week interactive open discussion window allowing MULTIPLE back-and-forth comments AND direct uploaded PDF manuscript revisions (with blue/highlighted changes)."
+        revisionOrShepherding: "Live in-cycle manuscript revision during rebuttal acts as an informal R&R; reviewers frequently raise 5->6 or 5->8 when concrete experiments are integrated into the revised PDF."
+        artifactEvaluation: "No formal AE badge track; anonymous supplementary code/GitHub zip strongly encouraged."
+        deliberationStructure: "3-5 Reviewers -> Area Chair (AC) -> Senior Area Chair (SAC) -> Program Chairs. Because of the gap between 5 and 6 (no 4 or 7), score averages around 5.75-6.25 are the decisive AC battleground."
+    communityCulture:
+      unwrittenNorms:
+        - "Because ICLR permits live PDF edits during a ~2-week interactive discussion, failing to run feasible new experiments or failing to update the actual PDF with highlighted revisions signals lack of commitment and hurts recovery."
+        - "The forced jump from 5 ('marginally below') to 6 ('marginally above') eliminates fence-sitting: rescuing a paper often requires moving just one 5 to a 6 or convincing the AC that a silent 3/5 reviewer was fully refuted."
+        - "Since reviews and rejected forums (if not withdrawn) stay public permanently, authors routinely withdraw hopeless papers (e.g., 3/3/5) before decision day to avoid public rejection records."
+        - "Strong preference for clean representation-learning insights, scaling laws, mechanistic understanding, and crisp architectures over messy domain-specific pipelines."
+      fatalRejectionTriggers:
+        - "Unresponsive or defensive rebuttal that argues with reviewers instead of supplying requested ablations and updating the PDF"
+        - "High-confidence '3' exposing a concrete methodological flaw, benchmark leakage, or invalid baseline comparison"
+        - "Purely empirical engineering tweak without a clear representation-learning or mechanistic insight"
+        - "Weak scaling/generalization evidence confined to tiny toy tasks when standard modern benchmarks exist"
+        - "Silent reviewers leaving a 5/5/6/6 split without any enthusiastic '8' champion"
+      championTriggers:
+        - "Elegance, simplicity, and 'I wish I had thought of that' clarity—a clean empirical or theoretical discovery that changes how researchers think about representations or training dynamics."
+      storytellingArc:
+        openingMove: "Para 1: High-level phenomenon or bottleneck in representation learning / deep models."
+        requiredNarrativeBeats:
+          - "Representation/Learning Phenomenon"
+          - "Diagnostic Analysis"
+          - "Simple, Scalable Mechanism"
+          - "Cross-Scale Benchmarks"
+          - "Mechanistic Ablations & Failure Analysis"
+          - "Transparent Limitations."
+        introductionBlueprint:
+          - "Para 1: High-level phenomenon or bottleneck in representation learning / deep models."
+          - "Para 2: Concrete diagnostic finding (often a crisp Figure 1 plot) showing why existing approaches fail."
+          - "Para 3: Proposed principle or architecture stated cleanly enough to reimplement from the intuition."
+          - "Para 4: Breadth of validation across scales/modalities/tasks."
+          - "Para 5: Explicit takeaways & reproducibility commitment."
+        classicPitfalls:
+          - "Submitting an unpolished draft hoping to fix it during ICLR's live revision window (initial 3s rarely recover even after major rewrites)."
+          - "Ignoring reviewer questions during rebuttal or burying new experimental tables in unstructured text walls."
+    matcherKeywords:
+      - iclr
+      - "representation learning"
+      - "deep learning"
+      - transformer
+      - llm
+      - diffusion
+      - self-supervised
+      - scaling
+  - id: aaai
+    stagingId: aaai
+    name: AAAI
+    fullName: "AAAI Conference on Artificial Intelligence"
+    aliases:
+      - aaai2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: OpenReview
+    reviewModel: "two_phase_triage_fast_reject_then_rebuttal"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://aaai.org/conference/aaai/aaai-25/submission-instructions/"
+      additionalUrls:
+        - "https://aaai.org/conference/aaai/aaai-25/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 7
+      maxWords: null
+      columns: 2
+      template: aaai
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - hyperref
+        - geometry
+        - fullpage
+        - savetrees
+        - titlesec
+        - wrapfig
+        - authblk
+        - balance
+        - setspace
+        - layout
+        - lmodern
+        - palatino
+        - bbm
+      mandatorySections:
+        - reproducibility_checklist
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "AAAI runs a strict Two-Phase Review Process: Phase 1 fast-rejects weak/out-of-scope papers without rebuttal; surviving Phase 2 papers receive full reviews, an 8-point overall scale, 4 explicit 1-4 sub-scores, and author rebuttal."
+      sections:
+        - Summary
+        - Strengths
+        - Weaknesses
+        - "Questions / Rebuttal Requests"
+        - "Significance of the Problem"
+        - "Justification of Approach"
+        - "Quality of Evaluation"
+        - "Reproducibility and Facilitation of Follow-up Work"
+        - "Overall Evaluation"
+        - "Reviewer Confidence"
+        - "Reproducibility Checklist Audit"
+        - "Ethical / Policy Flags"
+      primaryRating:
+        name: "Overall Rating"
+        scale: [1, 2, 3, 4, 5, 6, 7, 8]
+        scaleType: integer
+        nativeScaleType: integer_1_to_8
+        acceptThreshold: 6
+        anchors:
+          - "8: Strong Accept - exceptional, clear top paper"
+          - "7: Accept - strong paper with clear contribution"
+          - "6: Weak Accept - solid paper above threshold"
+          - "5: Borderline Accept - leans accept with minor reservations"
+          - "4: Borderline Reject - leans reject, notable weaknesses"
+          - "3: Weak Reject - below threshold"
+          - "2: Reject - serious technical or novelty flaws"
+          - "1: Strong Reject - fatally flawed or inappropriate"
+      subscores:
+        - key: significance_of_the_problem
+          label: "Significance of the Problem"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: justification_of_approach
+          label: "Justification of Approach"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: quality_of_evaluation
+          label: "Quality of Evaluation"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: reproducibility_follow_up_facilitation
+          label: "Reproducibility / Follow-up Facilitation"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: Confident"
+        - "3: Fairly confident"
+        - "2: Low"
+        - "1: Guessing"
+      decisionTiers:
+        - "Accept (Oral)"
+        - "Accept (Poster)"
+        - "Phase-2 Reject"
+        - "Phase-1 Summary Reject"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Mandatory AAAI Reproducibility Checklist appended to submission"
+        - "Phase 1 Triage Fast-Reject gate (no rebuttal for Phase 1 rejects)"
+        - "Strict 7-page main body + unlimited references limit (no appendices in main PDF)"
+      workflowNotes:
+        rebuttal: "Only Phase-2 survivors receive a concise author rebuttal window (strict character/word limit, no new PDF upload)."
+        revisionOrShepherding: "No R&R or shepherding; single-shot Phase 2 decision."
+        artifactEvaluation: "Enforced via mandatory Reproducibility Checklist + optional technical appendix uploaded as separate supplementary zip."
+        deliberationStructure: "Phase 1 (2 PC reviewers + SPC fast triage) -> Phase 2 (additional PC reviews + Author Rebuttal + Senior PC meta-review + AC oversight)."
+    communityCulture:
+      unwrittenNorms:
+        - "Because Phase 1 reviewers screen rapidly under tight 7-page constraints with NO rebuttal opportunity, a dense, jargon-heavy introduction or buried problem formalization gets killed in Phase 1 before you ever get to defend it."
+        - "AAAI's broad AI audience (planning, KR, game theory, multi-agent, ML, NLP, CV) means generalist reviewers may read your paper—clarity of framing for non-sub-specialists is critical."
+        - "Missing or carelessly filled Reproducibility Checklists trigger immediate desk-rejects or Phase-1 rejections."
+      fatalRejectionTriggers:
+        - "Failing Phase 1 clarity/novelty bar (immediate rejection without rebuttal)"
+        - "Exceeding the strict 7-page main text limit or embedding appendix pages inside the main PDF"
+        - "Heavy sub-field jargon that fails to justify problem significance to a broader AI PC"
+        - "Weak justification of why the proposed heuristic/architecture is chosen over simpler baselines"
+        - "Incomplete AAAI Reproducibility Checklist"
+      championTriggers:
+        - "Crisp problem formalization, unmistakable clarity on Page 1 that breezes through Phase 1 triage, and strong self-contained evidence."
+      storytellingArc:
+        openingMove: "Para 1: Accessible motivation understandable to any AI researcher (not just one micro-subcommunity)."
+        requiredNarrativeBeats:
+          - "Broadly Intelligible AI Problem"
+          - "Crisp Formalization"
+          - "Principled Motivation of Approach"
+          - "Tight 7-Page Evaluation with Strong Baselines"
+          - "Ablations & Complexity"
+          - "Reproducibility Assurance."
+        introductionBlueprint:
+          - "Para 1: Accessible motivation understandable to any AI researcher (not just one micro-subcommunity)."
+          - "Para 2: Concrete limitation of prior AI/ML approaches."
+          - "Para 3: Core technical idea and why it is principled."
+          - "Para 4: Summary of empirical/theoretical evidence within tight 7-page budget."
+        classicPitfalls:
+          - "Relying on an external supplementary appendix for core proofs or main experiments (Phase 1 reviewers rarely open separate supplementary zips)."
+          - "Assuming every reviewer knows niche acronyms from a single sub-workshop."
+    matcherKeywords:
+      - aaai
+      - "artificial intelligence"
+      - planning
+      - multi-agent
+      - "game theory"
+      - "knowledge representation"
+      - search
+      - constraint
+  - id: ijcai
+    stagingId: ijcai
+    name: IJCAI
+    fullName: "International Joint Conference on Artificial Intelligence"
+    aliases:
+      - ijcai2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: "CMT / OpenReview"
+    reviewModel: "two_phase_summary_reject_and_spc_quality_audit"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://ijcai.org/"
+      additionalUrls:
+        - "https://2025.ijcai.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 7
+      maxWords: null
+      columns: 2
+      template: ijcai
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections: []
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: optional
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "IJCAI uses a Two-Phase Review Process (Summary Reject in Phase 1) with a 9-level overall scale, 1-4 confidence scale, and explicit SPC grading of reviewer quality (Exceeded / Met / Failed expectations)."
+      sections:
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Detailed Comments & Questions for Authors"
+        - "Originality / Novelty"
+        - "Technical Correctness & Soundness"
+        - "Significance & Potential Impact"
+        - "Clarity & Presentation"
+        - "Overall Assessment"
+        - "Reviewer Confidence"
+        - "Confidential Comments to SPC/AC"
+      primaryRating:
+        name: "Overall Evaluation"
+        scale: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        scaleType: integer
+        nativeScaleType: integer_1_to_9_or_minus4_to_plus4
+        acceptThreshold: 6
+        anchors:
+          - "9 (+4): Strong Accept - outstanding contribution"
+          - "8 (+3): Accept - clear accept"
+          - "7 (+2): Weak Accept - solid paper above bar"
+          - "6 (+1): Borderline Accept - leans accept"
+          - "5 (0): Borderline / Neutral"
+          - "4 (-1): Borderline Reject - leans reject"
+          - "3 (-2): Weak Reject - below bar"
+          - "2 (-3): Reject - substantial flaws"
+          - "1 (-4): Strong Reject - fatally flawed"
+      subscores:
+        - key: novelty_originality
+          label: "Novelty / Originality"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "Qualitative / 1-5"
+        - key: technical_soundness
+          label: "Technical Soundness"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "Qualitative / 1-5"
+        - key: significance_impact
+          label: "Significance / Impact"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "Qualitative / 1-5"
+        - key: clarity
+          label: Clarity
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "Qualitative / 1-5"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert in the specific topic"
+        - "3: Knowledgeable in the area"
+        - "2: General AI familiarity"
+        - "1: Outside area of expertise"
+      decisionTiers:
+        - "Accept (Main Track)"
+        - "Phase-2 Reject"
+        - "Phase-1 Summary Reject"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Mandatory Ethics Statement when applicable"
+        - "Strict 7-page main content + 2-page references formatting rule"
+        - "SPC Review-Quality Oversight rating (Exceeded / Met / Failed expectations)"
+      workflowNotes:
+        rebuttal: "Phase 1 summary rejects ~40-50% early without rebuttal; Phase 2 survivors submit a short plain-text rebuttal (~500 words) before SPC/AC consensus."
+        revisionOrShepherding: "No formal R&R or shepherding."
+        artifactEvaluation: "No separate AE badge; reproducibility assessed within technical evaluation."
+        deliberationStructure: "PC Reviewers -> Senior PC (SPC) meta-review & review-quality audit -> Area Chairs (AC) -> Program Chair (strict ~15-19% acceptance rate)."
+    communityCulture:
+      unwrittenNorms:
+        - "Historically one of the lowest acceptance rates (~15%) among broad AI conferences; borderline papers without an explicit advocate almost always get cut."
+        - "Strong appreciation for classical & hybrid AI (search, planning, logic, multi-agent systems, game theory, constraint satisfaction, neuro-symbolic) alongside deep learning."
+        - "Because Phase 1 eliminates ~40-50% of submissions early, first-impression technical sharpness and clean problem positioning are existential."
+      fatalRejectionTriggers:
+        - "Summary rejection in Phase 1 due to weak novelty differentiation or unclear core claim"
+        - "Treating a narrow deep-learning trick as a broad AI breakthrough without principled motivation"
+        - "Formatting violations of the strict 7+2 page budget or broken anonymity"
+        - "Failure to beat strong domain-standard baselines within the compressed rebuttal space"
+      championTriggers:
+        - "Conceptual clarity + high technical polish + clear significance beyond a narrow benchmark tweak."
+      storytellingArc:
+        openingMove: "Para 1: High-clarity framing accessible across AI subfields."
+        requiredNarrativeBeats:
+          - "Clear AI Problem & Formal Model"
+          - "Conceptual Gap"
+          - "Principled Algorithm/Framework"
+          - "Tight Self-Contained Proof/Experiments"
+          - "Clear Takeaway for Broader AI."
+        introductionBlueprint:
+          - "Para 1: High-clarity framing accessible across AI subfields."
+          - "Para 2: Sharp contrast with prior art in 2-3 sentences."
+          - "Para 3: Core technical contribution & why it passes the ~15% selectivity bar."
+          - "Para 4: Concise bulleted contributions and headline empirical/theoretical proof."
+        classicPitfalls:
+          - "Pushing crucial method explanations or core tables out to an optional supplement that Phase 1 reviewers ignore."
+          - "Writing a defensive rebuttal that wastes the 500-word budget on politeness or minor typos."
+    matcherKeywords:
+      - ijcai
+      - "artificial intelligence"
+      - "knowledge graph"
+      - "symbolic ai"
+      - logic
+      - planning
+      - multi-agent
+      - reasoning
+  - id: jmlr
+    stagingId: jmlr
+    name: JMLR
+    fullName: "Journal of Machine Learning Research"
+    aliases:
+      - journal-of-machine-learning-research
+      - mloss
+    kind: journal
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: "JMLR Editorial System (OpenReview / Custom)"
+    reviewModel: "archival_journal_multi_round_action_editor"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.jmlr.org/author-info.html"
+      additionalUrls:
+        - "https://www.jmlr.org/reviewer-guide.html"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: null
+      maxWords: null
+      columns: 1
+      template: jmlr2e
+      blinding: single-blind
+      forbiddenLatexPackages: []
+      mandatorySections: []
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "JMLR eschews rigid numeric point matrices in favor of long-form scholarly referee reports led by an Action Editor, enforcing archival completeness, mathematical proof verification, and reproducibility (with a dedicated MLOSS Open Source Software track)."
+      sections:
+        - "Summary of the Paper"
+        - "Assessment of Originality and Significance"
+        - "Technical Soundness and Proof Verification"
+        - "Empirical Evaluation and Replication Sufficiency"
+        - "Contextualization in Prior Literature"
+        - "Clarity, Organization, and Exposition"
+        - "Detailed Major and Minor Comments"
+        - "Recommendation to Action Editor"
+        - "Confidential Comments to Action Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: editorial_categorical_4_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Publishable as-is with at most typographical edits"
+          - "Minor Revision: Technically complete; localized clarifications or small checks needed"
+          - "Major Revision: Strong archival core, but requires substantial new proofs, experiments, or restructuring"
+          - "Reject: Fundamental flaws, insufficient depth/novelty, or unfixable in one major revision"
+      subscores:
+        - key: archival_depth_completeness
+          label: "Archival Depth & Completeness"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative scholarly evaluation"
+        - key: mathematical_proof_correctness
+          label: "Mathematical / Proof Correctness"
+          scale:
+            - qualitative
+          scaleNote: "Line-by-line referee audit"
+        - key: replication_sufficiency
+          label: "Replication Sufficiency"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative check of algorithm & experimental detail"
+      confidenceName: "Referee Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "High (domain specialist)"
+        - "Medium (familiar with ML sub-area)"
+        - "Low (general ML background)"
+      decisionTiers:
+        - Accept
+        - "Accept with Minor Revisions"
+        - "Revise and Resubmit (Major Revision)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "No hard page limit (typical accepted papers run 25-60 pages with complete proofs)"
+        - "Conference-extension disclosure (must substantially extend any prior conference paper with new theory/experiments)"
+        - "Dedicated MLOSS track review criteria for Machine Learning Open Source Software papers"
+      workflowNotes:
+        rebuttal: "Multi-round journal revision with a comprehensive point-by-point Response Letter and highlighted diff manuscript."
+        revisionOrShepherding: "Iterative Major/Minor Revision managed by the handling Action Editor (turnaround 3-9+ months per round)."
+        artifactEvaluation: "Code/software heavily audited in MLOSS track; reproducible scripts strongly expected in main track."
+        deliberationStructure: "Editors-in-Chief desk screen -> Handling Action Editor (AE) assigns 2-3 expert referees -> AE synthesizes decision."
+    communityCulture:
+      unwrittenNorms:
+        - "JMLR is single-blind and archival: referees expect timeless exposition, full self-contained proofs (no 'proof deferred to full version'), and comprehensive literature synthesis."
+        - "Submitting an 8-page conference paper verbatim (or with minor formatting polish) triggers an immediate Action Editor desk rejection."
+        - "Long, thorough mathematical and experimental depth is rewarded over trendy short-lived SOTA hype."
+      fatalRejectionTriggers:
+        - "Conference-length superficiality lacking archival depth, full proofs, or thorough empirical scope"
+        - "Sloppy mathematical notation, unverified lemmas, or gaps in theorem proofs"
+        - "Incomplete positioning relative to decades of classical statistical/ML literature"
+        - "Failure to address every major referee concern systematically in the R1/R2 point-by-point response letter"
+      championTriggers:
+        - "Becoming the definitive archival reference on a topic—clear enough to teach from, rigorous enough to build proofs upon, and empirically thorough."
+      storytellingArc:
+        openingMove: "Para 1-2: Foundational significance of the ML/statistical problem across years, not just this season's benchmark."
+        requiredNarrativeBeats:
+          - "Timeless Problem Framing"
+          - "Comprehensive Literature Synthesis"
+          - "Unified Mathematical/Algorithmic Framework"
+          - "Full Self-Contained Proofs"
+          - "Exhaustive Empirical & Synthetic Validation"
+          - "Deep Discussion of Scope & Open Questions."
+        introductionBlueprint:
+          - "Para 1-2: Foundational significance of the ML/statistical problem across years, not just this season's benchmark."
+          - "Para 3: Clear synthesis of prior work and exact structural gap."
+          - "Para 4: Complete roadmap of main theoretical and empirical contributions (including explicit extension delta if building on a prior conference paper)."
+          - "Para 5: Paper organization and notation table."
+        classicPitfalls:
+          - "Writing in breathless conference-deadline style with cryptic shorthand instead of clear pedagogical derivations."
+          - "Treating JMLR as a fallback venue for a rejected conference paper without expanding depth and generality."
+    matcherKeywords:
+      - jmlr
+      - "statistical learning theory"
+      - asymptotic
+      - minimax
+      - nonparametric
+      - "open-source software"
+      - mloss
+      - "comprehensive proof"
+  - id: tmlr
+    stagingId: tmlr
+    name: TMLR
+    fullName: "Transactions on Machine Learning Research"
+    aliases:
+      - "transactions-on-machine-learning-research"
+    kind: journal
+    isHybridJournalConference: false
+    subfield: ai-ml
+    stylometrySubfield: ai_ml
+    publisher: openreview-ml
+    platform: OpenReview
+    reviewModel: "rolling_open_review_soundness_first_certifications"
+    rankings:
+      core: A
+      ccf: "N/A"
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://jmlr.org/tmlr/acceptance-criteria.html"
+      additionalUrls:
+        - "https://jmlr.org/tmlr/reviewer-guide.html"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 1
+      template: tmlr
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - broader_impact
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+      conferenceExtensionAllowed: false
+    reviewForm:
+      formVersionNote: "TMLR enforces a uniquely disciplined two-criterion acceptance bar (Claims Supported by Evidence + Audience Interest) and explicitly forbids rejecting papers for lacking SOTA performance or subjective 'insufficient novelty', using Certifications instead of Oral/Spotlight rankings."
+      sections:
+        - "Summary Of Contributions"
+        - "Strengths And Weaknesses"
+        - "Requested Changes (Critical vs. Non-Critical)"
+        - "Broader Impact Concerns"
+        - "Claims And Evidence (Yes / No)"
+        - "Audience Interest (Yes / No)"
+        - "Recommended Decision"
+        - "Certification Nominations (Featured / Outstanding / Reproducibility / Survey / J2C)"
+      primaryRating:
+        name: "Decision Recommendation"
+        scale:
+          - "Accept as is"
+          - "Accept with minor revision"
+          - "Reject with resubmission allowed"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: decision_recommendation_categorical
+        acceptThreshold: "Accept with minor revision"
+        anchors:
+          - "Accept as is: Both core criteria clearly satisfied"
+          - "Accept with minor revision: Minor edits needed to calibrate claims or polish presentation"
+          - "Reject with resubmission allowed: Promising core, but critical evidence gaps require a fresh round"
+          - "Reject: Fundamental flaws, unfixable claims mismatch, or policy violation"
+      subscores:
+        - key: "are_claims_supported_by_accurate_and_convincing_"
+          label: "Are claims supported by accurate and convincing evidence?"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Binary Yes/No (Hard Gate #1)"
+        - key: "would_some_individuals_in_tmlr_s_audience_be_int"
+          label: "Would some individuals in TMLR's audience be interested?"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Binary Yes/No (Hard Gate #2)"
+        - key: certifications
+          label: Certifications
+          scale:
+            - qualitative
+          scaleNote: "Multi-select optional badges (Featured, Outstanding, Reproducibility, Survey, Expert, J2C)"
+      confidenceName: "Reviewer Confidence / Expertise"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: Confident"
+        - "3: Fairly confident"
+        - "2: Low"
+        - "1: Guessing"
+      decisionTiers:
+        - "Accept (with optional Featured/Outstanding/Reproducibility/Survey Certification)"
+        - "Accept with Minor Revision"
+        - "Reject (resubmission allowed after major changes)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Explicit separation of Critical Requested Changes (required for acceptance) vs. Non-Critical suggestions"
+        - "Strict prohibition on expanding previously published conference papers (no journal-extension padding)"
+        - "Optional Certifications (Featured, Outstanding, Reproducibility, Survey) awarded by Action Editor"
+      workflowNotes:
+        rebuttal: "Rolling interactive OpenReview discussion with live PDF revisions addressing every Critical Requested Change before AE decision."
+        revisionOrShepherding: "Built-in rolling revision dialogue with reviewers and Action Editor; authors may either add evidence OR scope down claims to satisfy Gate #1."
+        artifactEvaluation: "Dedicated Reproducibility Certification available for papers with verified open-source reproduction studies or exemplary artifacts."
+        deliberationStructure: "3 Reviewers -> Handling Action Editor (AE) enforces TMLR's two-gate policy (overriding reviewers who reject solely for 'not SOTA' or 'low hype') -> EiC oversight."
+    communityCulture:
+      unwrittenNorms:
+        - "TMLR is the gold standard for claim-evidence calibration: you do NOT need to beat SOTA on 10 benchmarks, provided every single claim in your abstract and intro is strictly substantiated."
+        - "Action Editors actively push back against 'conference-style' reviewers who try to reject a clean negative result, replication study, or careful empirical analysis for lacking flashiness."
+        - "Submitting an extended version of an already-published conference paper violates TMLR policy and results in desk rejection."
+      fatalRejectionTriggers:
+        - "Claim-evidence gap: asserting broad superiority or generality not proven by the experiments/proofs—and refusing to either tighten claims or add evidence"
+        - "Violating the no-prior-conference-extension rule (resubmitting an expanded NeurIPS/ICLR/CVPR paper)"
+        - "Ignoring Critical Requested Changes during the interactive revision window"
+        - "Methodological flaws (data leakage, broken math, flawed experimental controls) that invalidate core claims"
+      championTriggers:
+        - "Bulletproof scientific honesty, crystal-clear exposition, and high-value insights (including rigorous negative results, scaling diagnostics, or clean theoretical clarifications) that earn Featured/Outstanding Certification."
+      storytellingArc:
+        openingMove: "Para 1: Clear research question or scientific hypothesis (zero marketing hype)."
+        requiredNarrativeBeats:
+          - "Precisely Scoped Scientific Question"
+          - "Transparent Methodology"
+          - "Exhaustive Honest Evidence (including negative/nuanced findings)"
+          - "Calibrated Claims Strictly Bounded by Data"
+          - "Clear Takeaways for Interested ML Researchers."
+        introductionBlueprint:
+          - "Para 1: Clear research question or scientific hypothesis (zero marketing hype)."
+          - "Para 2: Honest positioning relative to prior literature."
+          - "Para 3: Exact claims list—every claim explicitly paired with the theorem or experiment that validates it."
+          - "Para 4: Explicit scope boundaries upfront."
+        classicPitfalls:
+          - "Writing an inflated conference-style pitch ('We revolutionize X!') which immediately triggers Gate #1 failure under TMLR's strict claims audit."
+          - "Leaving Critical Requested Changes partially answered."
+    matcherKeywords:
+      - tmlr
+      - reproducibility
+      - "empirical study"
+      - survey
+      - "negative results"
+      - "rigorous evidence"
+      - "machine learning"

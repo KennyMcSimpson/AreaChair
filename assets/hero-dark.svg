@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" role="img" aria-label="AreaChair Deliberation Glass Box preview (dark theme)">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+    <linearGradient id="bg-d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141417"/>
+      <stop offset="100%" stop-color="#0f0f12"/>
+    </linearGradient>
+    <linearGradient id="flip-d" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2c2313"/>
+      <stop offset="100%" stop-color="#14291c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Studio Shell -->
+  <rect x="2" y="2" width="1196" height="516" rx="16" fill="url(#bg-d)" stroke="#2d2d34" stroke-width="1.5"/>
+
+  <!-- Top Bar -->
+  <rect x="2" y="2" width="1196" height="48" rx="16" fill="#18181c"/>
+  <rect x="2" y="34" width="1196" height="16" fill="#18181c"/>
+  <line x1="2" y1="50" x2="1198" y2="50" stroke="#2d2d34" stroke-width="1"/>
+  <circle cx="24" cy="26" r="5" fill="#f85149"/>
+  <circle cx="42" cy="26" r="5" fill="#d29922"/>
+  <circle cx="60" cy="26" r="5" fill="#3fb950"/>
+  <text x="82" y="30" class="sans" font-size="13.5" font-weight="700" fill="#f4f1ea">AreaChair Editorial Review Studio</text>
+  <text x="312" y="30" class="mono" font-size="11.5" fill="#a7a299">Deliberation Glass Box · 127.0.0.1</text>
+
+  <!-- Top Right Pills -->
+  <rect x="742" y="14" width="136" height="24" rx="12" fill="#2f1f1a" stroke="#d97757" stroke-opacity="0.5"/>
+  <text x="810" y="30" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#d97757">ICLR 2026 · A*</text>
+  <rect x="888" y="14" width="176" height="24" rx="12" fill="#14291c" stroke="#3fb950" stroke-opacity="0.45"/>
+  <text x="976" y="30" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#3fb950">SEAL sha256:9f4a..c2</text>
+  <rect x="1074" y="14" width="102" height="24" rx="12" fill="#202026" stroke="#383842"/>
+  <text x="1125" y="30" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#f4f1ea">0 NPM DEPS</text>
+
+  <!-- ACT 1: BLIND R1 CARDS -->
+  <rect x="24" y="68" width="352" height="404" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <text x="42" y="94" class="mono" font-size="11" font-weight="700" fill="#d97757" letter-spacing="1">ACT 1 · BLIND R1 SEALED BALLOTS</text>
+  <line x1="42" y1="104" x2="358" y2="104" stroke="#26262d"/>
+
+  <!-- Card 1 -->
+  <rect x="40" y="118" width="320" height="92" rx="9" fill="#202026" stroke="#2e2e37"/>
+  <text x="54" y="140" class="sans" font-size="13" font-weight="700" fill="#f4f1ea">Seat 1 · Methods Rigorist</text>
+  <rect x="256" y="125" width="90" height="20" rx="6" fill="#2c2313" stroke="#d29922" stroke-opacity="0.5"/>
+  <text x="301" y="139" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#d29922">ICLR 5 · -1</text>
+  <text x="54" y="160" class="mono" font-size="10.5" fill="#a7a299">Conf 4/5 · Soundness 2/4 · D_min 1</text>
+  <text x="54" y="180" class="sans" font-size="11.5" fill="#d6d2c9">[SEC:4] Missing 5-seed variance in Table 2.</text>
+  <text x="54" y="198" class="mono" font-size="10" fill="#79756d">flipIf: multi-seed CI + bounded scope</text>
+
+  <!-- Card 2 -->
+  <rect x="40" y="222" width="320" height="96" rx="9" fill="#202026" stroke="#f85149" stroke-opacity="0.55"/>
+  <text x="54" y="244" class="sans" font-size="13" font-weight="700" fill="#f4f1ea">Seat 2 · Empirical Skeptic</text>
+  <rect x="256" y="229" width="90" height="20" rx="6" fill="#2e1718" stroke="#f85149" stroke-opacity="0.6"/>
+  <text x="301" y="243" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#f85149">ICLR 3 · -2</text>
+  <text x="54" y="264" class="mono" font-size="10.5" fill="#a7a299">Conf 5/5 · High-Conf Reject Veto Active</text>
+  <text x="54" y="284" class="sans" font-size="11.5" fill="#d6d2c9">[TAB:2] P1 compute-budget mismatch vs SOTA.</text>
+  <rect x="54" y="294" width="134" height="16" rx="4" fill="#2e1718"/>
+  <text x="121" y="305.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#f85149">SEVERITY CAP &lt;= -1</text>
+
+  <!-- Card 3 -->
+  <rect x="40" y="330" width="320" height="88" rx="9" fill="#202026" stroke="#3fb950" stroke-opacity="0.45"/>
+  <text x="54" y="352" class="sans" font-size="13" font-weight="700" fill="#f4f1ea">Seat 3 · Senior Area Veteran</text>
+  <rect x="256" y="337" width="90" height="20" rx="6" fill="#14291c" stroke="#3fb950" stroke-opacity="0.6"/>
+  <text x="301" y="351" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#3fb950">ICLR 8 · +2</text>
+  <text x="54" y="372" class="mono" font-size="10.5" fill="#a7a299">Conf 4/5 · Contribution 4/4 · Champion</text>
+  <text x="54" y="392" class="sans" font-size="11.5" fill="#d6d2c9">[SEC:3] Clean mechanism; solves real KV cliff.</text>
+
+  <!-- Act 1 Footer -->
+  <rect x="40" y="430" width="320" height="28" rx="6" fill="#25221e"/>
+  <text x="200" y="448" text-anchor="middle" class="mono" font-size="10.5" fill="#d97757">Spread = 4 &gt;= 4 -> R2 Arbitration Triggered</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M376 268 L394 268" stroke="#d97757" stroke-width="2" marker-end="none"/>
+  <polygon points="392,263 400,268 392,273" fill="#d97757"/>
+
+  <!-- ACT 2: MINI-ROUNDTABLE KILL CAM & POSITION FLIP -->
+  <rect x="402" y="68" width="396" height="404" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <text x="420" y="94" class="mono" font-size="11" font-weight="700" fill="#d97757" letter-spacing="1">ACT 2 · MINI-ROUNDTABLE &amp; KILL CAM</text>
+  <line x1="420" y1="104" x2="780" y2="104" stroke="#26262d"/>
+
+  <!-- Struck Fluff Draft -->
+  <rect x="418" y="118" width="364" height="98" rx="9" fill="#231618" stroke="#f85149" stroke-opacity="0.65"/>
+  <rect x="418" y="118" width="5" height="98" rx="2" fill="#f85149"/>
+  <rect x="434" y="128" width="212" height="20" rx="5" fill="#f85149"/>
+  <text x="540" y="142" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#111113">STRUCK · FLUFF_PLEASANTRY</text>
+  <text x="656" y="142" class="mono" font-size="10" fill="#a7a299">0-LLM Gate · Retry 1/1</text>
+  <text x="434" y="168" class="sans" font-size="11.5" fill="#a7a299" text-decoration="line-through">"Great point! I completely agree with Seat 2's</text>
+  <text x="434" y="185" class="sans" font-size="11.5" fill="#a7a299" text-decoration="line-through">wonderful analysis on the baseline setup..."</text>
+  <text x="434" y="205" class="mono" font-size="10" fill="#f85149">Blocked: sycophantic opener; lead with stance + anchor.</text>
+
+  <!-- Clean Verified Cross-Exam -->
+  <rect x="418" y="228" width="364" height="106" rx="9" fill="#202026" stroke="#3fb950" stroke-opacity="0.5"/>
+  <rect x="434" y="238" width="136" height="20" rx="5" fill="#14291c" stroke="#3fb950" stroke-opacity="0.55"/>
+  <text x="502" y="252" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#3fb950">VERIFIED QUOTE seq=3</text>
+  <text x="582" y="252" class="mono" font-size="10" fill="#a7a299">Senior Veteran -> Methods</text>
+  <text x="434" y="276" class="mono" font-size="10.5" fill="#79c0ff">&lt;&lt;ROOM:REBUT anchor="[TAB:2]"&gt;&gt;</text>
+  <text x="434" y="295" class="sans" font-size="11.5" fill="#f4f1ea">Appendix B.2 already reports equal-FLOP 5-seed runs</text>
+  <text x="434" y="313" class="sans" font-size="11.5" fill="#f4f1ea">(+/- 0.31%) matching the baseline compute budget.</text>
+
+  <!-- Position Flip Card -->
+  <rect x="418" y="346" width="364" height="72" rx="9" fill="url(#flip-d)" stroke="#3fb950" stroke-opacity="0.65"/>
+  <text x="434" y="368" class="mono" font-size="10.5" font-weight="700" fill="#d29922" letter-spacing="0.8">POSITION FLIP RECORDED · R3 RESCORE</text>
+  <rect x="676" y="355" width="92" height="22" rx="6" fill="#3fb950"/>
+  <text x="722" y="370" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#111113">-1 -&gt; +2</text>
+  <text x="434" y="391" class="sans" font-size="11.5" fill="#f4f1ea">Methods Rigorist flipped after verified [TAB:2] quote</text>
+  <text x="434" y="407" class="mono" font-size="10" fill="#a7a299">Trigger: seq=6 · P1 variance defect marked resolved</text>
+
+  <!-- Act 2 Footer -->
+  <rect x="418" y="430" width="364" height="28" rx="6" fill="#202026"/>
+  <text x="600" y="448" text-anchor="middle" class="mono" font-size="10.5" fill="#a7a299">Mode A: Real Agents (MCP) | Mode B: 1+N KV-Cache API</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M798 268 L816 268" stroke="#d97757" stroke-width="2"/>
+  <polygon points="814,263 822,268 814,273" fill="#d97757"/>
+
+  <!-- ACT 3: AC MATH GATE + PRE-2023 DE-AI RADAR -->
+  <rect x="824" y="68" width="352" height="404" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <text x="842" y="94" class="mono" font-size="11" font-weight="700" fill="#d97757" letter-spacing="1">ACT 3 · AC MATH GATE &amp; DE-AI</text>
+  <line x1="842" y1="104" x2="1158" y2="104" stroke="#26262d"/>
+
+  <!-- AC Math Gate Box -->
+  <rect x="840" y="118" width="320" height="174" rx="9" fill="#202026" stroke="#2e2e37"/>
+  <text x="854" y="139" class="sans" font-size="12.5" font-weight="700" fill="#f4f1ea">Un-Overridable Math Gate</text>
+  <text x="1146" y="139" text-anchor="end" class="mono" font-size="10" fill="#a7a299">AC locked</text>
+
+  <text x="854" y="164" class="mono" font-size="11" fill="#d6d2c9">Forced Stance {-3..+3}</text>
+  <text x="1146" y="164" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#3fb950">PASS</text>
+
+  <text x="854" y="186" class="mono" font-size="11" fill="#d6d2c9">10-Dim Floor D_min &gt;= 1</text>
+  <text x="1146" y="186" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#3fb950">PASS (1/3)</text>
+
+  <text x="854" y="208" class="mono" font-size="11" fill="#d6d2c9">Severity Score Cap</text>
+  <text x="1146" y="208" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#d29922">ENFORCED</text>
+
+  <text x="854" y="230" class="mono" font-size="11" fill="#d6d2c9">Conf-Weighted Mean</text>
+  <text x="1146" y="230" text-anchor="end" class="mono" font-size="11" font-weight="700" fill="#f4f1ea">+1.15</text>
+
+  <!-- Gate Verdict Strip -->
+  <rect x="852" y="246" width="296" height="34" rx="7" fill="#14291c" stroke="#3fb950" stroke-opacity="0.6"/>
+  <text x="1000" y="267" text-anchor="middle" class="mono" font-size="11.5" font-weight="700" fill="#3fb950">MINOR REVISION -> Poster Track</text>
+
+  <!-- Pre-2023 De-AI Radar Card -->
+  <rect x="840" y="304" width="320" height="154" rx="9" fill="#202026" stroke="#2e2e37"/>
+  <text x="854" y="325" class="sans" font-size="12.5" font-weight="700" fill="#f4f1ea">Pre-2023 CS De-AI Radar</text>
+  <rect x="1062" y="311" width="84" height="19" rx="5" fill="#14291c"/>
+  <text x="1104" y="324" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#3fb950">LOW · 19</text>
+
+  <!-- 4 layer bars -->
+  <text x="854" y="352" class="mono" font-size="10.5" fill="#a7a299">L1 Lexical</text>
+  <rect x="954" y="343" width="150" height="8" rx="4" fill="#2d2d34"/>
+  <rect x="954" y="343" width="27" height="8" rx="4" fill="#3fb950"/>
+  <text x="1146" y="352" text-anchor="end" class="mono" font-size="10.5" fill="#f4f1ea">18</text>
+
+  <text x="854" y="376" class="mono" font-size="10.5" fill="#a7a299">L2 Cadence</text>
+  <rect x="954" y="367" width="150" height="8" rx="4" fill="#2d2d34"/>
+  <rect x="954" y="367" width="36" height="8" rx="4" fill="#d97757"/>
+  <text x="1146" y="376" text-anchor="end" class="mono" font-size="10.5" fill="#f4f1ea">24</text>
+
+  <text x="854" y="400" class="mono" font-size="10.5" fill="#a7a299">L3 Discourse</text>
+  <rect x="954" y="391" width="150" height="8" rx="4" fill="#2d2d34"/>
+  <rect x="954" y="391" width="21" height="8" rx="4" fill="#3fb950"/>
+  <text x="1146" y="400" text-anchor="end" class="mono" font-size="10.5" fill="#f4f1ea">14</text>
+
+  <text x="854" y="424" class="mono" font-size="10.5" fill="#a7a299">L4 Substance</text>
+  <rect x="954" y="415" width="150" height="8" rx="4" fill="#2d2d34"/>
+  <rect x="954" y="415" width="28" height="8" rx="4" fill="#3fb950"/>
+  <text x="1146" y="424" text-anchor="end" class="mono" font-size="10.5" fill="#f4f1ea">19</text>
+
+  <text x="854" y="447" class="mono" font-size="9.5" fill="#79756d">Baseline: 656 pre-2023 CS papers · 0 snake oil</text>
+
+  <!-- Bottom Status Strip -->
+  <text x="600" y="500" text-anchor="middle" class="mono" font-size="11" fill="#a7a299">100% Local &amp; Private · $0 Tier-0 Preflight &amp; De-AI · &lt;$0.25 Cost-Capped Panel · 52 CORE A/A* CS Venues</text>
+</svg>

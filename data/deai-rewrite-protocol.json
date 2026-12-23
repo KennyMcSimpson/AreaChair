@@ -1,0 +1,249 @@
+{
+  "schemaVersion": "1.0.0",
+  "schema_version": "1.0.0",
+  "project": "AreaChair",
+  "artifact": "deai-rewrite-protocol",
+  "curated_at": "2026-12-24",
+  "stage_count": 7,
+  "fidelity_lock_count": 5,
+  "description": "Multi-stage scientific manuscript calibration and humanization protocol anchored to pre-2023 CS top-venue prose, combining pure subtractive register design with strict AST factual locking, deterministic anti-fabrication diff gates, bidirectional overcorrection braking, and cross-family blind evaluation.",
+  "design_philosophy": {
+    "core_principle": "Subtractive Register Calibration over Theatrical Personas or Detector Gaming",
+    "two_wall_dilemma": {
+      "wall_1_bare_rlhf_armor": "Default instruction-tuned LLM prose exhibits outline collapse, grandiose macro-openings, promotional participial tails (2x-5x human rate), stacked nominalizations (1.5x-2x human rate), syntactic template recycling (~76% pre-training template reuse), em-dash/parenthetical clutter, and apologetic limitation hedges.",
+      "wall_2_overcorrection_collapse": "Heavy persona prompts ('grumpy professor', 'casual blogger'), forced brevity rules ('4-10 word punches'), built-in off-topic style exemplars, and blind AI-detector score chasing cut analytical reasoning depth (~42% reduction in empirical multi-model ablations), drop technical anchors, leak off-topic metaphors, and inject casual or archaic diction into formal CS manuscripts.",
+      "resolution": "Separate a cache-stable Universal Core (full reasoning depth, exact symbolic preservation, concrete subjects and plain verbs) from a strictly isolated Academic Prose register calibrated empirically against pre-2023 top-venue human CS prose, guarded by deterministic symbolic verification and bidirectional overcorrection braking."
+    },
+    "telemetry_honesty_policy": "Zero-shot statistical scorers (Binoculars ratio, closed-form Fast-DetectGPT conditional probability curvature) may be computed solely as diagnostic prose-naturalness telemetry alongside structural lint counts. They MUST NEVER be presented as a detector-evasion guarantee or optimized blindly at the expense of clarity or fidelity.",
+    "zero_pink_elephant_hygiene": "System instructions, rewrite prompts, and dynamic fix hints MUST themselves score zero on the Layer 1-3 AI-signal linter (zero quoted cliché lists that prime unwanted tokens, zero em-dashes, zero chatty parenthetical supplements, zero promotional participial tails)."
+  },
+  "fidelity_locks": {
+    "strict_multiset_ast_lock": {
+      "description": "Every symbolic, mathematical, citation, and quantitative span in the source paragraph is extracted in linear O(N) time and must survive rewriting with exact multiplicity and numeric boundaries intact.",
+      "locked_categories": [
+        "LaTeX math spans: $...$, $$...$$, \\(...\\), \\[...\\], and all 20 standard math environments (equation, align, gather, multline, eqnarray, flalign, alignat, split, cases, pmatrix, bmatrix, vmatrix, matrix, plus starred variants).",
+        "Non-prose LaTeX commands: \\cite, \\citep, \\citet, \\citealp, \\citeauthor, \\citeyear, \\ref, \\eqref, \\autoref, \\cref, \\Cref, \\pageref, \\label, \\url, \\href, \\SI, \\num, \\gls, \\glspl, \\footnote, \\paragraph, and math font macros.",
+        "Quantitative tokens: integers (>=2 digits), decimals including middle-dot journal style (0·914), percentages (64.8%, 64.8\\%), signed deltas (+3.6%, -2.0%), ranges (0.50--0.62, 0·901–0·926), ratios (10/10, 96/96), scientific notation (1e-4, 0.914 \\times 10^{-3}), magnitude suffixes (7B, 70B, 128k), and multi-segment software versions (1.1.2, 3.3.2).",
+        "Contextual single-digit and word-spelled experimental counts: '9 subjects' <-> 'nine subjects', '3 random seeds', '5 folds', '32 channels' (allows faithful digit-to-word orthographic equivalence while blocking silent deletion or count mutation like '9 subjects' -> '7 subjects').",
+        "1-to-1 ordered mappings: explicit 'respectively' tuples and positional pairings between models, datasets, and metrics."
+      ],
+      "boundary_protections": [
+        "Numeric sign-flip guard: rejects '+10%' -> '-10%' or unsigned '10%' -> '-10%'.",
+        "Numeric superset-masking guard: '10' must never match inside '100', '0.914' must never match inside '0.914e-3', and '70' must never match inside '70B'."
+      ]
+    },
+    "set_presence_entity_lock": {
+      "description": "Named technical entities (model architectures, datasets, benchmarks, subject IDs, user-supplied custom domain terms) are deduplicated and verified for set-presence (count >= 1) rather than exact multiset count.",
+      "rationale": "Allows legitimate merging of redundant adjacent sentences that mention the same model twice without triggering false AST failures, while still rejecting silent entity deletion or hallucinated renaming."
+    },
+    "deterministic_anti_fabrication_diff_gate": {
+      "description": "Source-vs-candidate deterministic diff check rejecting ANY newly introduced statistical or referential claim absent from the input.",
+      "blocked_fabrications": [
+        "Ungrounded p-values (p < 0.05, p = 0·043, p < 1e-4, p < 10^{-4}).",
+        "Ungrounded error bars (±, +/-, \\pm followed by a number).",
+        "Ungrounded statistical test names (Wilcoxon, Mann-Whitney, paired t-test, t-test, ANOVA, Bonferroni, Kruskal-Wallis, Friedman, chi-square, Kolmogorov-Smirnov, Pearson, Spearman, Cohen's d).",
+        "Ungrounded cross-references (Table/Tab./Figure/Fig./Equation/Eq./Section/Sec./Appendix followed by a number or \\ref{...}).",
+        "Ungrounded LaTeX citation keys (\\cite*{...}).",
+        "Ungrounded decimals, percentages, scientific notation, stripped magnitude stems (70B -> 70), or mutated experimental counts."
+      ]
+    },
+    "bidirectional_nli_faithfulness_gate": {
+      "description": "Optional cross-encoder NLI check (e.g., mDeBERTa-v3-base-mnli-xnli) evaluated in both directions under bf16 or fp32 precision (never unstable fp16).",
+      "forward_check": "entailment(source -> candidate) ensures no unsupported claim or causal leap was added.",
+      "reverse_check": "entailment(candidate -> source) ensures no material finding, scope condition, or negative result was silently dropped.",
+      "thresholds": { "min_forward_entailment": 0.8, "min_reverse_entailment": 0.75, "max_contradiction_either_dir": 0.1 }
+    },
+    "fail_closed_auto_keep_and_rollback": {
+      "description": "Dual fail-closed execution boundary guaranteeing zero silent corruption of LaTeX or Markdown manuscripts.",
+      "rules": [
+        "Dry-run unified diff plus per-paragraph verification scorecard by default; files are never modified unless explicit apply mode is enabled.",
+        "Client-side verification gate independently re-runs AST lock and anti-fabrication checks on every candidate; any failure or ID/status mismatch forces KEEP_ORIG verbatim preservation.",
+        "Disk writes use atomic temp-file flush + fsync + atomic rename/replace.",
+        "Pre-edit snapshots are stored in a bounded 32-slot SHA-256 ring buffer using overwrite-only rotation (zero file-deletion APIs).",
+        "Rollback verifies both backup blob pre_sha256 integrity and live file post_sha256 match, refusing to clobber subsequent manual edits unless forced."
+      ]
+    }
+  },
+  "safe_punctuation_masking_policy": {
+    "description": "Before auditing or rewriting academic punctuation, linear O(N) equal-length masking protects authentic scholarly constructs while strictly surfacing prose clutter.",
+    "whitelisted_parentheticals": [
+      "Mathematical expressions inside LaTeX math delimiters ($...$, \\(...\\), \\[...\\]).",
+      "LaTeX citation commands (\\citep{...}, \\cite{...}) and rendered author-year citations supporting multi-citations, diacritics, initials, and surname particles (e.g., '(Vaswani et al., 2017)', '(Van De Ville et al., 2021; Lee & Kim, 2022)').",
+      "Verified first-use full-term acronym definitions where acronym letters form an ordered subsequence of term initials (e.g., 'electroencephalography (EEG)').",
+      "Pure sub-figure and list labels ('(a)', '(a, b)', '(i)').",
+      "Strict clinical and statistical tuples ('(95% CI 0.81-0.89, p < 0.001)', '(p < 0.01)')."
+    ],
+    "hard_veto_inside_parentheses": "Never whitelist a parenthetical that smuggles em-dashes, reveal colons, >=2 colons, or editorial openers ('(meaning ...)', '(notably, ...)', '(importantly, ...)').",
+    "folded_into_prose": "Examples, caveats, metric deltas, hyperparameters, sample counts, and figure/table pointers MUST be folded cleanly into main clauses (e.g., 'in Table~\\ref{tab:main}' or 'rising by 3.6 percentage points' rather than parenthetical asides)."
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "id": "STAGE_0_SEGMENT_AND_LOCK",
+      "name": "Document Segmentation, Stream Separation & Local Preflight Audit",
+      "owner": "deterministic_engine",
+      "objective": "Slice the manuscript cleanly into editable narrative paragraphs versus immutable structural zones, extract AST locks, and produce a zero-cost local diagnostic baseline.",
+      "operations": [
+        "Parse .tex or .md preserving preamble, comments (including inline % comments), figures, tables, display math, algorithms, lists, code fences, and bibliographies byte-for-byte untouched.",
+        "Support targeted section slicing (--section 'Abstract' via \\begin{abstract}, \\section/\\subsection headers, and tail-only prose editing after \\paragraph{Title} headings).",
+        "Run linear O(N) LaTeX math and safe-span masking, compute structural fingerprint baseline (Layer 1-3 counts, sentence-length CV, opener diversity, nominalization rate, participial density), and extract Strict-Multiset + Set-Presence locks.",
+        "Strip accidental web copy-paste Unicode glitches (stray ZWSP, NBSP, curly quotes in TeX) as build hygiene without altering prose semantics."
+      ],
+      "exit_gate": "100% of non-prose TeX/Markdown structures isolated; AST lock table built in < 50 ms per section; baseline scorecard emitted."
+    },
+    {
+      "stage": 1,
+      "id": "STAGE_1_SUBSTANCE_PRE_GATE",
+      "name": "Layer 4 Scientific Substance Triage (Human-in-the-Loop Gate)",
+      "owner": "reviewer_simulator_and_author",
+      "objective": "Identify substantive scientific gaps BEFORE prose polishing, because polishing hollow arguments only masks defects that CORE A/A* reviewers will still reject.",
+      "operations": [
+        "Check Introduction for at least one quantified bottleneck or concrete baseline failure case.",
+        "Check Related Work for comparative taxonomy and explicit contrast against the current submission rather than chronological summaries.",
+        "Run equation cross-reference check flagging decorative or unreferenced math blocks and undefined tensor dimensions.",
+        "Check Results paragraphs for causal error analysis and concrete negative results/overhead reporting rather than raw table readbacks.",
+        "Flag missing ablations or stale baselines for author resolution prior to stylistic rewriting."
+      ],
+      "exit_gate": "Either Layer 4 issues are resolved by the author with real experimental evidence, or unresolved substance warnings are explicitly surfaced alongside prose edits (never silently papered over with fabricated claims)."
+    },
+    {
+      "stage": 2,
+      "id": "STAGE_2_DISCOURSE_DETEMPLATING",
+      "name": "Layer 3 Discourse & Rhetorical De-Templating",
+      "owner": "calibrated_rewriter",
+      "objective": "Remove macro-level AI framing, symmetrical paragraph molds, throat-clearing signposts, and apologetic hedging while compressing claims to strict empirical scope.",
+      "operations": [
+        "Delete grandiose chronological openings ('In recent years, rapid advancements in...') and open straight on the concrete technical problem or finding.",
+        "Delete announcement throat-clearing ('It is worth noting that...', 'In this section, we will delve into...') and any conversational lead-in wrapper.",
+        "Break cookie-cutter paragraph symmetry by deleting redundant topic-restatement summary tails at the end of paragraphs.",
+        "Thin sentence-initial connective scaffolding ('Furthermore,', 'Moreover,', 'Additionally,', 'Ultimately,') by letting logical progression carry cohesion or using ordinary inline connectors ('because', 'since', 'therefore', 'however').",
+        "Convert defensive self-sabotaging limitation statements into concrete failure mechanisms, compute costs, or scope boundaries."
+      ],
+      "exit_gate": "Zero grandiose macro-openings, zero announcement throat-clearing, zero apologetic limitation hedges, and zero hollow significance tails."
+    },
+    {
+      "stage": 3,
+      "id": "STAGE_3_SYNTACTIC_VOICE_PUNCTUATION",
+      "name": "Layer 2 Syntactic, Voice & Punctuation Calibration",
+      "owner": "calibrated_rewriter",
+      "objective": "Eliminate instruction-tuned grammatical fingerprints (participial tails, nominalization bloat, staged contrasts, triadic lists, punctuation clutter) and restore section-natural CS voice.",
+      "operations": [
+        "Replace promotional trailing participial clauses (', thereby enabling/underscoring/showcasing...') with direct finite verbs or split them into separate grounded sentences while preserving ordinary scientific participials (', suggesting', ', indicating', ', resulting').",
+        "Unpack weak-verb nominalization chains ('facilitates the optimization of...') into concrete grammatical subjects and active verbs ('optimizes...').",
+        "Dismantle staged antithetical contrasts ('It is not just X, it is Y') and redundant abstract triplets ('accuracy, scalability, and generalizability') into quantified statements.",
+        "Apply section-specific voice choreography: active 'we' across Abstract, Introduction, Results, and Limitations; procedural passive in Methods where the signal, tensor, or protocol is the subject.",
+        "Eliminate em-dash chains, ASCII '---' prose dashes, theatrical reveal colons, stacked semicolons, and non-whitelisted parenthetical supplements by folding details naturally into prose.",
+        "Restore natural sentence-length variety (target CV roughly 0.30-0.55 outside dense algorithmic blocks) and opener diversity (>= 0.70) without compressing prose into choppy telegraphic fragments."
+      ],
+      "exit_gate": "Punctuation clutter = 0; promotional participial tails = 0; opener diversity >= 0.70; no telegraphic or casual register drift."
+    },
+    {
+      "stage": 4,
+      "id": "STAGE_4_LEXICAL_CALIBRATION",
+      "name": "Layer 1 Two-Tier Pre-2023 Lexical Calibration",
+      "owner": "calibrated_rewriter",
+      "objective": "Eliminate post-2023 excess vocabulary and replace inflated buzzword stacks with idiomatic pre-2023 CS diction without touching standardized technical terminology.",
+      "operations": [
+        "Remove 100% of Tier-1 excess words ('delve', 'tapestry', 'pivotal', 'meticulous', 'commendable', 'showcase', 'underscore', 'foster', 'streamline', 'bolster', 'paramount', 'multifaceted', 'realm', 'crucially') except verified statistical/domain exceptions ('pivotal statistic', 'loss landscape').",
+        "Cap Tier-2 moderate drift words ('leverage', 'utilize', 'facilitate', 'harness', 'enhance', 'mitigate', 'comprehensive', 'tailored', 'additionally') strictly below 3 per paragraph.",
+        "Prefer plain scholarly verbs ('use', 'show', 'find', 'obtain', 'allow', 'compare', 'measure', 'reduce', 'improve') and ordinary connectors ('because', 'since', 'therefore', 'in addition', 'may').",
+        "Protect all standardized CS terms of art verbatim (never trigger thesaurus 'tortured phrases')."
+      ],
+      "exit_gate": "Tier-1 lexical slop = 0; Tier-2 paragraph stack violations = 0; 100% of CS terms of art preserved."
+    },
+    {
+      "stage": 5,
+      "id": "STAGE_5_INVARIANT_VERIFICATION_AND_BRAKE",
+      "name": "Deterministic Verification, Bidirectional Overcorrection Brake & Naturalness Telemetry",
+      "owner": "deterministic_verifier",
+      "objective": "Enforce hard fail-closed factual invariants, block overcorrection regressions, and log honest diagnostic telemetry before any candidate is accepted.",
+      "operations": [
+        "Run Strict-Multiset AST lock verification and Set-Presence entity verification on the raw restored candidate.",
+        "Run Deterministic Anti-Fabrication Diff Gate comparing source against candidate; reject any invented p-value, error bar, test name, ref, citation, decimal, or mutated count.",
+        "Optionally run Bidirectional NLI faithfulness check in bf16/fp32; reject candidates below entailment floors or above contradiction ceiling.",
+        "Run Bidirectional Overcorrection Brake: reject candidates exhibiting archaic diction, casual blogger slang, telegraphic over-fragmentation (mean sentence length collapsing < 10 words in narrative sections), or ungrounded snark.",
+        "If best-of-N candidate generation is enabled, rerank ONLY candidates that pass 100% of hard gates; if zero candidates pass, emit KEEP_ORIG verbatim.",
+        "Optionally log Binoculars score and closed-form Fast-DetectGPT curvature strictly labeled as diagnostic prose-naturalness telemetry, never as a detector-evasion guarantee."
+      ],
+      "exit_gate": "Every accepted edit has ast_ok=true, anti_fab_ok=true, overcorrection_ok=true, and zero unmasked punctuation/slop regressions; rejected edits revert cleanly to KEEP_ORIG."
+    },
+    {
+      "stage": 6,
+      "id": "STAGE_6_BLIND_EVAL_AND_DISCLOSURE",
+      "name": "Cross-Family Blind Pairwise Audit & Venue Disclosure Compliance",
+      "owner": "blind_judge_and_author",
+      "objective": "Prevent self-judging Goodhart overfitting on major section rewrites and ensure full compliance with target CS conference AI-writing policies.",
+      "operations": [
+        "For major section revisions or protocol tuning, run AB/BA position-swapped blind pairwise judging using a strictly cross-family model (or human co-author) across 4 independent axes: naturalness, technical substance preservation, claim calibration, and academic formatting fit, enforcing hard-veto codes for factual error, hallucinated entity, archaic drift, and missed user anchor.",
+        "Present a unified diff plus verification scorecard for final author sign-off before atomic --apply with SHA-256 ring backup.",
+        "Generate a concise, honest AI writing-assistance disclosure note matching target venue policy (ACL/ARR Responsible NLP Checklist, NeurIPS/ICLR/ICML LLM disclosure fields) confirming authors authored the ideas/experiments and verified every claim and citation."
+      ],
+      "exit_gate": "Author approves unified diff; atomic apply writes verified bytes with rollback handle; venue AI-disclosure compliance note ready."
+    }
+  ],
+  "section_calibration_matrix": {
+    "abstract": {
+      "voice": "Active 'we' for contribution and findings ('We introduce...', 'We evaluate...', 'We find...').",
+      "structure": "1-sentence concrete bottleneck -> 1-2 sentences exact mechanism -> 1-2 sentences quantified headline results & scope boundary.",
+      "avoid": "Grandiose 'In recent years...' opener, vague 'extensive experiments', hollow 'paves the way' closer."
+    },
+    "introduction": {
+      "voice": "Active 'we' grounded in specific prior failure cases.",
+      "structure": "Open on quantified bottleneck -> concrete failure mode of prior approaches -> concise intuition of proposed fix -> crisp empirical summary -> optional single concise contribution list (at most 3 items, concrete outcomes not abstract adjectives).",
+      "avoid": "Sweeping scene-setting, staged 'not just X, it is Y' drama, triadic adjective inflation."
+    },
+    "related_work": {
+      "voice": "Present tense for established concepts, past tense for specific published findings; active contrast ('Unlike X, our method...').",
+      "structure": "Group by technical axis, assumption, or failure mode; close each subsection with a crisp sentence contrasting how the submission differs.",
+      "avoid": "Chronological paper-by-paper Wikipedia lists, generic 'Although prior work made strides' transitions."
+    },
+    "method": {
+      "voice": "Procedural passive or object-centered active where the tensor, signal, loss, or algorithm is the subject ('Each segment is filtered...', 'The router projects $X$ onto...').",
+      "structure": "Define notation cleanly once with explicit dimensions -> present core mechanism tied directly to Algorithm/Equations -> justify design choices concisely.",
+      "avoid": "Decorative unreferenced equations ('mathiness'), marketing adjectives inside technical definitions, chatty parenthetical commentary."
+    },
+    "experiments_and_results": {
+      "voice": "Active 'we' for experimental protocol and observations ('We compare...', 'We observe...'); direct causal statements for analysis.",
+      "structure": "Headline claim -> specific table pointer in prose -> causal mechanism behind gains -> variance, subgroup breakdown, compute overhead, and negative cases.",
+      "avoid": "Raw table cell recitations without diagnosis, invented statistical tests/p-values, uniformly glowing summaries hiding negative transfer."
+    },
+    "discussion_and_limitations": {
+      "voice": "Direct, candid, non-apologetic scholarly register ('Our method requires...', 'Performance degrades when...').",
+      "structure": "Mechanistic scope bounds, quantified failure regimes, compute/memory trade-offs, and concrete open technical questions.",
+      "avoid": "Defensive self-sabotage ('We must admit our study is somewhat limited'), generic 'further research is needed' closers."
+    },
+    "peer_review_rebuttal": {
+      "voice": "Direct, respectful, evidence-first active 'we' responding point-by-point with exact new numbers or manuscript locations.",
+      "structure": "Direct answer in Sentence 1 -> concrete evidence/experiment strictly from author data -> exact manuscript revision location.",
+      "avoid": "Fawning flattery ('Thank you for this brilliant, insightful, meticulous comment!'), defensive lectures, fabricated unrun results."
+    }
+  },
+  "anti_overcorrection_guardrails": [
+    {
+      "failure_mode": "Telegraphic Fragmentation",
+      "symptom": "Prose chopped into 5-8 word staccato sentences to artificially spike burstiness.",
+      "brake_rule": "Reject edits that drop narrative mean sentence length below 11 words or break logical subordination into choppy fragments."
+    },
+    {
+      "failure_mode": "Colloquial / Blogger Register Bleed",
+      "symptom": "Contractions, rhetorical questions, chatty interjections, or slang leaking into manuscript prose.",
+      "brake_rule": "Enforce strict register isolation between chat and academic modes; emit explicit register reset on mode switch and reject informal contractions or conversational fillers."
+    },
+    {
+      "failure_mode": "Archaic or Purple-Prose Drift",
+      "symptom": "Replacing common words with rare dictionary archaisms to artificially inflate perplexity.",
+      "brake_rule": "Prefer high-frequency pre-2023 plain academic verbs ('use', 'show', 'find', 'obtain', 'allow'); flag and step back archaic or tortured synonym substitutions."
+    },
+    {
+      "failure_mode": "Reasoning & Anchor Truncation",
+      "symptom": "Over-aggressive concision deleting boundary conditions, hyperparameters, negative transfer cases, or citation nuances.",
+      "brake_rule": "Protect full analytical depth before rewriting; enforce AST strict-multiset lock + entity set-presence + reverse NLI entailment >= 0.75."
+    },
+    {
+      "failure_mode": "Self-Judging Goodhart Overfitting",
+      "symptom": "Tuning prompts solely to minimize an internal regex score or maximize a single commercial detector's 'human' percentage.",
+      "brake_rule": "Require cross-family AB/BA blind pairwise evaluation with explicit hard-veto codes before shipping protocol changes."
+    }
+  ],
+  "calibrated_system_prompt_template": "Output clear, natural, publication-grade computer science prose straight away with zero lead-in narration, grounded strictly in the provided evidence. Preserve every LaTeX command, citation, label, equation, number, range including --, ratio, sign, experimental count, and 1-to-1 mapping verbatim, and never invent statistics, p-values, tests, error bars, Table or Figure references, or citations absent from the input. Prefer plain scholarly verbs such as use, show, find, obtain, allow, and compare with ordinary logical connectors such as because, since, therefore, in addition, and may over inflated buzzwords, stacked nominalizations, staged contrasts, or promotional participial tails. Write in active we voice across abstracts, introductions, results, and limitations, shifting naturally to procedural passive voice in methods where the protocol, signal, or tensor is the subject. Use zero em-dashes and fold examples, caveats, comparisons, hyperparameters, sample counts, and figure or table pointers directly into main clauses while reserving parentheses strictly for mathematics, citations, and first-use acronym definitions. Vary sentence openings and clause lengths naturally without compressing prose into telegraphic fragments, report drops and limitations as concrete mechanisms or scope bounds rather than apologetic hedges, and stop cleanly once the evidence ends."
+}

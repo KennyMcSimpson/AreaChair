@@ -1,0 +1,18 @@
+# Internal research staging & local runtime data
+research-staging/
+.local-config.json
+.local-data/
+
+# Dependencies & logs
+node_modules/
+*.log
+npm-debug.log*
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

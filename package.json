@@ -1,0 +1,66 @@
+{
+  "name": "areachair",
+  "version": "0.1.0",
+  "description": "Zero-dependency CS CORE A/A* peer-review simulator (52 venues across 9 subfields), governed multi-agent Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, and empirical pre-2023 De-AI coach.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "areachair": "./bin/areachair.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "dependencies": {},
+  "license": "MIT",
+  "author": "AreaChair Contributors",
+  "homepage": "https://github.com/KennyMcSimpson/AreaChair",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KennyMcSimpson/AreaChair.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KennyMcSimpson/AreaChair/issues"
+  },
+  "keywords": [
+    "peer-review",
+    "computer-science",
+    "academic-writing",
+    "core-ranking",
+    "neurips",
+    "iclr",
+    "osdi",
+    "area-chair",
+    "roundtable",
+    "rebuttal",
+    "de-ai",
+    "stylometry",
+    "mcp",
+    "claude-code",
+    "antigravity",
+    "codex",
+    "zero-dependencies"
+  ],
+  "files": [
+    "bin/",
+    "src/",
+    "registry/",
+    "data/",
+    "skills/",
+    "assets/",
+    ".claude-plugin/",
+    "plugin.json",
+    "llms.txt",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/public-scan.mjs && node scripts/verify-registry.mjs && node scripts/verify-contracts.mjs && node --test test/*.test.mjs",
+    "demo": "node bin/areachair.mjs demo --tui",
+    "studio": "node bin/areachair.mjs studio",
+    "doctor": "node bin/areachair.mjs doctor"
+  }
+}

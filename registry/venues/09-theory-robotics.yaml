@@ -1,0 +1,821 @@
+# AreaChair 3D Registry — Layer 3 Venues (theory-robotics, 6 venues)
+schemaVersion: "1.0.0"
+subfield: theory-robotics
+venueCount: 6
+venues:
+  - id: stoc
+    stagingId: stoc
+    name: STOC
+    fullName: "ACM Symposium on Theory of Computing"
+    aliases:
+      - stoc2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: theory-robotics
+    stylometrySubfield: theory
+    publisher: siam-theory
+    platform: HotCRP
+    reviewModel: "binary_accept_reject_no_rr_proof_verification_technical_overview"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://acm-stoc.org/stoc2025/stoc2025-cfp.html"
+      additionalUrls:
+        - "https://acm-stoc.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 1
+      template: theory_single_column
+      blinding: double-blind
+      forbiddenLatexPackages: []
+      mandatorySections:
+        - technical_overview
+      rebuttalModel: none
+      artifactEvaluation: optional
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Pinnacle Theoretical Computer Science conference. Strictly BINARY Accept/Reject (ZERO R&R, ZERO conditional accept, typically NO author rebuttal). Heavy confidence weighting, explicit proof-verification certification, and ruthless focus on barrier-breaking new techniques."
+      sections:
+        - "Overall Merit (1 - 6 or 1 - 10 Theory Scale)"
+        - "Reviewer Confidence / Expertise (1 - 5)"
+        - "Proof Verification Level (Checked full proofs / Checked main technical overview / Spot-checked)"
+        - "Summary of Results & Known Barriers Overcome"
+        - "Assessment of Conceptual Breakthrough & Technique Generality"
+        - "Correctness & Technical Soundness Audit"
+        - "Quality of Technical Overview & Exposition"
+        - "Detailed Mathematical Comments"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Evaluation"
+        scale: [1, 2, 3, 4, 5, 6]
+        scaleType: integer
+        nativeScaleType: stoc_focs_integer_1_to_6
+        acceptThreshold: 4
+        anchors:
+          - "6: Landmark breakthrough / Best Paper & SICOMP/JACM invitation caliber"
+          - "5: Clear Accept - major conceptual or technical advance; strong champion"
+          - "4: Weak Accept - solid result, interesting techniques, leans accept"
+          - "3: Weak Reject - incremental bound, narrow technique, or unclear proof"
+          - "2: Reject - standard machinery, insufficient novelty, or technical gaps"
+          - "1: Strong Reject - incorrect theorem/proof or trivial"
+      subscores:
+        - key: proof_verification_certification
+          label: "Proof Verification Certification"
+          scale:
+            - qualitative
+          scaleNote: "Explicit declaration of proof depth checked"
+        - key: "breakthrough_barrier_breaking_significance"
+          label: "Breakthrough / Barrier-Breaking Significance"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary criterion"
+        - key: technique_generality
+          label: "Technique Generality"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary criterion"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert; verified complete proofs"
+        - "4: High; verified main lemmas and architecture"
+        - "3: Medium; checked technical overview and key claims"
+        - "2: Low"
+        - "1: Outsider"
+      decisionTiers:
+        - "Accept (Best Paper / Special Issue Invitee)"
+        - Accept
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "10-page extended abstract + UNLIMITED full-proof appendix (full proofs REQUIRED for verification)"
+        - "Self-contained Technical Overview (Sections 1-2) explaining why prior barriers break"
+        - "NO R&R, NO Conditional Accept, NO standard rebuttal (rare targeted PC Q&A only if fixing a typo check)"
+      workflowNotes:
+        rebuttal: "No standard open author rebuttal (occasionally PC issues a targeted clarification query on a specific lemma); the submitted manuscript must stand 100% on its own."
+        revisionOrShepherding: "STRICTLY NONE (binary Accept or Reject)."
+        artifactEvaluation: "Not applicable (mathematical proofs verified directly by PC + expert sub-reviewers; full proofs required in submission)."
+        deliberationStructure: "PC members + external expert sub-reviewers -> Intensive online discussion + PC Meeting (~25-30% acceptance of already self-selected theory pool; Best Paper & Special Issue nominations)."
+    communityCulture:
+      unwrittenNorms:
+        - "STOC values NEW TECHNIQUES AND BARRIER BREAKING over epsilon parameter shaving: improving O(n^{1.5}) to O(n^{1.49}) via messy case analysis of known tools gets rejected, whereas a sleek new framework that breaks a 20-year conceptual barrier wins Best Paper."
+        - "The 'Technical Overview' (usually Section 2) is the single most read part of a STOC paper—a brilliant 50-page proof without a crystal-clear 3-page Technical Overview that explains the exact obstruction and how you bypass it will lose PC support."
+        - "A single verified fatal bug in a main theorem proof is instant, unappealable rejection; even an ambiguous hand-waved step makes theory reviewers deeply suspicious."
+        - "Double-blind review is relatively newer in TCS—maintain clean anonymity without hiding necessary full proofs."
+      fatalRejectionTriggers:
+        - "Any mathematical error, gap, or unproved claim in the core theorem proofs"
+        - "Incremental bound improvement using standard existing machinery without conceptual novelty or generalizable technique"
+        - "Missing, dense, or impenetrable Technical Overview forcing reviewers to reverse-engineer 40 pages of lemmas"
+        - "Failing to clarify exact relationship to known conditional lower bounds / barriers (SETH, 3-SUM, UGC, SQ, natural proofs)"
+        - "Omitting complete proofs from the appendix ('deferred to full version')"
+      championTriggers:
+        - "Breaking a recognized conceptual barrier with a clean, surprising, generalizable proof technique explained so lucidly in the Technical Overview that PC members feel enlightened."
+      storytellingArc:
+        openingMove: "Section 1: Crisp problem statement, historical context, comparison table, and exact informal + formal Theorem statements."
+        requiredNarrativeBeats:
+          - "Classic Open Problem & Historical Barrier"
+          - "Clean Main Theorems & State-of-the-Art Comparison Table"
+          - "Self-Contained Technical Overview (Why Naive Attempts Fail"
+          - "Exact Obstruction"
+          - "Core New Idea"
+          - "Proof Roadmap)"
+          - Preliminaries
+          - "Complete Rigorous Proofs."
+        introductionBlueprint:
+          - "Section 1: Crisp problem statement, historical context, comparison table, and exact informal + formal Theorem statements."
+          - "Section 2 (Technical Overview): Walk the reader step-by-step through the exact technical barrier that stopped prior papers, the naive attempt that fails, and your core conceptual trick."
+        classicPitfalls:
+          - "The 'nondeterministically trivial' trap: writing a short polished proof without ever explaining WHY the problem was hard or what conceptual wall had to be broken."
+          - "Jumping straight from Theorem 1 into 25 pages of unmotivated lemmas."
+    matcherKeywords:
+      - stoc
+      - "theory of computing"
+      - "complexity theory"
+      - "lower bound"
+      - "circuit complexity"
+      - "quantum complexity"
+      - approximation
+      - hardness
+      - proof
+  - id: focs
+    stagingId: focs
+    name: FOCS
+    fullName: "IEEE Symposium on Foundations of Computer Science"
+    aliases:
+      - focs2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: theory-robotics
+    stylometrySubfield: theory
+    publisher: siam-theory
+    platform: HotCRP
+    reviewModel: "binary_accept_reject_no_rr_foundations_proof_audit"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://focs.computer.org/2025/"
+      additionalUrls:
+        - "https://focs.computer.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 1
+      template: theory_single_column
+      blinding: double-blind
+      forbiddenLatexPackages: []
+      mandatorySections:
+        - technical_overview
+      rebuttalModel: none
+      artifactEvaluation: optional
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Co-flagship Theoretical Computer Science conference alongside STOC (IEEE Computer Society). Strictly binary Accept/Reject with NO R&R, full proof verification audit, heavy emphasis on mathematical depth, complexity/quantum/crypto/algorithmic foundations, and a crisp Technical Overview."
+      sections:
+        - "Overall Evaluation (1 - 6)"
+        - "Reviewer Confidence (1 - 5)"
+        - "Depth of Proof Check Performed"
+        - "Summary of Main Theorems"
+        - "Conceptual Depth & Significance to Foundations of CS"
+        - "Novelty & Generality of Proof Techniques"
+        - "Correctness Verification & Potential Gaps"
+        - "Clarity of Technical Overview"
+        - "Detailed Comments for Authors"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Score"
+        scale: [1, 2, 3, 4, 5, 6]
+        scaleType: integer
+        nativeScaleType: stoc_focs_integer_1_to_6
+        acceptThreshold: 4
+        anchors:
+          - "6: Breakthrough / Best Paper & SICOMP Special Issue caliber"
+          - "5: Strong Accept - major foundational advance"
+          - "4: Weak Accept - solid result with nice techniques"
+          - "3: Weak Reject - incremental or narrow significance"
+          - "2: Reject - weak novelty or technical concerns"
+          - "1: Strong Reject - mathematically flawed or trivial"
+      subscores:
+        - key: foundational_breakthrough_depth
+          label: "Foundational Breakthrough Depth"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+        - key: mathematical_soundness_completeness
+          label: "Mathematical Soundness & Completeness"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Hard binary gate"
+        - key: technical_overview_clarity
+          label: "Technical Overview Clarity"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert (checked full proofs)"
+        - "4: High"
+        - "3: Medium"
+        - "2: Low"
+        - "1: Outsider"
+      decisionTiers:
+        - "Accept (Best Paper / SICOMP Special Issue)"
+        - Accept
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Full self-contained proofs required in submission (10-page extended abstract + full appendix)"
+        - "Strict double-blind policy + NO R&R / NO Conditional Accept"
+        - "Explicit comparison with known hardness/lower-bound barriers"
+      workflowNotes:
+        rebuttal: "No standard rebuttal phase (occasional rare PC clarification query for suspected minor gaps); decision is final."
+        revisionOrShepherding: "STRICTLY NONE (binary Accept or Reject)."
+        artifactEvaluation: "Not applicable; formal mathematical proofs audited directly."
+        deliberationStructure: "PC + external expert sub-reviewers -> Online discussion -> PC Meeting (~25-30% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "FOCS shares STOC's uncompromising bar for conceptual breakthroughs across complexity theory, quantum computing, cryptography foundations, high-dimensional statistics/learning theory, and fine-grained/graph algorithms."
+        - "A paper that unifies two previously separate mathematical worlds or introduces an unexpected new primitive earns instant champion status."
+        - "Submitting an applied ML theory paper with loose non-tight bounds or sloppy asymptotic assumptions will be rejected swiftly by FOCS referees."
+      fatalRejectionTriggers:
+        - "Proof bug, unverified edge case, or missing complete proof in appendix"
+        - "Tightening a constant or minor exponent via routine application of existing machinery"
+        - "Lack of a lucid Technical Overview explaining the conceptual hurdle overcome"
+        - "Unmotivated artificial model definitions engineered solely to make a theorem provable"
+      championTriggers:
+        - "Deep mathematical surprise, tight/optimal bounds, and reusable conceptual machinery."
+      storytellingArc:
+        openingMove: "Motivate the foundational question -> state exact theorems crisply -> dedicate a masterclass Technical Overview showing the naive barrier and your decisive mathematical leap."
+        requiredNarrativeBeats:
+          - "Deep Foundational Question"
+          - "Exact Main Theorems vs. Prior Art Table"
+          - "High-Level Technical Overview Exposing Key Obstructions & Breakthrough"
+          - "Formal Definitions"
+          - "Complete Self-Contained Proofs."
+        introductionBlueprint:
+          - "Motivate the foundational question -> state exact theorems crisply -> dedicate a masterclass Technical Overview showing the naive barrier and your decisive mathematical leap."
+        classicPitfalls:
+          - "Hiding unnatural model assumptions deep inside Section 4 definitions."
+    matcherKeywords:
+      - focs
+      - "foundations of computer science"
+      - theorem
+      - "cryptography theory"
+      - expander
+      - spectral
+      - "randomized algorithm"
+      - barrier
+  - id: soda
+    stagingId: soda
+    name: SODA
+    fullName: "ACM-SIAM Symposium on Discrete Algorithms"
+    aliases:
+      - soda2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: theory-robotics
+    stylometrySubfield: theory
+    publisher: siam-theory
+    platform: HotCRP
+    reviewModel: "binary_accept_reject_no_rr_algorithmic_elegance_and_bounds"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.siam.org/conferences-events/siam-conferences/soda25/"
+      additionalUrls:
+        - "https://www.siam.org/conferences-events/siam-conferences/soda25/submissions/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 1
+      template: siam-soda
+      blinding: double-blind
+      forbiddenLatexPackages: []
+      mandatorySections:
+        - technical_overview
+      rebuttalModel: none
+      artifactEvaluation: optional
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier discrete algorithms conference (ACM SIGACT / SIAM). Strictly binary Accept/Reject (NO R&R, NO rebuttal), welcoming both breakthrough algorithmic paradigms and sharp, elegant runtime/approximation/data-structure improvements across combinatorial optimization, graph/dynamic/streaming algorithms, and geometry."
+      sections:
+        - "Overall Merit (1 - 6)"
+        - "Reviewer Confidence (1 - 5)"
+        - "Proof Check Depth"
+        - "Summary of Algorithmic Contributions & Bounds"
+        - "Algorithmic Elegance, Sharpness & Novelty"
+        - "Correctness & Analysis Rigor"
+        - "Clarity of Technical Overview"
+        - "Detailed Comments"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Evaluation"
+        scale: [1, 2, 3, 4, 5, 6]
+        scaleType: integer
+        nativeScaleType: soda_integer_1_to_6
+        acceptThreshold: 4
+        anchors:
+          - "6: Strong Accept / Best Paper caliber"
+          - "5: Clear Accept - clean, strong algorithmic advance"
+          - "4: Weak Accept - solid improvement or neat technique"
+          - "3: Weak Reject - incremental or overly messy analysis"
+          - "2: Reject - weak novelty or questionable significance"
+          - "1: Strong Reject - flawed proof or trivial"
+      subscores:
+        - key: algorithmic_significance_bound_sharpness
+          label: "Algorithmic Significance & Bound Sharpness"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+        - key: proof_runtime_analysis_correctness
+          label: "Proof / Runtime Analysis Correctness"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Hard binary gate"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: High"
+        - "3: Medium"
+        - "2: Low"
+        - "1: Outsider"
+      decisionTiers:
+        - "Accept (Best Paper / Best Student Paper)"
+        - Accept
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "10-page extended abstract + full proofs appendix (complete proofs required)"
+        - "Strict binary Accept/Reject (NO R&R, NO author rebuttal)"
+        - "Clear asymptotic runtime / space / approximation-ratio comparison table"
+      workflowNotes:
+        rebuttal: "No author rebuttal; self-contained submission evaluated directly."
+        revisionOrShepherding: "STRICTLY NONE (binary Accept or Reject)."
+        artifactEvaluation: "Not applicable (analytical proofs verified by PC & sub-reviewers)."
+        deliberationStructure: "Large PC + expert sub-reviewers -> Online discussion -> PC decision (~28-32% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "Compared to STOC/FOCS, SODA celebrates crisp discrete algorithms, data structures, dynamic/streaming/distributed/graph/geometric algorithms, and sharp approximation/FPT bounds even when they do not invent an entire new complexity class—provided the algorithm is genuinely clever, clean, and beats strong existing bounds."
+        - "Hideous 40-page case-bashing for a tiny 0.001 improvement in an obscure problem variant gets rejected for lack of elegance and generality."
+        - "An explicit comparison table contrasting your time/space/approximation bounds against all prior art is practically mandatory on Page 1-2."
+      fatalRejectionTriggers:
+        - "Flawed runtime, space, or approximation-ratio proof (or missing edge-case analysis)"
+        - "Messy, fragile case analysis yielding only a marginal improvement on a niche variant"
+        - "Missing clear comparison table against the sharpest known algorithmic bounds and conditional lower bounds"
+        - "Obscure presentation lacking a crisp Technical Overview of the algorithm and data structure invariants"
+      championTriggers:
+        - "Algorithmic beauty: a clean, surprising algorithm or data structure that achieves near-optimal or barrier-breaking complexity cleanly."
+      storytellingArc:
+        openingMove: "Define discrete problem cleanly -> display exact prior-vs-new bounds table -> explain the bottleneck of existing algorithms -> give an intuitive Technical Overview of your algorithmic mechanism."
+        requiredNarrativeBeats:
+          - "Classic Algorithmic Problem"
+          - "Sharp Bounds Comparison Table"
+          - "Clean Algorithm Intuition & Technical Overview"
+          - "Formal Algorithm & Invariants"
+          - "Complete Correctness & Complexity Proofs."
+        introductionBlueprint:
+          - "Define discrete problem cleanly -> display exact prior-vs-new bounds table -> explain the bottleneck of existing algorithms -> give an intuitive Technical Overview of your algorithmic mechanism."
+        classicPitfalls:
+          - "Burying the actual algorithm description under 15 pages of notation before stating the high-level pseudocode."
+    matcherKeywords:
+      - soda
+      - "discrete algorithms"
+      - "graph algorithm"
+      - "data structure"
+      - "dynamic graph"
+      - streaming
+      - matching
+      - "planar graph"
+      - sublinear
+  - id: rss
+    stagingId: rss
+    name: RSS
+    fullName: "Robotics: Science and Systems"
+    aliases:
+      - rss2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: theory-robotics
+    stylometrySubfield: robotics
+    publisher: robotics-misc
+    platform: "OpenReview / CMT"
+    reviewModel: "single_track_curated_qualitative_tiers_multi_stage_rebuttal_ac_meeting"
+    rankings:
+      core: "A*"
+      ccf: B
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://roboticsconference.org/information/authorinfo/"
+      additionalUrls:
+        - "https://roboticsconference.org/information/reviewerinfo/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: rss
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - limitations
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Ultra-selective single-track robotics flagship valuing hypothesis-driven science, deep physical/algorithmic insight, real robot validation, and qualitative quality tiers (Excellent / Good-solid / Good-flawed / Fair / Poor) plus explicit Impact checkboxes and multi-stage Rebuttal -> AC consensus meeting."
+      sections:
+        - "Reviewer Expertise"
+        - "Summary of Contributions"
+        - "Points of Agreement & Key Takeaways (What did we learn?)"
+        - Strengths
+        - "Weaknesses & Physical/Experimental Scrutiny"
+        - "Limitations & Failure-Mode Honesty Audit"
+        - "Overall Quality Tier (Excellent / Good-Solid / Good-Flawed / Fair / Poor)"
+        - "Impact / Significance Checkboxes"
+        - "Questions for Author Rebuttal"
+        - "Confidential Comments to Area Chair"
+      primaryRating:
+        name: "Overall Quality Tier"
+        scale:
+          - Excellent
+          - "Good (solid paper)"
+          - "Good (flawed but valuable)"
+          - Fair
+          - Poor
+        scaleType: categorical
+        nativeScaleType: rss_qualitative_5_tier_plus_impact_flags
+        acceptThreshold: "Good (solid paper)"
+        anchors:
+          - "Excellent: Landmark robotics science or systems breakthrough"
+          - "Good (solid paper): High-quality, well-validated robotics contribution"
+          - "Good (flawed but valuable): Exciting insight or capability with addressable weaknesses (rebuttal crucial)"
+          - "Fair: Incremental, weak hardware validation, or unconvincing thesis"
+          - "Poor: Unsound, sim-only without justification, or out of scope"
+      subscores:
+        - key: scientific_systems_impact_flags
+          label: "Scientific / Systems Impact Flags"
+          scale:
+            - qualitative
+          scaleNote: "Checkboxes (opens new direction / settles hypothesis / real physical breakthrough)"
+        - key: limitations_transparency
+          label: "Limitations Transparency"
+          scale:
+            - qualitative
+          scaleNote: "Explicit mandatory Limitations section audit"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "3: Expert"
+        - "2: Knowledgeable"
+        - "1: General robotics familiarity"
+      decisionTiers:
+        - "Accept (Single-Track Presentation / Best Paper Finalist)"
+        - "Reject (Post-Rebuttal)"
+        - "Early Reject (Stage 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "8-page two-column main text (+ unlimited references)"
+        - "Mandatory explicit Limitations section"
+        - "Supplemental real-robot video strongly expected for embodied/manipulation/locomotion/navigation papers"
+      workflowNotes:
+        rebuttal: "Multi-stage review: papers clearing initial triage receive structured Author Rebuttal (allowing focused clarifications & extra trial statistics) prior to an intensive in-person/virtual Area Chair consensus meeting."
+        revisionOrShepherding: "No multi-month R&R; AC consensus meeting issues final Accept/Reject (~20-25% acceptance into single-track program)."
+        artifactEvaluation: "Supplemental real-robot uncut/representative videos and open-source code/CAD/policies heavily influence trust."
+        deliberationStructure: "3+ Reviewers -> Area Chair (AC) -> Full AC Consensus Meeting (single-track curation prioritizes exciting, diverse breakthroughs)."
+    communityCulture:
+      unwrittenNorms:
+        - "RSS explicitly instructs reviewers to look beyond narrow benchmark hill-climbing and ask: 'What enduring scientific or systems principle did we learn about embodied intelligence, control, planning, perception, or hardware?'"
+        - "Simulation-only evaluation (MuJoCo/IsaacGym with perfect state estimation and zero contact mismatch) is heavily penalized unless studying truly un-simulatable scale/safety or proving deep theoretical guarantees."
+        - "Cherry-picked 1-of-10 real-robot video demos without multi-trial success rates, failure breakdown, and on-robot baseline runs get ruthlessly called out."
+      fatalRejectionTriggers:
+        - "Sim-to-real blindness: evaluating purely in idealized simulation when real-robot validation is standard for the claim"
+        - "Single cherry-picked hardware demo video without multi-trial quantitative success rates, variance, and honest failure-mode analysis"
+        - "Failing to run strong baselines on the exact same physical robot under identical environmental conditions"
+        - "Missing or defensive Limitations section ignoring latency, compute, payload, calibration, or safety constraints"
+        - "Over-engineered bespoke hardware/sensor stack without proving its necessity for the scientific hypothesis"
+      championTriggers:
+        - "Unmistakable physical-world capability paired with a clear scientific takeaway, multi-trial statistical honesty, and transparent failure cases."
+      storytellingArc:
+        openingMove: "Real physical robotics bottleneck (with compelling hardware Fig. 1) -> why current control/learning/planning breaks under real physics -> core principle/hypothesis -> multi-trial real-robot evidence & honest scope."
+        requiredNarrativeBeats:
+          - "Hard Embodied Robotics Challenge"
+          - "Why Idealized Models/Prior Policies Fail in the Physical World"
+          - "Crisp Scientific/Systems Hypothesis & Clean Method"
+          - "Multi-Trial Physical Robot Experiments + Fair On-Robot Baselines + Ablations"
+          - "Candid Failure-Mode Video/Taxonomy & Limitations."
+        introductionBlueprint:
+          - "Real physical robotics bottleneck (with compelling hardware Fig. 1) -> why current control/learning/planning breaks under real physics -> core principle/hypothesis -> multi-trial real-robot evidence & honest scope."
+        classicPitfalls:
+          - "Treating the real robot as a glossy 10-second marketing prop instead of a rigorous scientific testbed."
+    matcherKeywords:
+      - rss
+      - robotics
+      - manipulation
+      - locomotion
+      - sim-to-real
+      - "real robot"
+      - "motion planning"
+      - tactile
+      - visuomotor
+      - embodied
+  - id: icra
+    stagingId: icra
+    name: ICRA
+    fullName: "IEEE International Conference on Robotics and Automation"
+    aliases:
+      - icra2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: theory-robotics
+    stylometrySubfield: robotics
+    publisher: ieee
+    platform: "PaperCept (IEEE RAS CEB)"
+    reviewModel: "ieee_ras_ceb_associate_editors_letter_grades_with_U_flag_rebuttal"
+    rankings:
+      core: A
+      ccf: B
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.ieee-ras.org/conferences-workshops/fully-sponsored/icra"
+      additionalUrls:
+        - "https://2025.ieee-icra.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 6
+      maxWords: null
+      columns: 2
+      template: ieeeconf
+      blinding: single-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections: []
+      rebuttalModel: one_shot_rebuttal
+      artifactEvaluation: optional
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Largest flagship IEEE RAS robotics conference managed by the Conference Editorial Board (CEB) on PaperCept. Uses structured technical trait ratings, categorical/letter overall grades (including special 'U' = Unsuitable policy/scope flag), enforced minimum non-whitespace review length, optional RA-L dual-submission pipeline, and Author Rebuttal."
+      sections:
+        - "Overall Recommendation (Accept / Weak Accept / Borderline / Weak Reject / Reject / U-Unsuitable)"
+        - "Originality & Novelty"
+        - "Technical Quality & Soundness"
+        - "Clarity & Organization"
+        - "References & Literature Context"
+        - "Relevance to Robotics & Automation"
+        - "Detailed Comments to Authors (Minimum Character Threshold Enforced)"
+        - "Video Attachment & Experimental Realism Check"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: Recommendation
+        scale:
+          - Accept
+          - "Weak Accept"
+          - Borderline
+          - "Weak Reject"
+          - Reject
+          - "U (Unsuitable)"
+        scaleType: categorical
+        nativeScaleType: "ieee_ras_categorical_with_U_unsuitable_flag"
+        acceptThreshold: "Weak Accept"
+        anchors:
+          - "Accept: Solid, clearly publishable robotics/automation contribution"
+          - "Weak Accept: Good work with minor addressable flaws"
+          - "Borderline: Mixed strengths/weaknesses; rebuttal & AE judgment decisive"
+          - "Weak Reject: Significant methodological, hardware, or novelty gaps"
+          - "Reject: Flawed, incremental, or weak evaluation"
+          - "U (Unsuitable): Out of scope, severe formatting/anonymity violation, or policy/plagiarism issue"
+      subscores:
+        - key: originality
+          label: Originality
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+        - key: technical_quality
+          label: "Technical Quality"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+        - key: clarity_organization
+          label: "Clarity & Organization"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+        - key: references
+          label: References
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+      confidenceName: "Reviewer Expertise / Familiarity"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - Reject
+        - "Unsuitable (U) / Desk Reject"
+      specialMandatoryFields:
+        - "6-page IEEE two-column limit (+ up to 2 extra pages with overlength fee / unlimited references depending on year)"
+        - "Special grade 'U' specifically flags Unsuitable (out-of-scope / policy violation), NOT a generic low score"
+        - "Enforced minimum non-whitespace review character limit to deter perfunctory 2-sentence reviews"
+      workflowNotes:
+        rebuttal: "Author Rebuttal window on PaperCept (~1 week) addressing reviewer technical questions before Associate Editor (AE) synthesizes recommendation to Senior Editor (SE)."
+        revisionOrShepherding: "No conference R&R (though IEEE RA-L + ICRA dual-track offers journal R&R for RA-L accepted papers presented at ICRA)."
+        artifactEvaluation: "Supplemental MP4 hardware/experiment video strongly expected; no separate AE badge."
+        deliberationStructure: "2-4 Reviewers -> Associate Editor (AE) meta-review -> Senior Editor (SE) -> CEB Editor-in-Chief (~40-45% acceptance rate; note ICRA is traditionally single-blind unlike RSS!)."
+    communityCulture:
+      unwrittenNorms:
+        - "ICRA is traditionally SINGLE-BLIND and broad in scope (mechanisms, manipulation, SLAM, motion planning, soft robotics, field robotics, HRI, industrial automation), with ~40-45% acceptance—meaning solid, well-executed, reproducible engineering and algorithmic advances succeed when experiments are clean."
+        - "However, strict 6-page compression often causes authors to cut baseline details or physical failure metrics—leaving reviewers unable to verify real-world robustness."
+        - "Uploading a crisp, honest MP4 supplemental video showing real hardware runs (including speedups clearly labeled, never silently sped up!) boosts acceptance dramatically."
+      fatalRejectionTriggers:
+        - "Simulation-only claims where real robot/sensor validation is expected and feasible without strong justification"
+        - "Missing hardware specs (actuators, sensors, onboard compute latency, control frequency) or uncalibrated baseline comparisons"
+        - "Misleading or silently sped-up supplemental videos hiding instability or failures"
+        - "Out-of-scope generic ML/CV paper with no genuine robotics/automation connection (triggers 'U' Unsuitable)"
+        - "Severe formatting/page-limit violations on PaperCept"
+      championTriggers:
+        - "Clean, reproducible robotics engineering + clear mathematical/control formulation + unmistakable real-world video proof."
+      storytellingArc:
+        openingMove: "Tight 6-page discipline: Compelling hardware Fig. 1 -> specific robotics bottleneck -> crisp 3-bullet contribution list -> jump rapidly into technical formulation and real experiments."
+        requiredNarrativeBeats:
+          - "Concrete Robotics/Automation Problem"
+          - "Focused Technical Formulation"
+          - "Compact System/Hardware Implementation"
+          - "Clean Quantitative + Real-Robot Experimental Validation (backed by MP4 Video)"
+          - "Concise Limitations & Future Work."
+        introductionBlueprint:
+          - "Tight 6-page discipline: Compelling hardware Fig. 1 -> specific robotics bottleneck -> crisp 3-bullet contribution list -> jump rapidly into technical formulation and real experiments."
+        classicPitfalls:
+          - "Spending 2.5 pages of a 6-page paper on verbose background, leaving half a page for hardware experiments."
+    matcherKeywords:
+      - icra
+      - robotics
+      - automation
+      - slam
+      - uav
+      - drone
+      - lidar
+      - grasping
+      - mpc
+      - navigation
+      - "hardware experiment"
+  - id: ijrr
+    stagingId: ijrr
+    name: IJRR
+    fullName: "The International Journal of Robotics Research"
+    aliases:
+      - "international-journal-of-robotics-research"
+    kind: journal
+    isHybridJournalConference: false
+    subfield: theory-robotics
+    stylometrySubfield: robotics
+    publisher: robotics-misc
+    platform: "SageTrack / ScholarOne Manuscripts"
+    reviewModel: "archival_robotics_journal_multi_round_rr_hardware_and_theory_depth"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://journals.sagepub.com/home/ijr"
+      additionalUrls:
+        - "https://journals.sagepub.com/author-instructions/ijr"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 35
+      maxWords: null
+      columns: 1
+      template: sagej
+      blinding: single-blind
+      forbiddenLatexPackages: []
+      mandatorySections:
+        - extension_cover_letter
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "The oldest and most prestigious archival robotics research journal (Sage). Single-blind multi-round editorial workflow demanding mature theoretical/algorithmic completeness, exhaustive multi-trial physical robot deployments, open data/code extensions, and substantial archival delta over any prior RSS/ICRA/ISRR papers."
+      sections:
+        - "Summary of Archival Contribution"
+        - "Originality & Long-Term Scientific Significance (incl. Extension Delta over Prior Conference Papers)"
+        - "Mathematical / Algorithmic Soundness & Completeness"
+        - "Physical Hardware Validation, Uncertainty & Failure Analysis"
+        - "Literature Context & Archival Positioning"
+        - "Clarity, Exposition & Supplemental Multimedia/Dataset Quality"
+        - "Actionable Major Revision Directives"
+        - "Minor Editorial Comments"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: ijrr_sage_journal_4_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Landmark archival robotics publication"
+          - "Minor Revision: Technically complete; localized edits verified by AE"
+          - "Major Revision: Strong archival foundation; requires substantial added theory, hardware trials, or restructuring (multi-round R&R)"
+          - "Reject: Incremental, insufficient archival maturity, weak hardware/theoretical depth, or out of scope"
+      subscores:
+        - key: archival_depth_longevity
+          label: "Archival Depth & Longevity"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative scholarly rubric"
+        - key: theoretical_physical_embodied_rigor
+          label: "Theoretical + Physical Embodied Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative scholarly rubric"
+        - key: dataset_multimedia_reproducibility_value
+          label: "Dataset / Multimedia / Reproducibility Value"
+          scale:
+            - qualitative
+          scaleNote: "Explicit multimedia & data-paper track support"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - High
+        - Medium
+        - Low
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "No cramped conference page limit (comprehensive 20-45 page archival manuscripts expected)"
+        - "Explicit disclosure & substantial archival expansion required if building on prior RSS/ICRA/IROS papers"
+        - "Dedicated IJRR Data Papers track for landmark open robotics datasets & high-resolution multimedia extensions"
+      workflowNotes:
+        rebuttal: "Multi-round Revise & Resubmit (typically 2-4 months per revision round) with exhaustive point-by-point Response Letter and highlighted diff."
+        revisionOrShepherding: "Handling Associate Editor shepherds 1-2+ Major/Minor Revision cycles with original expert referees."
+        artifactEvaluation: "Multimedia extensions (videos, calibration logs, open robotics datasets, code repositories) archived directly alongside the journal article."
+        deliberationStructure: "Editor-in-Chief -> Senior Editor / Associate Editor -> 3+ senior robotics referees -> Iterative multi-round editorial decision."
+    communityCulture:
+      unwrittenNorms:
+        - "IJRR is the archival 'bible' of robotics: referees expect exhaustive physical validation (dozens/hundreds of hardware trials across varying terrains, lighting, payloads, and failure injections) plus complete mathematical proofs that conferences had to trim."
+        - "Thinly expanded ICRA/RSS papers without substantial new theoretical analysis, new physical robot platforms/environments, or long-horizon field validation are routinely rejected."
+        - "IJRR Data Papers are widely cited when they provide impeccably calibrated, multi-sensor real-world robotics datasets with clear benchmarks."
+      fatalRejectionTriggers:
+        - "Conference-level superficiality or minor padding over a prior RSS/ICRA paper"
+        - "Insufficient physical hardware validation, missing uncertainty/error-bar analysis, or ignoring real failure modes"
+        - "Incomplete mathematical proofs or hand-waved stability/convergence/safety guarantees"
+        - "Failing to conduct requested additional physical experiments or theoretical proofs during Major Revision"
+      championTriggers:
+        - "Definitive archival mastery: complete proofs, thorough physical deployment across diverse real-world conditions, candid failure analysis, and enduring open datasets/videos."
+      storytellingArc:
+        openingMove: "Foundational robotics challenge -> comprehensive gap synthesis -> unified archival contribution (plus explicit delta over prior conference versions) -> summary of complete theoretical & physical proof."
+        requiredNarrativeBeats:
+          - "Enduring Robotics Problem"
+          - "Comprehensive Literature Synthesis"
+          - "Complete Mathematical/Control/Learning Framework with Full Proofs"
+          - "Thorough Hardware Architecture & Practical Engineering Insights"
+          - "Exhaustive Multi-Environment Physical Robot Trials & Failure Taxonomy"
+          - "Long-Term Archival Conclusions & Multimedia Extensions."
+        introductionBlueprint:
+          - "Foundational robotics challenge -> comprehensive gap synthesis -> unified archival contribution (plus explicit delta over prior conference versions) -> summary of complete theoretical & physical proof."
+        classicPitfalls:
+          - "Trying to rush an immature single-experiment conference paper into IJRR without archival breadth."
+    matcherKeywords:
+      - ijrr
+      - "robotics journal"
+      - "archival robotics"
+      - kinematics
+      - "stability proof"
+      - "multi-environment hardware"
+      - "data paper"
+      - "control theory"

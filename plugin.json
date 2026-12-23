@@ -1,0 +1,16 @@
+{
+  "name": "areachair",
+  "displayName": "AreaChair",
+  "description": "Zero-dependency CS CORE A/A* peer-review simulator (52 venues, 9 subfields), governed Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, and empirical pre-2023 De-AI coach.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Run a $0 Tier-0 desk-reject preflight, 52-venue auto-match, and empirical pre-2023 De-AI scan on my manuscript.",
+    "Simulate a blind CS CORE A* peer review with Mini-Roundtable cross-examination and an un-overridable Area Chair math gate.",
+    "Build a prioritized P0-P2 revision plan, venue storytelling audit, and stress-test my author rebuttal draft."
+  ],
+  "version": "0.1.0",
+  "author": "AreaChair Contributors",
+  "homepage": "https://github.com/KennyMcSimpson/AreaChair",
+  "repository": "https://github.com/KennyMcSimpson/AreaChair",
+  "disabled": false
+}

@@ -1,0 +1,549 @@
+{
+  "schemaVersion": "1.0.0",
+  "schema_version": "1.0.0",
+  "project": "AreaChair",
+  "artifact": "ai-signals-catalog",
+  "curated_at": "2026-12-24",
+  "signal_count": 33,
+  "verified_direct_regex_count": 12,
+  "description": "Four-layer machine-readable taxonomy of LLM writing signatures and scientific-substance red flags in computer science manuscripts, calibrated against published post-2023 bibliometric studies and pre-2023 (2015-2022) top-venue human CS prose baselines.",
+  "calibration_principles": {
+    "two_tier_lexical_gating": "High-excess post-2023 Tier-1 clichés trigger on single occurrence; moderate Tier-2 drift terms trigger only when stacked (>=3 per paragraph) to keep false-positive rates low on pre-2023 human CS papers.",
+    "linear_time_safety": "All regex patterns are bounded linear-time O(N) without nested quantifiers and assume LaTeX math spans, code blocks, URLs, and whitelisted scholarly citations are masked before scanning.",
+    "substance_above_surface": "Lexical and punctuation tells are necessary but insufficient; expert CS reviewers primarily identify AI-authored drafts via Layer 2-4 syntactic templates, rhetorical symmetry, and scientific-substance voids."
+  },
+  "layers": {
+    "layer_1_lexical": {
+      "title": "Layer 1 - Lexical Tells",
+      "summary": "Post-2023 excess vocabulary, inflated verbs/adjectives, copula-avoidance puffery, and stacked drift lexemes documented across PubMed, arXiv CS, and ICLR/NeurIPS corpora."
+    },
+    "layer_2_syntactic_and_cadence": {
+      "title": "Layer 2 - Syntactic & Cadence Tells",
+      "summary": "Grammatical, rhythmic, and punctuation fingerprints driven by RLHF and instruction tuning: participial tails, nominalization density, staged contrasts, triadic symmetry, syntactic template reuse, em-dash/reveal-colon clutter, and parenthetical supplements."
+    },
+    "layer_3_discourse_and_rhetorical": {
+      "title": "Layer 3 - Discourse & Rhetorical Tells",
+      "summary": "Paragraph- and section-level organizational clichés: grandiose scene-setting, announcement throat-clearing, symmetrical three-part paragraph molds, formulaic connective scaffolds, hollow significance endings, and defensive self-sabotage."
+    },
+    "layer_4_scientific_substance": {
+      "title": "Layer 4 - Scientific Substance Tells",
+      "summary": "Domain-level CS research red flags that expert reviewers spot immediately even when surface words are edited: ungrounded motivation, chronological Related Work lists, decorative equations ('mathiness'), unanalyzed table dumps, fabricated statistics, and missing failure modes."
+    }
+  },
+  "signals": [
+    {
+      "id": "L1_EXCESS_POST2023_VERBS",
+      "layer": "layer_1_lexical",
+      "name": "Tier-1 Post-2023 Excess Verbs",
+      "description": "Promotional verbs whose corpus frequency surged abruptly after November 2022 in biomedical and computer science abstracts without corresponding technical need.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:delve(?:s|d|ing)?|underscores?|showcases?|fosters?|streamlines?|bolsters?|spearheads?|elucidates?|illuminates?|unravels?|navigates?\\s+the\\s+complexities)\\b",
+      "empirical_basis": [
+        "Kobak et al. (Science Advances 2025, DOI:10.1126/sciadv.adt3813; arXiv:2406.07016)",
+        "Liang et al. (2024, arXiv:2404.01268)",
+        "Geng & Trotta (2024, arXiv:2404.08627)"
+      ],
+      "false_positive_caveats": "Ordinary 'navigate' in robotics/reinforcement learning (e.g., 'the agent navigates the maze') must be exempted; only flag 'navigates the complexities' or abstract metaphorical use. 'Elucidate' occurs occasionally in biomedical/neuroscience prose prior to 2023.",
+      "bad_ai_example": "In this work, we delve into cross-domain feature alignment, showcasing how contrastive regularization underscores the robustness of our architecture.",
+      "calibrated_human_rewrite": "We study cross-domain feature alignment and show that contrastive regularization improves out-of-distribution accuracy on five benchmarks."
+    },
+    {
+      "id": "L1_EXCESS_POST2023_ADJECTIVES",
+      "layer": "layer_1_lexical",
+      "name": "Tier-1 Post-2023 Excess Adjectives & Adverbs",
+      "description": "Evaluative adjectives and emphatic adverbs heavily over-represented in LLM-revised abstracts and conference peer reviews.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:crucially|meticulous(?:ly)?|commendable|intricate|paramount|multifaceted|transformative|groundbreaking|revolutionary|game-?chang(?:ing|er)|ever-evolving|indispensable|pivotal(?!\\s+(?:test|quantit|statistic|distribution)))\\b",
+      "empirical_basis": [
+        "Liang et al. (2024, arXiv:2403.07183) - 'meticulous' jumped ~34.7x in AI-modified peer reviews alongside 'commendable' and 'intricate'",
+        "Kobak et al. (Science Advances 2025, arXiv:2406.07016) - 'pivotal', 'meticulous', 'intricate'"
+      ],
+      "false_positive_caveats": "Exempt 'pivotal' in mathematical statistics ('pivotal quantity', 'pivotal test', 'pivotal statistic', 'pivotal distribution'). Exempt 'intricate' when describing physical micro-structures in hardware/graphics papers only if corroborated by concrete geometry.",
+      "bad_ai_example": "Crucially, our meticulous evaluation reveals an intricate, multifaceted interaction that plays a pivotal role in transformative model scaling.",
+      "calibrated_human_rewrite": "Our ablation isolates an interaction between batch size and weight decay that accounts for 3.2 percentage points of the scaling gain."
+    },
+    {
+      "id": "L1_EXCESS_METAPHOR_NOUNS",
+      "layer": "layer_1_lexical",
+      "name": "Grandiose Metaphorical Nouns & Collocations",
+      "description": "Journalistic or marketing noun metaphors rarely found in pre-2023 CS conference papers.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:tapestry|a\\s+testament\\s+to|in\\s+the\\s+realm\\s+of|paradigm\\s+shift|paves?\\s+the\\s+way|indelible\\s+mark|(?:evolving|rapidly\\s+evolving|ever-evolving|current|modern|broader|technological|AI|research)\\s+landscape|holistic\\s+(?:approach|framework|view|understanding)|nuanced\\s+understanding|robust\\s+framework)\\b",
+      "empirical_basis": [
+        "Kobak et al. (Science Advances 2025, arXiv:2406.07016)",
+        "Gray (2024, arXiv:2403.16887)",
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)"
+      ],
+      "false_positive_caveats": "Never flag technical domain collocations of 'landscape' such as 'loss landscape', 'energy landscape', 'fitness landscape', or 'optimization landscape'. Never flag 'robust' when tied to formal adversarial robustness or robust statistics.",
+      "bad_ai_example": "In the rapidly evolving landscape of neural decoding, this holistic approach is a testament to deep representation learning and paves the way for a paradigm shift.",
+      "calibrated_human_rewrite": "Recent neural decoders rely on subject-specific calibration; our adapter eliminates per-subject retraining while maintaining 78.4% accuracy."
+    },
+    {
+      "id": "L1_TIER2_DRIFT_STACKING",
+      "layer": "layer_1_lexical",
+      "name": "Tier-2 Bloated Verb & Drift Lexicon Stacking",
+      "description": "Moderate-excess words ('leverage', 'utilize', 'facilitate', 'harness', 'enhance', 'mitigate', 'comprehensive', 'tailored', 'additionally', 'advancements') that are acceptable individually in pre-2023 CS prose but create unmistakable AI flavor when stacked.",
+      "severity": "medium",
+      "detection_mode": "density_threshold",
+      "regex_or_heuristic_hint": "Match \\b(?:leverages?|utilizes?|facilitates?|harness(?:es|ing)?|enhances?|mitigates?|comprehensive(?:ly)?|tailored|additionally|highlights?|advancements?)\\b; trigger ONLY when count >= 3 within a single paragraph (or density > 15 per 1,000 words).",
+      "empirical_basis": [
+        "Liang et al. (2024, arXiv:2404.01268)",
+        "Empirical calibration against 33,818 pre-ChatGPT (2015-2022) top-venue human records showing single-hit bans produce excessive false positives whereas >=3/paragraph stacking cleanly separates post-2023 drift."
+      ],
+      "false_positive_caveats": "Single occurrences of 'mitigate' (in security/bias papers), 'leverage', or 'comprehensive' are common in authentic pre-2023 CS writing. Never ban individually; replace excess stacks with plain verbs ('use', 'reduce', 'improve', 'allow').",
+      "bad_ai_example": "We leverage a tailored attention module to facilitate cross-modal fusion, utilize spectral normalization to mitigate variance, and comprehensively enhance downstream performance.",
+      "calibrated_human_rewrite": "We use a task-specific attention block for cross-modal fusion and apply spectral normalization to curb gradient variance, raising macro-F1 by 2.4 points."
+    },
+    {
+      "id": "L1_COPULA_AVOIDANCE_PUFFERY",
+      "layer": "layer_1_lexical",
+      "name": "Copula-Avoidance Significance Puffery",
+      "description": "Inflated multi-word substitutes for simple 'is' or direct causal verbs ('serves as a vital cornerstone', 'plays a crucial role in', 'stands as a beacon').",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:serves?\\s+as\\s+a\\s+(?:vital|pivotal|crucial|key|cornerstone)|stands?\\s+as\\s+a\\s+(?:testament|beacon|cornerstone)|plays?\\s+a\\s+(?:crucial|key|vital|pivotal|critical|paramount)\\s+role\\s+in|provides?\\s+a\\s+comprehensive\\s+(?:framework|overview|approach)\\s+for)\\b",
+      "empirical_basis": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)",
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122)"
+      ],
+      "false_positive_caveats": "A literal mechanistic description such as 'LayerNorm plays a stabilizing role when depth exceeds 24 layers' is less severe if immediately quantified, though still cleaner as 'LayerNorm stabilizes training beyond 24 layers'.",
+      "bad_ai_example": "Token pruning plays a crucial role in inference acceleration and serves as a vital cornerstone for edge deployment.",
+      "calibrated_human_rewrite": "Token pruning cuts inference latency by 38%, making 7B models feasible on 8 GB edge GPUs."
+    },
+    {
+      "id": "L1_SEAMLESS_HYPE_COLLOCATIONS",
+      "layer": "layer_1_lexical",
+      "name": "Frictionless-Integration & Intensity Fillers",
+      "description": "Empty intensifiers and frictionless marketing collocations ('seamlessly integrates', 'rigorously interrogates', 'surgically intervenes', 'proves universally effective', 'poses a formidable challenge').",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:seamless(?:ly)?\\s+(?:integrat|combin|bridg|adapt|align|incorporat|connect)\\w*|rigorously\\s+interrogate|surgically\\s+intervene|underlying\\s+causal\\s+dynamics|proves?\\s+universal(?:ly)?\\s+effective|poses?\\s+a\\s+(?:significant|major|formidable|critical)\\s+challenge|exhibits?\\s+superior\\s+performance)\\b",
+      "empirical_basis": [
+        "Kobak et al. (Science Advances 2025, arXiv:2406.07016)",
+        "Pre-2023 vs post-2023 CS abstract drift benchmarks"
+      ],
+      "false_positive_caveats": "Avoid flagging 'seamless' in computer graphics texture synthesis ('seamless tiling') or image stitching ('seamless cloning').",
+      "bad_ai_example": "Our plug-in seamlessly integrates with existing backbones and exhibits superior performance on noisy telemetry.",
+      "calibrated_human_rewrite": "Our adapter attaches to frozen backbones without changing their pre-trained weights and lowers MAE by 11.4% on noisy telemetry."
+    },
+    {
+      "id": "L2_PROMOTIONAL_PARTICIPIAL_TAIL",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Promotional Trailing Participial Clauses (-ing Tails)",
+      "description": "Sentence-final comma + present participle clause inflating the significance of the main clause ('..., thereby enabling/ensuring/highlighting/underscoring...').",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": ",\\s*(?:(?:thereby|thus|effectively|ultimately)\\s+(?:enabling|enhancing|improving|achieving|yielding|demonstrating|facilitating|highlighting|underscoring|ensuring|fostering|paving|showcasing|streamlining|bolstering)\\b|(?:underscoring|showcasing|fostering|streamlining|bolstering)\\b|(?:offering|ensuring|highlighting|facilitating|enhancing|enabling)\\s+(?:a\\s+|an\\s+|the\\s+|more\\s+|greater\\s+|better\\s+|superior\\s+)?(?:seamless|robust|comprehensive|holistic|transformative|pivotal|crucial|vital|significant|superior|consistent|reliable|generalizable|scalable|efficient|effective|promising|novel|valuable|key|deeper|nuanced|broader)\\b)",
+      "empirical_basis": [
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122; arXiv:2410.16107) - instruction-tuned LLMs use present participial clauses at 2x to 5x the human rate.",
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)"
+      ],
+      "false_positive_caveats": "MUST exempt legitimate scientific participials expressing empirical inference or containment: ', suggesting that...', ', indicating...', ', resulting in...', ', including...', ', yielding a 4.2x speedup' (when directly reporting a concrete measurement rather than promotional adjectives).",
+      "bad_ai_example": "We quantize KV caches to 4 bits per channel, thereby enabling seamless deployment and underscoring the practical viability of long-context inference.",
+      "calibrated_human_rewrite": "Per-channel 4-bit KV-cache quantization cuts memory usage by 3.6x with less than 0.2 perplexity degradation at 32k context."
+    },
+    {
+      "id": "L2_NOMINALIZATION_CHAIN",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Stacked Abstract Nominalization Chains",
+      "description": "Heavy noun-phrase chains built from verb/adjective nominalizations (-tion, -ment, -ity, -ance, -ence) paired with weak bleached verbs ('facilitates the optimization of representation alignment').",
+      "severity": "medium",
+      "detection_mode": "stylometric",
+      "regex_or_heuristic_hint": "Flag explicit weak-verb+nominalization patterns \\b(?:facilitates?|enables?|performs?|conducts?|achieves?)\\s+(?:the\\s+|a\\s+)?[a-z]{4,}(?:tion|sion|ment|ity)\\s+of\\b OR paragraph nominalization rate (\\b[a-z]{4,}(?:tion|sion|ment|ity|ness|ance|ence)\\b / total_words) > 0.14 combined with low finite active-verb density.",
+      "empirical_basis": [
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122) - LLMs produce nominalizations at 1.5x to 2x human rates across Biber's 66-feature multidimensional register analysis."
+      ],
+      "false_positive_caveats": "Domain nouns like 'regularization', 'optimization', 'generalization', 'quantization', and 'attention' are standard CS terminology; only flag when stacked inside weak-verb shells ('facilitates the optimization of...') rather than active predicates ('optimizes...').",
+      "bad_ai_example": "The implementation of gradient clipping facilitates the stabilization of optimization and enables the acceleration of convergence.",
+      "calibrated_human_rewrite": "Gradient clipping stabilizes training and cuts the steps needed to reach target loss by 22%."
+    },
+    {
+      "id": "L2_LOW_BURSTINESS_UNIFORM_CADENCE",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Metronomic Sentence Length (Low Burstiness)",
+      "description": "Paragraphs where every sentence clusters tightly around 18-26 words with uniform SVO clause depth, creating a flat synthetic rhythm.",
+      "severity": "medium",
+      "detection_mode": "stylometric",
+      "regex_or_heuristic_hint": "Split prose into sentences (masking LaTeX math, decimals, and abbreviations like Fig./Eq./et al./e.g.). Compute sentence-length coefficient of variation CV = stdev(lens) / mean(lens). Flag paragraphs with >= 5 sentences where CV < 0.25 and zero sentences <= 12 words.",
+      "empirical_basis": [
+        "Hans et al. (ICML 2024, Binoculars, arXiv:2401.12070)",
+        "Bao et al. (ICLR 2024, Fast-DetectGPT, arXiv:2310.05130)",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ],
+      "false_positive_caveats": "Formal Methods and Algorithms sections naturally have lower CV than Introductions or Discussions; never force telegraphic fragments (<6 words) just to inflate CV, as artificial choppy bursts trigger overcorrection drift.",
+      "bad_ai_example": "The encoder processes each input frame into a dense latent vector of fixed dimensionality. The decoder subsequently reconstructs the target sequence from these compressed intermediate representations. The loss function compares the predicted output against ground truth using cross-entropy error. The optimizer updates all network parameters using AdamW with cosine learning-rate decay.",
+      "calibrated_human_rewrite": "The encoder maps each frame to a 256-dimensional latent vector, which the decoder uses to reconstruct the target sequence. We train end-to-end with cross-entropy loss and AdamW under a cosine schedule."
+    },
+    {
+      "id": "L2_STAGED_ANTITHETICAL_CONTRAST",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Staged Antithetical Contrast & Negative Parallelism",
+      "description": "Dramatic rhetorical contrasts ('It is not just X, it is Y'; 'Rather than X, it is Y'; 'Less about X and more about Y'; excessive 'Not only X, but also Y') used to inflate mundane technical observations.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:(?:(?:it|this|that)(?:'s|\\s+is)\\s+not|(?:is|are)\\s+not|(?:isn't|aren't))\\s+(?:just|merely|simply|only)\\s+(?:about\\s+)?[^—.,;\\n]{2,55}[,;—.]\\s*(?:(?:it|this|that)(?:'s|\\s+is)(?!\\s+also\\b)|(?:they(?:'re|\\s+are))(?!\\s+also\\b)|rather\\s*,?\\s*(?:it|this)\\s+is|but\\s+(?:rather\\s+)?(?:a|an|the)\\b)|rather\\s+than\\s+(?:just\\s+|merely\\s+|simply\\s+)?[^—.,;\\n]{2,40},\\s*(?:it|this|that)(?:'s|\\s+is)\\b|less\\s+about\\s+[^—.,;\\n]{2,35},?\\s+and\\s+more\\s+about\\b)",
+      "empirical_basis": ["Wikipedia:Signs of AI writing (WP:AISIGNS)", "Shaib et al. (EMNLP 2024, arXiv:2407.00211)"],
+      "false_positive_caveats": "Exempt ordinary factual additive uses of 'not only X, but also Y' when reporting two concrete experimental findings (e.g., 'reduces latency and lowers peak memory') unless repeated >=2 times in the same section.",
+      "bad_ai_example": "Attention sink collapse is not just a numerical quirk—it is a fundamental structural bottleneck that reshapes how transformers allocate context.",
+      "calibrated_human_rewrite": "Attention sink collapse degrades long-context perplexity because evicted initial tokens disrupt softmax normalization across all downstream heads."
+    },
+    {
+      "id": "L2_FAKE_BALANCED_WHILE_OPENING",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Formulaic 'While X, Y' Concessive Openers",
+      "description": "Repeated paragraph or sentence openings structured as 'While [existing methods achieve X], [they suffer from Y]' or 'Although [prior work makes strides], [critical challenges remain]'.",
+      "severity": "medium",
+      "detection_mode": "density_threshold",
+      "regex_or_heuristic_hint": "Count sentence-initial \\b(?:While|Although|Despite)\\s+[^,.\\n]{8,90},\\s+(?:existing|prior|current|traditional|conventional|these|they|it|challenges|limitations|significant|however)\\b; flag when >= 2 occurrences appear within a single section or consecutive paragraphs.",
+      "empirical_basis": [
+        "Shaib et al. (EMNLP 2024, arXiv:2407.00211) - syntactic template repetition",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ],
+      "false_positive_caveats": "A single well-grounded 'While Smith et al. (2022) achieve O(N) runtime, their estimator diverges when variance exceeds 10' is completely legitimate CS prose. Flag repetition or vague concessives ('made great strides').",
+      "bad_ai_example": "While existing pruning methods have made notable progress, they still face significant challenges in high-sparsity regimes. While quantization reduces memory, it often compromises accuracy.",
+      "calibrated_human_rewrite": "Magnitude pruning loses 6.1% top-1 accuracy above 70% sparsity. Post-training quantization preserves dense weights at 4 bits but amplifies outlier activations on reasoning tasks."
+    },
+    {
+      "id": "L2_TRIADIC_RULE_OF_THREE_SPAM",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Triadic 'Rule of Three' Abstract Lists",
+      "description": "Compulsive grouping of abstract nouns, adjectives, or benefits into rhythmic triplets ('accuracy, efficiency, and scalability'; 'robust, interpretable, and generalizable').",
+      "severity": "medium",
+      "detection_mode": "density_threshold",
+      "regex_or_heuristic_hint": "Detect coordinated triplets \\b[a-z]{4,}(?:ty|ness|ence|ance|ment|tion|al|ic|ive|ble),\\s+[a-z]{4,}(?:ty|ness|ence|ance|ment|tion|al|ic|ive|ble),\\s+and\\s+[a-z]{4,}(?:ty|ness|ence|ance|ment|tion|al|ic|ive|ble)\\b; flag when >= 2 appear in one paragraph or >= 4 in one page.",
+      "empirical_basis": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ],
+      "false_positive_caveats": "Never flag concrete enumerated experimental objects such as 'we evaluate on ImageNet, CIFAR-100, and Places365' or genuine three-component architectural modules that correspond 1-to-1 with Section 3 subsections.",
+      "bad_ai_example": "Our framework achieves unprecedented accuracy, scalability, and generalizability while remaining lightweight, modular, and interpretable.",
+      "calibrated_human_rewrite": "Our model improves top-1 accuracy by 1.8% on ImageNet while cutting FLOPs by 24%."
+    },
+    {
+      "id": "L2_SYNTACTIC_TEMPLATE_AND_OPENER_RECYCLING",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Syntactic Template & Sentence-Opener Recycling",
+      "description": "High reuse of identical POS syntactic skeletons and repeated sentence/paragraph opening bigrams ('Furthermore, ...', 'Our method ...', 'Specifically, ...') across adjacent sentences.",
+      "severity": "medium",
+      "detection_mode": "stylometric",
+      "regex_or_heuristic_hint": "Compute opener_diversity = unique(first_2_content_tokens) / total_sentences across paragraphs with >= 5 sentences; flag if opener_diversity < 0.65 or max_opener_repeat >= 3 (ratio >= 0.45), or if >= 3 paragraphs share identical opening keys.",
+      "empirical_basis": [
+        "Shaib et al. (EMNLP 2024, arXiv:2407.00211) - ~76% of LLM syntactic templates trace directly to pre-training templates vs ~35% in human text, persisting through RLHF."
+      ],
+      "false_positive_caveats": "Structured algorithmic step lists or parallel ablation descriptions comparing identical dataset rows legitimately share parallel syntax; apply mainly to narrative prose in Intro, Related Work, and Discussion.",
+      "bad_ai_example": "Our method first extracts local patches. Our method then computes cross-scale affinities. Our method subsequently aggregates global context. Our method finally outputs calibrated logits.",
+      "calibrated_human_rewrite": "The encoder partitions the input into 16x16 patches and computes cross-scale attention across three pyramid levels. A global pooling head aggregates these features into calibrated class logits."
+    },
+    {
+      "id": "L2_EM_DASH_AND_REVEAL_COLON_CLUTTER",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Em-Dash Chains & Theatrical Reveal Colons",
+      "description": "Overuse of em-dashes (— / ---) to splice dramatic commentary and theatrical colons introducing self-congratulatory nouns (': a crucial milestone').",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "After masking LaTeX math, URLs, ratios (e.g., 16:9), and structural labels (Table 1:, Background:), flag any ASCII '---' in prose, >= 2 Unicode em-dashes '—' per paragraph, >= 3 explanatory colons per paragraph (exempting paragraph-final equation-intro colons), or reveal colons ':\\s+(?:a|an)\\s+(?:crucial|pivotal|vital|transformative|significant|major|key)\\s+(?:step|milestone|shift|breakthrough|advance|insight)\\b'.",
+      "empirical_basis": [
+        "Empirical calibration on 33,818 pre-ChatGPT (2015-2022) top-venue human records showing paired em-dashes and reveal colons are rare in pre-2023 CS papers but spike heavily in LLM drafts.",
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)"
+      ],
+      "false_positive_caveats": "Exempt LaTeX en-dash numeric ranges ('0.50--0.62'), journal figure-supplement hyphens (e.g., 'Figure 1—figure supplement 2'), structured-abstract headings ('Methods:', 'Results:'), LaTeX colon-containing labels ('\\ref{sec:method}'), and paragraph-ending colons introducing display equations.",
+      "bad_ai_example": "Our router eliminates KV fragmentation --- a crucial breakthrough --- achieving 2.1x throughput: a pivotal milestone for serving.",
+      "calibrated_human_rewrite": "Our router eliminates KV-cache fragmentation and increases serving throughput by 2.1x."
+    },
+    {
+      "id": "L2_PARENTHETICAL_SUPPLEMENT_CLUTTER",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Chatty Parenthetical Supplements & Editorial Asides",
+      "description": "Stuffing examples, caveats, metric deltas, hyperparameters, sample counts, and commentary into prose parentheses ('(meaning ...)', '(47.4 vs. 46.0)', '(see Table 1)', '(e.g., ...)') instead of integrating them into clean clauses.",
+      "severity": "medium",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "Mask LaTeX math, LaTeX \\cite{} commands, strict author-year citations '(Vaswani et al., 2017)', pure sub-labels '(a, b)', verified first-use acronym definitions '(EEG)', and strict '95% CI' / 'p < 0.05' tuples using a linear O(N) stack scanner. Flag any unmasked editorial parenthetical ('(meaning ...)', '(importantly, ...)') or any remaining prose supplement in strict academic hygiene mode.",
+      "empirical_basis": [
+        "Empirical pre-2023 academic register analysis & benchmark ablations demonstrating that folding parenthetical asides into main clauses raises readability and improves human-vs-AI stylometry separation while preserving 100% of math/citations/acronyms."
+      ],
+      "false_positive_caveats": "MUST preserve mathematical expressions, parenthetical citations ('\\citep{...}', '(Smith et al., 2020)'), first-use acronym glosses ('electroencephalography (EEG)'), sub-figure labels ('(a)', '(b)'), and strict clinical/statistical tuples ('(95% CI 0.81-0.89, p < 0.001)').",
+      "bad_ai_example": "Channel alignment improves accuracy across all subjects (rising from 61.2% to 64.8%, meaning a +3.6% gain; see Table 1 for details) under fixed training budgets (seed = 42, 100 epochs).",
+      "calibrated_human_rewrite": "As shown in Table 1, channel alignment raises mean accuracy from 61.2% to 64.8%, a 3.6-point gain, when trained for 100 epochs with seed 42."
+    },
+    {
+      "id": "L2_STACKED_SEMICOLONS",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Stacked Prose Semicolons",
+      "description": "Chaining three or more clauses per paragraph with semicolons plus conjunctive adverbs ('; furthermore,', '; moreover,', '; however,') in place of clean sentence boundaries.",
+      "severity": "medium",
+      "detection_mode": "density_threshold",
+      "regex_or_heuristic_hint": "After masking LaTeX math, multi-citations '(Smith, 2020; Lee, 2021)', and code, count prose semicolons per paragraph. Flag >= 3 semicolons in standard paragraphs (< 900 chars) or >= 4 in long paragraphs.",
+      "empirical_basis": ["Empirical calibration on 33,818 pre-ChatGPT (2015-2022) top-venue human records."],
+      "false_positive_caveats": "Exempt semicolons separating multiple citations inside parentheses or separating complex list items that contain internal commas.",
+      "bad_ai_example": "The encoder extracts spectral features; furthermore, the projector aligns channel manifolds; moreover, the classifier outputs calibrated probabilities; consequently, cross-subject accuracy improves.",
+      "calibrated_human_rewrite": "The encoder extracts spectral features and the projector aligns channel manifolds. A linear classifier then maps these features to calibrated class probabilities, improving cross-subject accuracy."
+    },
+    {
+      "id": "L2_INLINE_BOLD_BULLET_SPAM",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Bold-Lead Bullet & Inline-Heading Spam",
+      "description": "Converting analytical prose into repetitive '- **Dimension**: explanation' bullet decks or colon-headed micro-lists throughout Introduction, Method, and Discussion.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "Detect >= 3 consecutive items matching ^[ \\t]*(?:[-*]|\\d+\\.|\\\\item)[ \\t]+(?:\\*\\*[^*\\n]{2,40}\\*\\*|\\\\textbf\\{[^{}\\n]{2,40}\\})[ \\t]*: outside an explicit contributions summary in the Introduction.",
+      "empirical_basis": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)",
+        "Empirical cross-model evaluation showing 90-100% outline collapse in default RLHF outputs."
+      ],
+      "false_positive_caveats": "CS conference introductions routinely include ONE concise 3-item 'Our contributions are summarized as follows' bulleted list, and Methods may use \\paragraph{Title.} for major components. Flag pervasive bold-lead lists replacing narrative analysis in Related Work, Results, or Discussion.",
+      "bad_ai_example": "- **Efficiency**: Our model runs faster.\n- **Scalability**: Our model handles larger datasets.\n- **Robustness**: Our model resists noise.",
+      "calibrated_human_rewrite": "On 100k-node graphs, our sampler runs 2.4x faster than GraphSAGE while keeping F1 within 0.3 points under 20% edge corruption."
+    },
+    {
+      "id": "L2_FLAT_VOICE_REGISTER_MISMATCH",
+      "layer": "layer_2_syntactic_and_cadence",
+      "name": "Monolithic Voice Register (Failing Active/Passive Section Choreography)",
+      "description": "Using either wall-to-wall impersonal third-person ('The proposed framework demonstrates...') in Results/Limitations or chatty first-person prose inside procedural Methods, violating pre-2023 CS genre conventions.",
+      "severity": "low",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Section-aware check: in Abstract/Intro/Results/Limitations, count active 'we + plain verb' vs stiff 'the proposed method/framework + buzzword verb'; in Methods, verify procedural steps center the signal, tensor, or protocol rather than repeating 'We then... We next...'.",
+      "empirical_basis": [
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122) - LLMs fail to mirror human sociolinguistic register shifts across genres.",
+        "Pre-2023 top-venue CS/biomedical section voice baselines."
+      ],
+      "false_positive_caveats": "Single-author theory papers often use editorial 'we' throughout; biomedical journals sometimes prefer passive in Methods and active in Results. Never enforce a rigid blanket active-only rule.",
+      "bad_ai_example": "The proposed methodology rigorously conducts an evaluation across benchmarks and demonstrates compelling efficacy, whereas the proposed framework acknowledges potential constraints.",
+      "calibrated_human_rewrite": "We evaluate our method on four benchmarks and find consistent gains on low-resource splits, though inference latency increases by 14% when sequence length exceeds 8,192 tokens."
+    },
+    {
+      "id": "L3_GRANDIOSE_MACRO_OPENING",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Grandiose Scene-Setting Openings",
+      "description": "Opening the Abstract or Introduction with sweeping chronological truisms ('In recent years, rapid advancements in...', 'With the exponential growth of...') that waste prime reader attention.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "^(?:[ \\t]*\\n){0,2}[ \\t]*(?:In\\s+recent\\s+(?:years|decades),\\s+(?:rapid|remarkable|unprecedented|significant)?\\s*(?:advancements?|advances?|progress|developments?)\\s+in|With\\s+the\\s+(?:rapid|exponential|unprecedented)\\s+(?:growth|rise|proliferation|development)\\s+of|In\\s+today(?:'|’)s\\s+(?:fast-paced|rapidly\\s+evolving|data-driven|digital)\\s+)",
+      "empirical_basis": [
+        "Liang et al. (2024, arXiv:2404.01268)",
+        "CS peer-review red-flag analyses of LLM-drafted introductions"
+      ],
+      "false_positive_caveats": "Historical survey papers covering a 10-year arc may legitimately start with a dated milestone ('Since Vaswani et al. (2017) introduced...'), which anchors a real paper rather than a vague 'rapid advancements' cliché.",
+      "bad_ai_example": "In recent years, rapid advancements in large language models have revolutionized natural language processing across numerous real-world applications.",
+      "calibrated_human_rewrite": "Deploying 70B language models on single-GPU servers remains bottlenecked by KV-cache memory bandwidth during long-context decoding."
+    },
+    {
+      "id": "L3_ANNOUNCEMENT_THROAT_CLEARING",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Meta-Narration & Announcement Throat-Clearing",
+      "description": "Empty signposting sentences announcing what a paragraph is about to say ('It is worth noting that...', 'In this section, we will delve into...', 'Here is the polished version:') instead of stating the finding directly.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "(?:^|[.!?\\n][ \\t]*)(?:It(?:'s|\\s+is)\\s+(?:worth\\s+noting|important\\s+to\\s+(?:note|remember|emphasize|highlight))\\s+that\\b|It\\s+should\\s+be\\s+noted\\s+that\\b|Here(?:'s|\\s+is)\\s+(?:the\\s+|a\\s+)?(?:revised|polished|rewritten|improved)\\s+(?:version|paragraph|text|draft)|In\\s+this\\s+section,\\s+we\\s+(?:will\\s+)?(?:delve\\s+into|explore|present\\s+a\\s+comprehensive\\s+overview\\s+of))",
+      "empirical_basis": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)",
+        "Pre-2023 top-venue academic calibration & LLM artifact audits"
+      ],
+      "false_positive_caveats": "One concise structural roadmap sentence at the end of a long Method overview ('Section 3.1 defines the objective and Section 3.2 derives the gradient update') is normal in systems/theory papers; flag vacuous throat-clearing and LLM conversational wrappers.",
+      "bad_ai_example": "It is worth noting that in this section we will present a comprehensive overview of our experimental findings.",
+      "calibrated_human_rewrite": "Table 2 compares our quantized cache against four baselines on LongBench and RULER."
+    },
+    {
+      "id": "L3_SYMMETRICAL_PARAGRAPH_TEMPLATE",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Symmetrical Cookie-Cutter Paragraph Templates",
+      "description": "Every paragraph follows an identical four-beat blueprint: generic topic cliché -> three parallel elaborations -> transitional connector -> mini-summary praising significance.",
+      "severity": "high",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Evaluate consecutive paragraphs (>=3) within a section: flag when >=70% both open with an abstract framing sentence and close with a significance-restatement tail ('Overall, this demonstrates...', 'Thus, this highlights...').",
+      "empirical_basis": [
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654) - frequent LLM users detect AI prose via macro-structural uniformity even after lexical paraphrasing.",
+        "Shaib et al. (EMNLP 2024, arXiv:2407.00211)"
+      ],
+      "false_positive_caveats": "Empirical Results sections that report three independent research questions (RQ1, RQ2, RQ3) may intentionally use parallel claim-evidence blocks; check whether the closing sentences add new insight or merely parrot the opening sentence.",
+      "bad_ai_example": "Efficiency is a key requirement for deployment. First, our kernel fuses attention ops. Second, it quantizes activations. Third, it overlaps communication. Together, these optimizations demonstrate the remarkable efficiency of our holistic design.",
+      "calibrated_human_rewrite": "Fusing attention with INT8 activation quantization cuts step latency from 41 ms to 19 ms on an H100. Overlapping all-reduce with backward projections recovers another 4 ms at 8-GPU scale, leaving communication under 9% of wall time."
+    },
+    {
+      "id": "L3_CONNECTIVE_SCAFFOLD_STACKING",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Formulaic Sentence-Initial Connective Scaffolding",
+      "description": "Heavy density of formal sentence-initial discourse markers ('Furthermore,', 'Moreover,', 'Additionally,', 'Notably,', 'Importantly,', 'Consequently,', 'Ultimately,') gluing loosely connected sentences together.",
+      "severity": "medium",
+      "detection_mode": "density_threshold",
+      "regex_or_heuristic_hint": "Count sentence-initial \\b(?:Furthermore|Moreover|Additionally|In\\s+addition|Notably|Importantly|Crucially|Consequently|Ultimately|Firstly|Secondly|Thirdly|Lastly|Overall),; flag when count >= max(4, floor(char_len / 500) + 2) in academic prose.",
+      "empirical_basis": [
+        "Hyland (2005) interpersonal metadiscourse framework applied to LLM vs pre-2023 human corpora",
+        "Liang et al. (2024, arXiv:2404.01268)"
+      ],
+      "false_positive_caveats": "Ordinary logical connectors ('because', 'since', 'therefore', 'however', 'in addition') are necessary for clear reasoning; only flag mechanical sentence-initial stacking where every sentence wears a signposting adverb.",
+      "bad_ai_example": "Firstly, we normalize inputs. Furthermore, we apply rotary embeddings. Moreover, we add dropout. Additionally, we clip gradients. Ultimately, convergence improves.",
+      "calibrated_human_rewrite": "We normalize inputs, apply rotary position embeddings, and train with 0.1 dropout and gradient clipping at norm 1.0, which prevents divergence in 12-layer runs."
+    },
+    {
+      "id": "L3_HOLLOW_SIGNIFICANCE_CONCLUSION",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Generic Conclusion Summaries & Hollow Future-Work Tails",
+      "description": "Boilerplate closing paragraphs that restate the abstract in promotional language and tack on vague gestures toward future impact ('opens new avenues', 'lays a solid foundation', 'broad societal impact').",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:open(?:s|ing)?\\s+new\\s+avenues\\s+for|lay(?:s|ing)?\\s+a\\s+(?:solid|strong)\\s+foundation(?:\\s+for)?|pav(?:es?|ing)\\s+the\\s+way\\s+for\\s+(?:future|broader|clinical|real-world)|in\\s+conclusion,\\s+(?:this\\s+work|we)\\s+(?:has|have)\\s+(?:successfully\\s+)?demonstrated\\s+the\\s+(?:(?:transformative|remarkable|significant)\\s+)?(?:effectiveness|potential|power)|remains?\\s+an\\s+open\\s+challenge\\s+for\\s+future\\s+work|further\\s+(?:work|research)\\s+is\\s+needed\\s+to\\s+address)\\b",
+      "empirical_basis": [
+        "Kobak et al. (Science Advances 2025, arXiv:2406.07016)",
+        "Pre-2023 vs post-2023 CS conclusion corpus comparisons"
+      ],
+      "false_positive_caveats": "Concrete future directions tied to a specific observed bottleneck ('Extending the estimator to non-stationary covariance drift requires online eigenvalue tracking') are valuable; only flag generic filler.",
+      "bad_ai_example": "In conclusion, this work has successfully demonstrated the transformative potential of our framework, laying a solid foundation and opening new avenues for future research.",
+      "calibrated_human_rewrite": "Sparse block routing cuts 32k-context decoding latency by 2.1x without retraining; handling dynamic batch eviction under mixed precision remains an open engineering problem."
+    },
+    {
+      "id": "L3_DEFENSIVE_SELF_SABOTAGE_LIMITATIONS",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Apologetic Self-Sabotaging Limitations",
+      "description": "Performative humility boilerplate ('We must admit that our study is somewhat limited', 'merely an initial step', 'highlighting the need for further research') that undermines author credibility without naming a concrete technical mechanism.",
+      "severity": "high",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:we\\s+must\\s+(?:admit|acknowledge)\\s+that|our\\s+(?:study|work|approach|method|analysis)\\s+(?:is|remains)\\s+(?:somewhat\\s+)?limited(?![ \\t]+(?:to|by)\\b)|(?:merely|only|just|represents?|serves?\\s+as)\\s+an\\s+initial\\s+step|early\\s+contribution|(?:highlighting|indicating|suggesting)\\s+the\\s+need\\s+for\\s+(?:further|future)\\s+(?:work|research))\\b",
+      "empirical_basis": [
+        "Empirical pre-2023 top-venue Limitations section audit: top-venue CS authors state scope bounds mechanistically ('limited to single-GPU training', 'limited by label noise') rather than apologizing."
+      ],
+      "false_positive_caveats": "MUST exempt technical scope bounds such as 'limited memory bandwidth', 'limited to stationary signals', 'limited by polysemy', or algorithmic 'applied as an initial step'.",
+      "bad_ai_example": "While our results are encouraging, we must admit that our study is somewhat limited and represents merely an initial step, highlighting the need for further research.",
+      "calibrated_human_rewrite": "Our calibration relies on 200 unlabeled target examples per domain; when target sessions contain fewer than 20 trials, variance estimates become noisy and accuracy drops by 4.1 points."
+    },
+    {
+      "id": "L3_CONSULTANT_FENCE_SITTING_HEDGING",
+      "layer": "layer_3_discourse_and_rhetorical",
+      "name": "Hollow Hedging & Consultant Fence-Sitting",
+      "description": "Empty both-sides balancing ('both approaches have their merits', 'offers a balanced trade-off', 'depends on the specific scenario') that refuses to commit to measured empirical trade-offs.",
+      "severity": "medium",
+      "detection_mode": "deterministic_regex",
+      "regex_or_heuristic_hint": "\\b(?:both\\s+[A-Za-z0-9_ .-]{2,48}\\s+and\\s+[A-Za-z0-9_ .-]{2,48}\\s+(?:are\\s+(?:mature|viable|solid)\\s+(?:choices|options|approaches)|have\\s+(?:their\\s+(?:own\\s+)?)?(?:pros|merits|strengths))|(?:ultimately,?\\s+)?the\\s+(?:right|best|optimal)\\s+choice\\s+(?:ultimately\\s+)?(?:comes\\s+down\\s+to|depends\\s+on)|offers?\\s+a\\s+(?:balanced|favorable|compelling)\\s+trade-?off\\s+between\\b)",
+      "empirical_basis": ["RLHF sycophancy & hedging analyses in academic discussion/rebuttal benchmarks"],
+      "false_positive_caveats": "Explicit quantitative Pareto trade-offs ('Method A reduces memory by 40% at a 0.6-point accuracy cost, making it preferable below 16 GB VRAM') are strong scientific writing and must NOT be flagged.",
+      "bad_ai_example": "Both dense retrieval and sparse lexical matching have their own strengths, and the right choice ultimately depends on the specific application scenario.",
+      "calibrated_human_rewrite": "BM25 outperforms dense retrieval by 4.8 nDCG@10 on exact identifier queries, whereas dense embeddings win by 7.2 points on paraphrased technical queries."
+    },
+    {
+      "id": "L4_UNGROUNDED_VAGUE_MOTIVATION",
+      "layer": "layer_4_scientific_substance",
+      "name": "Vague Motivation Unanchored in Concrete Failure Cases",
+      "description": "Introduction claims existing systems 'lack efficiency, adaptability, or holistic reasoning' without citing a specific baseline, dataset, failure mode, or quantified bottleneck.",
+      "severity": "critical",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Rubric check on Introduction: verify that within the first 2 pages there is at least one concrete failure example, quantified bottleneck, or explicit citation-backed gap (e.g., 'Method X fails under condition Y, dropping metric Z by W'). Flag adjective-only motivation.",
+      "empirical_basis": [
+        "Lipton & Steinhardt (ICML 2018 Debates, arXiv:1807.03341) - conflating speculation with explanation",
+        "CS conference reviewer analyses of LLM-assisted submission red flags"
+      ],
+      "false_positive_caveats": "Pure theoretical complexity papers motivate via open conjectures or tight lower/upper bound gaps rather than empirical benchmark drops; accept formal theorem-gap anchoring in theory tracks.",
+      "bad_ai_example": "Existing graph neural networks struggle to capture complex higher-order interactions in real-world scenarios, limiting their generalizability across diverse domains.",
+      "calibrated_human_rewrite": "Message-passing GNNs collapse distinct 2-regular subgraphs into identical embeddings (Xu et al., 2019), causing 18% misclassifications on molecular ring-count benchmarks such as ZINC."
+    },
+    {
+      "id": "L4_CHRONOLOGICAL_LAUNDRY_LIST_RELATED_WORK",
+      "layer": "layer_4_scientific_substance",
+      "name": "Superficial Chronological Related Work Laundry List",
+      "description": "Related Work reads like a Wikipedia summary listing 'Author A proposed X. Author B proposed Y. Author C proposed Z.' without organizing along technical axes or explaining where prior methods break relative to the submission.",
+      "severity": "critical",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Check Related Work for >= 4 consecutive sentences starting with '[Author] et al. (YYYY) proposed/introduced/explored...' without explicit comparative contrast ('unlike', 'whereas', 'requires O(N^2)', 'assumes i.i.d.') or synthesis positioning the current work.",
+      "empirical_basis": [
+        "CS CORE A/A* peer-review guidelines (NeurIPS/ICLR/ACL/CVPR) and reviewer analyses of AI-drafted literature reviews"
+      ],
+      "false_positive_caveats": "Historical timeline paragraphs establishing the genealogy of a single benchmark are fine if followed by a clear comparative taxonomy contrasting assumptions, complexity, and failure modes.",
+      "bad_ai_example": "Smith et al. (2021) proposed a transformer for EEG. Lee et al. (2022) introduced contrastive learning. Wang et al. (2023) explored masked modeling. Although these works made strides, room for improvement remains.",
+      "calibrated_human_rewrite": "Self-supervised EEG encoders fall into two camps: contrastive methods (Lee et al., 2022) require careful negative-pair sampling that breaks under cross-subject label shift, whereas masked autoencoders (Wang et al., 2023) reconstruct high-frequency artifacts alongside neural rhythms. Our spectral-masking objective isolates the 1-45 Hz band to avoid both failure modes."
+    },
+    {
+      "id": "L4_DECORATIVE_EQUATIONS_MATHINESS",
+      "layer": "layer_4_scientific_substance",
+      "name": "Decorative Equations ('Mathiness')",
+      "description": "Ornamental LaTeX blocks defining trivial operations with heavy notation, undefined tensor dimensions, or formal symbols never referenced again in the algorithm, theorems, or ablations.",
+      "severity": "critical",
+      "detection_mode": "ast_diff",
+      "regex_or_heuristic_hint": "Parse display equations (\\begin{equation}, \\begin{align}, \\[...\\]) and extract defined symbols/labels; flag equations whose \\label is never \\ref/\\eqref'd in prose, or whose novel symbols appear zero times outside the defining block, or informal English words wrapped in \\mathcal{} without operational definition.",
+      "empirical_basis": [
+        "Lipton & Steinhardt (ICML 2018 Debates, arXiv:1807.03341) - 'Mathiness'",
+        "CS peer-review red-flag studies on LLM 'make it look more academic' prompting"
+      ],
+      "false_positive_caveats": "Standard textbook recap equations (e.g., scaled dot-product attention) may appear once in Preliminaries as notation setup; verify whether the symbols are actually reused in the Method section.",
+      "bad_ai_example": "We formalize holistic synergy as $\\mathcal{S} = \\mathcal{F}_{\\text{align}}(\\mathcal{H}_{\\text{global}}, \\mathcal{H}_{\\text{local}})$, capturing the intricate semantic essence of the representation space.",
+      "calibrated_human_rewrite": "We concatenate global mean-pooled features $h_g \\in \\mathbb{R}^d$ with local patch embeddings $H_l \\in \\mathbb{R}^{P \\times d}$ and project via $W \\in \\mathbb{R}^{2d \\times d}$ before LayerNorm (Algorithm 1, line 4)."
+    },
+    {
+      "id": "L4_UNANALYZED_TABLE_NUMBER_DUMP",
+      "layer": "layer_4_scientific_substance",
+      "name": "Unanalyzed Table Narration / Number Dumps",
+      "description": "Results prose mechanically reads back table cells ('Method achieves 81.2% on A, 76.4% on B, and 88.1% on C, outperforming all baselines') without diagnosing why gains happen, where variance lies, or which subsets fail.",
+      "severity": "high",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Inspect Results paragraphs referencing Table/Figure: flag paragraphs containing >= 4 raw metric readouts and zero causal/diagnostic terms ('because', 'attributable to', 'fails on', 'variance', 'error analysis', 'primarily driven by', 'degrades when').",
+      "empirical_basis": [
+        "Lipton & Steinhardt (ICML 2018 Debates, arXiv:1807.03341) - failure to identify sources of empirical gain",
+        "CORE A* conference reviewing rubrics"
+      ],
+      "false_positive_caveats": "Brief summary sentences introducing the headline result of a main table are normal if the immediately following sentences explain the mechanism and subgroup breakdown.",
+      "bad_ai_example": "As shown in Table 2, our model achieves 81.2% on Dataset A, 76.4% on Dataset B, and 88.1% on Dataset C, significantly surpassing all baselines and confirming its effectiveness.",
+      "calibrated_human_rewrite": "Table 2 shows gains of +3.4 points on Dataset A and +2.9 on Dataset B, but only +0.4 on Dataset C. Error inspection reveals that Dataset C is dominated by short 1-second windows where our temporal attention collapses to local convolution."
+    },
+    {
+      "id": "L4_MISSING_NEGATIVE_RESULTS_AND_FAILURE_MODES",
+      "layer": "layer_4_scientific_substance",
+      "name": "Absent Negative Results, Failure Cases & Boundary Conditions",
+      "description": "Manuscript reports uniformly glowing wins across every table and metric with zero failure cases, negative transfers, computational overhead penalties, or regime boundaries.",
+      "severity": "high",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Scan Experiments, Discussion, and Limitations for at least one concrete negative result, overhead trade-off, or quantified failure regime (e.g., memory/latency cost, subgroup drop, hyperparameter sensitivity). Flag manuscripts whose only caveats are generic boilerplate.",
+      "empirical_basis": [
+        "NeurIPS / ICLR / ACL mandatory Limitations & Reproducibility checklists",
+        "RLHF positivity-bias studies showing LLMs suppress negative transfer unless explicitly anchored"
+      ],
+      "false_positive_caveats": "Short workshop or late-breaking papers may compress failure analysis into a compact paragraph; check for substance rather than page length.",
+      "bad_ai_example": "Across every metric, dataset, and ablation setting, our method consistently dominates all baselines with negligible overhead.",
+      "calibrated_human_rewrite": "Across nine subjects, mean accuracy improves by +3.6 points, but subjects S04, S07, and S11 suffer -2.0% to -3.9% negative transfer due to high baseline electrode impedance, and inference adds 1.4 ms per window."
+    },
+    {
+      "id": "L4_FABRICATED_STATS_OR_REFS",
+      "layer": "layer_4_scientific_substance",
+      "name": "Hallucinated Statistics, p-Values, Citations, or Cross-References",
+      "description": "LLM polishing or drafting silently injects unprovided p-values, error bars, statistical tests, Table/Figure numbers, citations, or mutated experimental counts absent from the author's source notes.",
+      "severity": "critical",
+      "detection_mode": "ast_diff",
+      "regex_or_heuristic_hint": "Deterministic source-vs-candidate diff gate checking: (1) p-values (including middle-dot 0·043 and 1e-4 / 10^{-4}), (2) +/- / \\pm error bars, (3) statistical test names (Wilcoxon, Mann-Whitney, t-test, ANOVA, Bonferroni, Pearson, Spearman, Cohen's d), (4) Table/Fig/Eq/Sec/Appendix refs, (5) \\cite{} keys, (6) decimals/%/scientific/magnitude suffixes (70B, 128k), and (7) contextual experimental counts ('9 subjects' -> '7 subjects').",
+      "empirical_basis": [
+        "ACL / NeurIPS / ICLR desk-rejection enforcement against hallucinated citations and fabricated results",
+        "Masrour, Emi, & Spero (DAMAGE, arXiv:2501.03437) and commercial humanizer factual-drift audits"
+      ],
+      "false_positive_caveats": "Allow faithful orthographic equivalences such as '9 subjects' <-> 'nine subjects' and 'Table~\\ref{tab:main}' <-> 'Table \\ref{tab:main}', while strictly rejecting any new statistical claim, sign flip (+3.6% -> -3.6%), or stripped magnitude suffix (70B -> 70).",
+      "bad_ai_example": "Accuracy rises from 61.2% to 64.8% (paired t-test, p < 0.01; see Table 4) across 12 subjects [invented test, p-value, Table 4, and mutated count].",
+      "calibrated_human_rewrite": "Mean accuracy rises from 61.2% to 64.8% (+3.6 percentage points) across all 9 subjects."
+    },
+    {
+      "id": "L4_VACUOUS_ABLATION_AND_WEAK_BASELINES",
+      "layer": "layer_4_scientific_substance",
+      "name": "Vacuous Ablations & Strawman Baselines",
+      "description": "Experiments compare against outdated baselines or ablate trivial components ('without neural network') while claiming 'extensive experiments validate every component of our paradigm'.",
+      "severity": "critical",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Check whether each named architectural module in Method has a matched controlled ablation row holding compute/parameters/hyperparameters constant, and whether baselines include state-of-the-art methods from the last 18-24 months.",
+      "empirical_basis": [
+        "Lipton & Steinhardt (ICML 2018 Debates, arXiv:1807.03341) - failure to isolate sources of empirical gain",
+        "CORE A/A* reviewing checklists (NeurIPS/ICML/ICLR/CVPR)"
+      ],
+      "false_positive_caveats": "New task formulations or resource-constrained edge settings may genuinely lack direct prior baselines; require strong adapted baselines and compute-matched ablations instead.",
+      "bad_ai_example": "We conduct extensive experiments across multiple datasets comparing against classic baselines, clearly validating the superiority of our proposed modules.",
+      "calibrated_human_rewrite": "Holding parameter count (42M) and training tokens (10B) fixed, removing the spectral router drops macro-F1 by 2.1 points while replacing the loss with standard cross-entropy drops it by 0.9 points."
+    },
+    {
+      "id": "L4_DISCONNECTED_INFOGRAPHIC_DIAGRAMS",
+      "layer": "layer_4_scientific_substance",
+      "name": "Disconnected Architecture Diagrams & Generic Module Labels",
+      "description": "System figures use vague corporate labels ('Core Engine', 'Semantic Module', 'Data Pipeline') with arrows or boxes never defined in the Method text or equations.",
+      "severity": "medium",
+      "detection_mode": "llm_rubric",
+      "regex_or_heuristic_hint": "Cross-check figure captions and component labels against Method text and equations: every block in Figure 1/2 should map 1-to-1 to a concrete tensor transformation, equation number, or Algorithm line.",
+      "empirical_basis": ["CS peer-review audits of LLM-assisted papers and Mermaid/AI-generated architecture diagrams"],
+      "false_positive_caveats": "High-level teaser figures on page 1 may abstract low-level tensor dimensions as long as the main Method figure specifies exact shapes, inputs, losses, and section pointers.",
+      "bad_ai_example": "Figure 1 illustrates our Holistic Synergy Engine processing inputs through the Adaptive Intelligence Core to generate Enhanced Outputs.",
+      "calibrated_human_rewrite": "Figure 1 traces an input tensor $X \\in \\mathbb{R}^{C \\times T}$ through the temporal conv stem (Sec. 3.1), spectral router (Eq. 3), and prototype classifier (Eq. 5)."
+    }
+  ]
+}

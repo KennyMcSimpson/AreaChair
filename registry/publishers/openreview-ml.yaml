@@ -1,0 +1,19 @@
+# AreaChair 3D Registry — Layer 1 Publisher: OpenReview & Premier Machine Learning / AI Societies
+publisherId: openreview-ml
+name: "OpenReview & Premier Machine Learning / AI Societies"
+homepage: "https://openreview.net"
+defaultTemplate: neurips_or_iclr_or_icml
+defaultColumns: 1
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - titlesec
+  - savetrees
+  - fullpage
+  - geometry
+defaultExtensionRequirementPct: 30
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - OpenReview
+  - "CMT / OpenReview"
+  - "JMLR Editorial System"
+formattingNotes: "Structured OpenReview double-blind peer review with AC/SAC calibration, mandatory reproducibility/limitations disclosures, and strict LaTeX style preservation."

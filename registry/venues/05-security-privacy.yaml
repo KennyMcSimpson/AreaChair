@@ -1,0 +1,697 @@
+# AreaChair 3D Registry — Layer 3 Venues (security-privacy, 5 venues)
+schemaVersion: "1.0.0"
+subfield: security-privacy
+venueCount: 5
+venues:
+  - id: ieee-sp
+    stagingId: ieee_sp
+    name: "IEEE S&P (Oakland)"
+    fullName: "IEEE Symposium on Security and Privacy"
+    aliases:
+      - oakland
+      - sp
+      - "s&p"
+      - ieee_sp
+      - ieeesp
+      - ieee-s-p-oakland
+    kind: conference
+    isHybridJournalConference: false
+    subfield: security-privacy
+    stylometrySubfield: security
+    publisher: ieee
+    platform: HotCRP
+    reviewModel: "multi_cycle_hotcrp_major_revision_ethics_committee_ae"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://sp2025.ieee-security.org/cfpapers.html"
+      additionalUrls:
+        - "https://sp2025.ieee-security.org/cfartifacts.html"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 13
+      maxWords: null
+      columns: 2
+      template: IEEEtran
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threat_model
+        - ethics
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "IEEE S&P (Oakland) runs multi-cycle HotCRP reviews with Early Reject, Rebuttal, Major Revision (bounded Revision Tasks for re-review), dedicated Research Ethics Committee escalation, and Kick-the-Tires Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - "Threat Model & Security Assumptions Assessment"
+        - Strengths
+        - Weaknesses
+        - "Ethics & Responsible Disclosure Check"
+        - "Questions for Author Rebuttal"
+        - "Required Revision Tasks (if recommending Major Revision)"
+        - "Comments for PC Only"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: "hotcrp_5_point_plus_decision_recommendation"
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - landmark security/privacy contribution"
+          - "4: Accept - strong paper clearly above Oakland bar"
+          - "3: Weak Accept / Major Revision candidate"
+          - "2: Weak Reject - flawed threat model, weak eval, or incremental"
+          - "1: Strong Reject - unsound security claims or severe ethics failure"
+      subscores:
+        - key: threat_model_soundness
+          label: "Threat Model Soundness"
+          scale:
+            - qualitative
+          scaleNote: "Dedicated qualitative audit"
+        - key: ethics_responsible_disclosure
+          label: "Ethics & Responsible Disclosure"
+          scale:
+            - Yes
+            - No
+          scaleNote: "Binary flag + Research Ethics Committee referral"
+        - key: technical_novelty_practical_impact
+          label: "Technical Novelty & Practical Impact"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Major Revision (Bounded Tasks)"
+        - Reject
+        - "Early Reject"
+        - "Ethics Reject"
+      specialMandatoryFields:
+        - "Mandatory Ethics & Responsible Disclosure justification (strictly enforced)"
+        - "Explicit Revision Tasks list if Major Revision is issued (typically 5-6 week revision window)"
+        - "Post-acceptance Optional Artifact Evaluation (Kick-the-Tires + Available/Functional/Reproduced badges)"
+      workflowNotes:
+        rebuttal: "Early Reject triage cuts weakest papers first; surviving papers enter Author Rebuttal (~5-7 days on HotCRP) before Accept / Major Revision / Reject decisions."
+        revisionOrShepherding: "Major Revision grants a bounded ~5-6 week window to complete exact PC-agreed Revision Tasks (re-evaluated by original reviewers); Minor Revision uses Shepherding."
+        artifactEvaluation: "Post-acceptance IEEE S&P AEC with 1-2 week anonymous Kick-the-Tires phase followed by full reproduction assessment and Distinguished Artifact Awards."
+        deliberationStructure: "Two-round HotCRP PC + dedicated Research Ethics Committee -> Online discussion + PC decision (~12-16% effective acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "Oakland is widely considered the most unforgiving threat-model venue in security: if a reviewer spots an obvious adaptive bypass or unrealistic trust boundary, the paper is sunk."
+        - "Defenses against ML/AI or systems attacks MUST include a strong adaptive adversary evaluation (white-box/gray-box attacker aware of your defense)."
+        - "Major Revision is a contract, not a fresh negotiation: completing 100% of the numbered Revision Tasks almost always yields Accept; skipping one yields Reject."
+      fatalRejectionTriggers:
+        - "Vague, inconsistent, or strawman threat model"
+        - "Defense evaluated only against static/non-adaptive attacks (broken instantly by adaptive attacker)"
+        - "Missing responsible disclosure to affected vendors or unmitigated harm in live-system testing"
+        - "Missing IRB approval/exemption for human-subjects or user-security studies"
+        - "Unrealistic deployment overhead or unacceptably high false-positive rates in real operational settings"
+      championTriggers:
+        - "Unassailable threat model + real-world impact (deployed patches, broken assumptions in critical infrastructure, or an adaptive-resistant defense with low overhead)."
+      storytellingArc:
+        openingMove: "Real-world security stakes -> exact systemic root cause -> clear threat model summary -> core contribution + concrete empirical/disclosure impact (CVEs, vendor patches, or verified defense guarantees)."
+        requiredNarrativeBeats:
+          - "High-Impact Security/Privacy Risk"
+          - "Formal Threat Model & Out-of-Scope Boundaries"
+          - "Core Attack Discovery or Principled Defense"
+          - "Rigorous Formal/Empirical Security Analysis (incl. Adaptive Attacker)"
+          - "Real-World Deployment Overhead & Mitigations"
+          - "Ethics & Responsible Disclosure."
+        introductionBlueprint:
+          - "Real-world security stakes -> exact systemic root cause -> clear threat model summary -> core contribution + concrete empirical/disclosure impact (CVEs, vendor patches, or verified defense guarantees)."
+        classicPitfalls:
+          - "Burying the threat model on Page 6 after presenting the architecture."
+          - "Claiming 'provable security' under assumptions that never hold in real deployments."
+    matcherKeywords:
+      - oakland
+      - "ieee s&p"
+      - security
+      - privacy
+      - "threat model"
+      - "adaptive adversary"
+      - side-channel
+      - zero-day
+      - cryptography
+      - "ml security"
+  - id: usenix-security
+    stagingId: usenix_security
+    name: "USENIX Security"
+    fullName: "USENIX Security Symposium"
+    aliases:
+      - usenix-sec
+      - usenix_security
+      - usenixsec
+    kind: conference
+    isHybridJournalConference: false
+    subfield: security-privacy
+    stylometrySubfield: security
+    publisher: usenix
+    platform: HotCRP
+    reviewModel: "multi_cycle_mandatory_ethics_and_open_science_major_revision"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.usenix.org/conference/usenixsecurity25/call-for-papers"
+      additionalUrls:
+        - "https://www.usenix.org/conference/usenixsecurity25/ethics-guidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 13
+      maxWords: null
+      columns: 2
+      template: usenix
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threat_model
+        - ethics
+        - open_science
+      rebuttalModel: major_revision
+      artifactEvaluation: mandatory
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "USENIX Security leads top-4 security in institutionalizing BOTH a mandatory Ethics Considerations section AND a mandatory Open Science / Artifact Availability policy (accepted papers must make artifacts permanently available or formally justify exceptions), across multi-cycle HotCRP Major Revision workflows."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Threat Model & Practical Realism"
+        - "Mandatory Ethics Considerations Audit"
+        - "Mandatory Open Science / Artifact Availability Check"
+        - "Questions for Author Rebuttal"
+        - "Major Revision Tasks (if applicable)"
+        - "Comments for PC Only"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept - outstanding security systems/privacy paper"
+          - "4: Accept - solid clear contribution"
+          - "3: Weak Accept / Major Revision candidate"
+          - "2: Weak Reject - major technical, threat-model, or eval flaws"
+          - "1: Strong Reject - unsound or unethical"
+      subscores:
+        - key: ethics_considerations_compliance
+          label: "Ethics Considerations Compliance"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory section audit + Research Ethics Committee gate"
+        - key: open_science_compliance
+          label: "Open Science Compliance"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory post-acceptance artifact availability verification"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Major Revision"
+        - Reject
+        - "Early Reject"
+        - "Desk Reject (Policy/Ethics)"
+      specialMandatoryFields:
+        - "MANDATORY 'Ethics Considerations' section (1 page exempt from 13-page limit; missing = desk reject)"
+        - "MANDATORY 'Compliance with the Open Science Policy' section & post-acceptance Artifact Availability verification"
+        - "Coordinated vulnerability disclosure compliance required prior to publication"
+      workflowNotes:
+        rebuttal: "Multi-cycle HotCRP (2 cycles/year); Early Reject triage -> Author Rebuttal (~5 days) -> Accept / Major Revision / Reject."
+        revisionOrShepherding: "Major Revision (~5-6 week bounded revision cycle reviewed by original PC) and Minor Revision Shepherding."
+        artifactEvaluation: "MANDATORY Artifact Availability verification for all accepted papers (permanent archival DOI/Zenodo/repo or approved ethical exception) + optional Functional & Reproduced badges."
+        deliberationStructure: "PC Reviewers + dedicated Ethics Committee -> Online discussion + PC triage -> Conditional/Major Revision verification."
+    communityCulture:
+      unwrittenNorms:
+        - "USENIX Security prizes practical, real-world security systems, usable security/privacy, vulnerability discovery, and large-scale empirical measurements with immediate real-world consequences."
+        - "Treating the mandatory Ethics Considerations or Open Science sections as a one-sentence rubber stamp triggers instant pushback from both PC reviewers and the Ethics Committee."
+        - "Usable security / human-factors security papers are evaluated with full HCI + security rigor (demographics, ecological validity, IRB, clear threat framing)."
+      fatalRejectionTriggers:
+        - "Missing or perfunctory mandatory Ethics Considerations or Open Science compliance section"
+        - "Unethical interaction with live services/users or failure to perform responsible vulnerability disclosure"
+        - "Unrealistic threat model or defense broken by simple adaptive attacker"
+        - "Overclaiming real-world vulnerability prevalence from tiny or biased samples"
+        - "Failing to satisfy concrete Major Revision tasks"
+      championTriggers:
+        - "Undeniable real-world impact paired with exemplary ethical care, crisp threat modeling, and reproducible open-science artifacts."
+      storytellingArc:
+        openingMove: "Real-world impact -> structural security root cause -> explicit threat model -> clear methodology & real-world validation/disclosure outcomes."
+        requiredNarrativeBeats:
+          - "Concrete Real-World Security/Privacy Problem"
+          - "Crisp Threat Model"
+          - "System/Attack/Study Design"
+          - "Real-World Validation & Adaptive/Human Evaluation"
+          - "Coordinated Disclosure, Ethics & Open Science Plan"
+          - "Practical Takeaways."
+        introductionBlueprint:
+          - "Real-world impact -> structural security root cause -> explicit threat model -> clear methodology & real-world validation/disclosure outcomes."
+        classicPitfalls:
+          - "Assuming 'our dataset is public' excuses omitting ethical risk analysis of deanonymization or misuse."
+          - "Burying real deployment obstacles (false alarms, legacy compatibility) in a brief footnote."
+    matcherKeywords:
+      - "usenix security"
+      - "systems security"
+      - "open science"
+      - "ethics considerations"
+      - fuzzing
+      - "binary analysis"
+      - "web security"
+      - "usable security"
+  - id: ccs
+    stagingId: acm_ccs
+    name: "ACM CCS"
+    fullName: "ACM Conference on Computer and Communications Security"
+    aliases:
+      - acm-ccs
+      - acm_ccs
+    kind: conference
+    isHybridJournalConference: false
+    subfield: security-privacy
+    stylometrySubfield: security
+    publisher: acm
+    platform: HotCRP
+    reviewModel: "two_cycle_a_b_major_revision_no_same_year_reject_resubmit"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.sigsac.org/ccs/CCS2025/call-for-papers/"
+      additionalUrls:
+        - "https://www.sigsac.org/ccs/CCS2025/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: acmart-sigconf
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threat_model
+        - ethics
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "ACM SIGSAC's flagship security conference running two annual cycles (Cycle A & Cycle B) on HotCRP with Major Revision (5-6 week window), strict ban on resubmitting Cycle-A rejects to Cycle B, Ethics audit, and ACM Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Track Alignment (Crypto / Systems / Web / ML Security / Privacy / etc.)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Threat Model & Security Proofs/Evaluation"
+        - "Ethical Considerations & Disclosure"
+        - "Questions for Author Rebuttal"
+        - "Major Revision Requirements (if applicable)"
+        - "Confidential Comments to PC"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept"
+          - "4: Accept"
+          - "3: Weak Accept / Major Revision candidate"
+          - "2: Weak Reject"
+          - "1: Strong Reject"
+      subscores:
+        - key: "technical_soundness_proofs_or_systems_rigor"
+          label: "Technical Soundness (Proofs or Systems Rigor)"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: practical_security_impact_novelty
+          label: "Practical Security Impact & Novelty"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: ethics_disclosure
+          label: "Ethics & Disclosure"
+          scale:
+            - qualitative
+          scaleNote: "Explicit check"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Major Revision"
+        - "Reject (Cycle Embargo)"
+        - "Early Reject"
+      specialMandatoryFields:
+        - "12-page ACM two-column limit (+ references/appendices)"
+        - "Strict cross-cycle embargo: Cycle-A Rejects CANNOT be resubmitted to Cycle B of the same year"
+        - "Dedicated Track selection (Applied Crypto, ML Security, Systems/Software Security, Network/Web, Privacy)"
+      workflowNotes:
+        rebuttal: "Early reject triage -> HotCRP Author Rebuttal (~5 days) -> Accept / Minor Revision (Shepherding) / Major Revision / Reject."
+        revisionOrShepherding: "Major Revision grants ~5-6 weeks (max 1 Major Revision round per cycle) to satisfy enumerated reviewer conditions; Minor Revision uses Shepherding."
+        artifactEvaluation: "Post-acceptance ACM CCS Artifact Evaluation awarding Available, Functional, and Reproduced badges."
+        deliberationStructure: "Track-organized PC + Track Chairs + Ethics Committee (~16-19% acceptance across Cycles A & B)."
+    communityCulture:
+      unwrittenNorms:
+        - "CCS has the strongest applied cryptography, MPC/ZK/FHE, formal methods, and ML-security/privacy sub-tracks among the Big-4 security venues alongside systems security."
+        - "Track misrouting can hurt: submitting an applied-crypto protocol to Systems Security (or vice versa) invites mismatched evaluation standards."
+        - "Because Cycle-A rejects cannot enter Cycle B, aiming for a clean, threat-model-hardened submission that earns at least Major Revision is strategically vital."
+      fatalRejectionTriggers:
+        - "Flawed cryptographic security proofs, missing simulation/indistinguishability definitions, or broken privacy-budget (DP epsilon) accounting"
+        - "ML-security defenses lacking adaptive-attack evaluation or realistic threat boundaries"
+        - "Violating the Cycle-A-to-Cycle-B resubmission ban"
+        - "Weak empirical comparison against SOTA cryptographic/system baselines or missing real-world overhead breakdown"
+        - "Unaddressed ethical risks or irresponsible disclosure"
+      championTriggers:
+        - "Tight alignment between formal security definitions/threat model and practical, deployable system efficiency."
+      storytellingArc:
+        openingMove: "Define real security/privacy gap -> state exact threat model & adversary power -> highlight core cryptographic/systemic advance -> summarize security proof & concrete overhead/performance metrics."
+        requiredNarrativeBeats:
+          - "Clear Security/Privacy/Crypto Problem"
+          - "Rigorous Threat & Trust Model"
+          - "Formal Construction or System Architecture"
+          - "Security Proof / Adaptive Empirical Validation"
+          - "Realistic Cost/Overhead Benchmarks"
+          - "Ethics & Limitations."
+        introductionBlueprint:
+          - "Define real security/privacy gap -> state exact threat model & adversary power -> highlight core cryptographic/systemic advance -> summarize security proof & concrete overhead/performance metrics."
+        classicPitfalls:
+          - "Claiming 'practical' crypto/MPC/DP while hiding 100x communication overhead or unrealistic epsilon=50 privacy budgets."
+    matcherKeywords:
+      - ccs
+      - cryptography
+      - "applied crypto"
+      - "differential privacy"
+      - mpc
+      - zkp
+      - "ml security"
+      - blockchain
+      - "web security"
+  - id: ndss
+    stagingId: ndss
+    name: NDSS
+    fullName: "Network and Distributed System Security Symposium"
+    aliases:
+      - ndss2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: security-privacy
+    stylometrySubfield: security
+    publisher: robotics-misc
+    platform: HotCRP
+    reviewModel: "two_cycle_summer_fall_explicit_revision_tasks_contract"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.ndss-symposium.org/ndss2025/submissions/call-for-papers/"
+      additionalUrls:
+        - "https://www.ndss-symposium.org/ndss2025/submissions/call-for-artifacts/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 13
+      maxWords: null
+      columns: 2
+      template: IEEEtran-ndss
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threat_model
+        - ethics
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "NDSS (Internet Society) runs Summer and Fall cycles on HotCRP, distinguished by its crisp contract-like 'Revision Tasks' framework for Major Revision (strictly max 1 Major Revision round), strong practical network/distributed-system emphasis, and post-acceptance Artifact Evaluation."
+      sections:
+        - "Overall Merit (1 - 5)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Practical Network/System Relevance & Threat Model"
+        - "Ethical Considerations & Disclosure"
+        - "Questions for Author Rebuttal"
+        - "Explicit Numbered Revision Tasks (if Major Revision)"
+        - "Comments for PC Only"
+      primaryRating:
+        name: "Overall Merit"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: hotcrp_integer_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Strong Accept"
+          - "4: Accept"
+          - "3: Weak Accept / Major Revision with explicit tasks"
+          - "2: Weak Reject"
+          - "1: Strong Reject"
+      subscores:
+        - key: "practical_network_distributed_security_impact"
+          label: "Practical Network/Distributed Security Impact"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+        - key: boundedness_of_revision_tasks
+          label: "Boundedness of Revision Tasks"
+          scale:
+            - qualitative
+          scaleNote: "Audited by PC Chairs for Major Revisions"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Major Revision (Numbered Tasks)"
+        - Reject
+        - "Early Reject"
+      specialMandatoryFields:
+        - "13-page IEEE format body limit (+ references/appendices)"
+        - "Explicit numbered Revision Tasks list for Major Revision (evaluated strictly against task completion; max 1 Major Revision round)"
+        - "Post-acceptance NDSS Artifact Evaluation (Available / Functional / Reproduced badges)"
+      workflowNotes:
+        rebuttal: "Early triage -> Author Rebuttal (~5 days) -> Accept / Minor Revision (Shepherding) / Major Revision (numbered tasks) / Reject."
+        revisionOrShepherding: "Major Revision (~5-6 weeks) judged explicitly on whether the numbered Revision Tasks were faithfully completed; strictly capped at one Major Revision round."
+        artifactEvaluation: "Post-acceptance NDSS Artifact Evaluation awarding Available, Functional, and Reproduced badges + Distinguished Artifact Awards."
+        deliberationStructure: "PC Reviewers + Area Chairs + Ethics Review -> Online deliberation (~16-20% acceptance across Summer & Fall cycles)."
+    communityCulture:
+      unwrittenNorms:
+        - "NDSS strongly emphasizes practical, actionable network, protocol, IoT, mobile, firmware, and distributed-system security—purely abstract theory without a clear system threat fares better at crypto venues."
+        - "Because Major Revision is governed by an explicit list of Revision Tasks, authors should use the rebuttal proactively to propose bounded, verifiable tasks if they sense a borderline split."
+        - "Real-world vulnerability disclosures, deployed mitigations, and operational practicality carry major weight."
+      fatalRejectionTriggers:
+        - "Failing to complete even one of the enumerated Major Revision Tasks within the 5-6 week window"
+        - "Threat model or evaluation disconnected from real network/system deployments (toy simulations only)"
+        - "Missing responsible disclosure or unsafe live-network scanning without ethical safeguards"
+        - "Impractical deployment assumptions (requiring global internet flag-day upgrades without incremental path)"
+      championTriggers:
+        - "Practical security impact on real protocols, firmware, or distributed systems with clean engineering, strong ethics, and reproducible artifacts."
+      storytellingArc:
+        openingMove: "Real operational vulnerability/security gap -> why existing deployed defenses fail -> crisp threat model & system insight -> concrete real-world validation & deployment impact."
+        requiredNarrativeBeats:
+          - "Real Network/Distributed Security Threat"
+          - "Explicit Threat Model"
+          - "Practical Attack/Defense Engineering"
+          - "Realistic Testbed/Internet Validation & Adaptive Analysis"
+          - "Responsible Disclosure & Incremental Deployability."
+        introductionBlueprint:
+          - "Real operational vulnerability/security gap -> why existing deployed defenses fail -> crisp threat model & system insight -> concrete real-world validation & deployment impact."
+        classicPitfalls:
+          - "Proposing defenses that assume clean-slate redeployment of the entire Internet or OS ecosystem."
+    matcherKeywords:
+      - ndss
+      - "network security"
+      - "distributed system security"
+      - dns
+      - tls
+      - iot
+      - "cellular security"
+      - malware
+      - "internet measurement"
+  - id: tifs
+    stagingId: ieee_tifs
+    name: "IEEE TIFS"
+    fullName: "IEEE Transactions on Information Forensics and Security"
+    aliases:
+      - ieee-tifs
+      - ieee_tifs
+    kind: journal
+    isHybridJournalConference: false
+    subfield: security-privacy
+    stylometrySubfield: security
+    publisher: ieee
+    platform: "ScholarOne Manuscripts"
+    reviewModel: "archival_journal_formal_security_forensics_multi_round"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://signalprocessingsociety.org/publications-resources/ieee-transactions-information-forensics-and-security"
+      additionalUrls:
+        - "https://signalprocessingsociety.org/publications-resources/information-authors"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: all_inclusive
+      maxBodyPages: 14
+      maxWords: null
+      columns: 2
+      template: IEEEtran
+      blinding: single-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - threat_model
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "Premier IEEE Signal Processing Society archival journal for information forensics, biometrics, multimedia/AI security, applied crypto, and network/system security. Uses ScholarOne multi-round review with strict redlined diff + point-by-point response letters and Reproducible Research policy."
+      sections:
+        - "Summary of Manuscript"
+        - "Novelty & Scope Fit for Information Forensics and Security"
+        - "Formal Security Model & Mathematical/Cryptographic Rigor"
+        - "Experimental Completeness, Robustness & Reproducibility"
+        - "Prior Art Positioning & Citations"
+        - "Clarity, Structure & English Quality"
+        - "Major Technical Concerns"
+        - "Minor Editorial Comments"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: ieee_sps_journal_4_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Archival ready"
+          - "Minor Revision: Small textual/analytical edits verified by AE"
+          - "Major Revision: Requires substantial new proofs, robustness tests, or rewriting (1-2 month window, full re-review)"
+          - "Reject: Lacks formal security rigor, incremental, out of scope, or failed revision"
+      subscores:
+        - key: formal_security_forensic_rigor
+          label: "Formal Security / Forensic Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative + IEEE ScholarOne rubric"
+        - key: novelty_archival_depth
+          label: "Novelty & Archival Depth"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative + IEEE ScholarOne rubric"
+        - key: reproducible_research_compliance
+          label: "Reproducible Research Compliance"
+          scale:
+            - qualitative
+          scaleNote: "Explicit check for supplementary code/data"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - High
+        - Medium
+        - Low
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Redlined/highlighted manuscript diff (.R1/.R2) + comprehensive point-by-point Response Letter mandatory on revision"
+        - "Formal security/cryptographic/adversarial model expected upfront (absence risks fast AE desk reject)"
+        - "IEEE SPS Reproducible Research supplementary code/data encouragement"
+      workflowNotes:
+        rebuttal: "Formal journal Major/Minor Revision cycles (1-2 months turnaround) requiring red-highlighted manuscript changes and exhaustive point-by-point replies."
+        revisionOrShepherding: "Associate Editor oversees R1/R2 re-review with original external referees; typically capped at 1-2 major revision cycles."
+        artifactEvaluation: "IEEE SPS Reproducible Research multimedia attachments / code repositories strongly encouraged."
+        deliberationStructure: "EiC / Senior Area Editor desk screen -> Associate Editor -> 3+ Referees -> Multi-round AE recommendation -> EiC final decision."
+    communityCulture:
+      unwrittenNorms:
+        - "TIFS AEs desk-reject rapidly when a security/crypto/watermarking/biometric paper lacks a formal adversary model, formal security proof, or thorough robustness/anti-forensics testing."
+        - "In multimedia forensics, watermarking, and adversarial ML, testing against adaptive counter-forensics and real compression/distortion pipelines is mandatory."
+        - "Extended conference papers must demonstrate substantial archival additions (deeper proofs, broader attacks/datasets, complexity analysis)."
+      fatalRejectionTriggers:
+        - "Missing formal security/threat model or hand-waved cryptographic/robustness proofs (frequent desk reject)"
+        - "Evaluating forensic detectors or watermarks only on clean/uncompressed or non-adaptive attacks"
+        - "Incremental tweak to an existing neural detector or crypto scheme with minor accuracy bump"
+        - "Incomplete R1 redlined revision leaving reviewer questions unanswered"
+      championTriggers:
+        - "Mathematical precision in security/forensic modeling paired with comprehensive evaluation against realistic and adaptive countermeasures."
+      storytellingArc:
+        openingMove: "Ground real forensic/security threat -> formalize mathematical/adversarial assumptions -> state clear algorithmic & theoretical contributions -> summarize multi-dataset robustness & formal guarantees."
+        requiredNarrativeBeats:
+          - "Information Forensics / Security Challenge"
+          - "Formal Threat & Mathematical Model"
+          - "Principled Scheme & Theoretical Security/Robustness Proofs"
+          - "Comprehensive Benchmark + Adaptive Counter-Attack Evaluation"
+          - "Complexity & Archival Limits."
+        introductionBlueprint:
+          - "Ground real forensic/security threat -> formalize mathematical/adversarial assumptions -> state clear algorithmic & theoretical contributions -> summarize multi-dataset robustness & formal guarantees."
+        classicPitfalls:
+          - "Presenting heuristic security mechanisms without formal threat analysis or adaptive stress-testing."
+    matcherKeywords:
+      - tifs
+      - "information forensics"
+      - watermarking
+      - "deepfake detection"
+      - "biometric security"
+      - steganography
+      - "cryptographic protocol"

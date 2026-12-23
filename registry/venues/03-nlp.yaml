@@ -1,0 +1,572 @@
+# AreaChair 3D Registry — Layer 3 Venues (nlp, 4 venues)
+schemaVersion: "1.0.0"
+subfield: nlp
+venueCount: 4
+venues:
+  - id: acl
+    stagingId: acl_arr
+    name: "ACL (ARR)"
+    fullName: "Association for Computational Linguistics via ACL Rolling Review"
+    aliases:
+      - arr
+      - acl-arr
+      - acl_arr
+      - acl2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: nlp
+    stylometrySubfield: nlp
+    publisher: acl
+    platform: "OpenReview (ARR)"
+    reviewModel: "rolling_review_then_venue_commitment_main_vs_findings"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://aclrollingreview.org/reviewerguidelines"
+      additionalUrls:
+        - "https://aclrollingreview.org/cfp"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: acl_latex
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections:
+        - limitations
+        - ethics
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "ARR uses exact half-point 1.0-5.0 scales for Overall Assessment, Soundness, and Excitement paired with 1-5 Confidence, numbered Weaknesses, and mandatory Limitations/Ethics verification, followed by commitment to ACL/EMNLP/NAACL Main or Findings."
+      sections:
+        - "Paper Summary"
+        - "Summary Of Strengths"
+        - "Summary Of Weaknesses (Numbered List)"
+        - "Comments, Suggestions And Typos"
+        - "Soundness (1.0 - 5.0, half-point steps)"
+        - "Excitement (1.0 - 5.0, half-point steps)"
+        - "Overall Assessment (1.0 - 5.0, half-point steps)"
+        - "Confidence (1 - 5)"
+        - "Limitations And Societal Impact Check"
+        - "Ethical Concerns Flag"
+        - "Best Paper / Resource / Award Nomination"
+        - "Confidential Comments to Action Editor"
+      primaryRating:
+        name: "Overall Assessment"
+        scale: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+        scaleType: half_point
+        nativeScaleType: half_point_1_0_to_5_0
+        acceptThreshold: 3.5
+        anchors:
+          - "5.0: Consider for Award (top ~2.5%)"
+          - "4.5: Borderline Award"
+          - "4.0: Main Conference Acceptance"
+          - "3.5: Borderline Main Conference"
+          - "3.0: Findings Acceptance"
+          - "2.5: Borderline Findings"
+          - "2.0: Resubmit next cycle (significant revisions needed)"
+          - "1.5: Resubmit after next cycle"
+          - "1.0: Do not resubmit / major flaws or out of scope"
+      subscores:
+        - key: soundness
+          label: Soundness
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps: 5=Excellent, 4=Strong, 3=Acceptable, 2=Poor, 1=Major issues; low score MUST cite concrete errors)"
+        - key: excitement
+          label: Excitement
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps; explicitly subjective measure of community interest/impact)"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Positive; read carefully and expert in related work"
+        - "4: Quite sure; checked important points"
+        - "3: Pretty sure; general feel, did not check every detail"
+        - "2: Willing to defend; likely missed some details"
+        - "1: Unsure; outside comfort zone"
+      decisionTiers:
+        - "Accept (Main Conference Oral)"
+        - "Accept (Main Conference Poster)"
+        - "Accept (Findings of ACL)"
+        - "Reject (Encourage ARR Revision)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Mandatory Limitations section (does not count toward 8-page long / 4-page short limit)"
+        - "Mandatory Responsible NLP Research Checklist"
+        - "Numbered Weaknesses required so authors can reply item-by-item during Author Response"
+      workflowNotes:
+        rebuttal: "Author Response period during ARR cycle (clarifying misunderstandings; no full rewrite during cycle) + option to revise and resubmit to a subsequent bi-monthly ARR cycle with full review history attached."
+        revisionOrShepherding: "Rolling bi-monthly ARR resubmission acts as structured multi-cycle revision before committing to ACL/EMNLP/NAACL."
+        artifactEvaluation: "Responsible NLP Checklist audits code/data/model release, licenses, compute, and human-annotator pay/consent."
+        deliberationStructure: "3 Reviewers -> Action Editor (AE) writes Meta-Review + Meta-Score (1.0-5.0) -> Author commits package to ACL -> Senior Area Chairs (SACs) & Program Chairs allocate Oral / Poster / Findings / Reject."
+    communityCulture:
+      unwrittenNorms:
+        - "ARR strictly decouples Soundness from Excitement: a technically rock-solid, careful analysis or replication paper with Soundness >= 4.0 and moderate Excitement (~3.0) routinely earns Findings or Main even without SOTA beating."
+        - "Conversely, an exciting flashy claim with Soundness <= 2.5 (e.g., data contamination, unvalidated LLM-as-judge, single prompt) gets sunk by the AE regardless of hype."
+        - "Reviewers are explicitly told NOT to reject papers for 'simple methods' or 'not SOTA'—authors can legitimately flag lazy-heuristic reviews to the AE during Author Response."
+      fatalRejectionTriggers:
+        - "Missing mandatory Limitations section (automatic desk reject at ACL/EMNLP/NAACL)"
+        - "Low Soundness due to data leakage/contamination, weak statistical testing, or single-model/single-prompt evaluation"
+        - "Unvalidated LLM-as-a-judge metrics without human correlation verification"
+        - "Overgeneralizing English-only experiments to universal linguistic/cognitive claims (Bender Rule violation)"
+        - "Unethical crowdsourcing (missing annotator compensation, IRB, or inter-annotator agreement)"
+      championTriggers:
+        - "Clean scientific hypothesis, airtight experimental methodology (Soundness >= 4.0), insightful error analysis, and transparent limitations."
+      storytellingArc:
+        openingMove: "Para 1: Concrete NLP/language phenomenon or practical failure with an illustrative example."
+        requiredNarrativeBeats:
+          - "Clear Linguistic / NLP Question"
+          - "Explicit Hypotheses"
+          - "Controlled Experimental Design (multi-model, multi-dataset, contamination-aware)"
+          - "Quantitative + Statistical Findings"
+          - "Qualitative Error Analysis"
+          - "Honest Limitations & Ethics."
+        introductionBlueprint:
+          - "Para 1: Concrete NLP/language phenomenon or practical failure with an illustrative example."
+          - "Para 2: Why current models/methods fall short and exact gap in prior literature."
+          - "Para 3: Core hypothesis/method stated crisply (explicitly naming tested languages per the Bender Rule)."
+          - "Para 4: Bulleted contributions combining method, empirical finding, and diagnostic/error-analysis insight."
+        classicPitfalls:
+          - "Writing a boilerplate 3-sentence Limitations paragraph instead of substantive scientific boundary analysis."
+          - "Treating Findings-tier work as a failure when ARR explicitly uses Main vs. Findings to balance broad interest vs. focused soundness."
+    matcherKeywords:
+      - acl
+      - arr
+      - "computational linguistics"
+      - nlp
+      - multilingual
+      - semantics
+      - syntax
+      - llm
+      - alignment
+      - evaluation
+  - id: emnlp
+    stagingId: emnlp
+    name: EMNLP
+    fullName: "Conference on Empirical Methods in Natural Language Processing"
+    aliases:
+      - emnlp2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: nlp
+    stylometrySubfield: nlp
+    publisher: acl
+    platform: "OpenReview (ARR Commitment)"
+    reviewModel: "arr_commitment_empirical_and_industry_tracks"
+    rankings:
+      core: "A*"
+      ccf: B
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://2025.emnlp.org/calls/main_conference_papers/"
+      additionalUrls:
+        - "https://aclrollingreview.org/reviewerguidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: acl_latex
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections:
+        - limitations
+        - ethics
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "EMNLP commits ARR review packages (half-point 1.0-5.0 Soundness / Excitement / Overall Assessment + AE meta-review) with EMNLP-specific SAC commitment calibration emphasizing empirical rigor, reproducibility, real-world linguistic evaluation, and strong Industry/Demo tracks."
+      sections:
+        - "ARR Review Package Summary"
+        - "ARR Strengths & Numbered Weaknesses"
+        - "ARR Soundness (1.0 - 5.0)"
+        - "ARR Excitement (1.0 - 5.0)"
+        - "ARR Overall Assessment (1.0 - 5.0)"
+        - "ARR Action Editor Meta-Review & Meta-Score"
+        - "EMNLP Commitment Track Alignment (Main / Findings / Industry / Theme)"
+        - "Statistical Rigor & Empirical Reproducibility Audit"
+        - "Mandatory Limitations & Ethics Compliance"
+      primaryRating:
+        name: "Overall Assessment (ARR + SAC)"
+        scale: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+        scaleType: half_point
+        nativeScaleType: "arr_half_point_1_0_to_5_0_plus_sac_commitment_rank"
+        acceptThreshold: 3.5
+        anchors:
+          - "4.5-5.0: Award candidate / Oral main track"
+          - "3.5-4.0: Main conference competitive band"
+          - "3.0-3.5: Findings competitive band (depends on AE meta-review & track quota)"
+          - "<=2.5: Likely reject; revise in next ARR cycle"
+      subscores:
+        - key: arr_soundness
+          label: "ARR Soundness"
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps; heavily weighted at EMNLP for empirical validity)"
+        - key: arr_excitement
+          label: "ARR Excitement"
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps)"
+        - key: ae_meta_review_score
+          label: "AE Meta-Review Score"
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (decisive during EMNLP SAC commitment ranking)"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Positive"
+        - "4: Quite sure"
+        - "3: Pretty sure"
+        - "2: Willing to defend"
+        - "1: Unsure"
+      decisionTiers:
+        - "Accept (Main Oral)"
+        - "Accept (Main Poster)"
+        - "Accept (Findings of EMNLP)"
+        - Reject
+      specialMandatoryFields:
+        - "Mandatory Limitations section (desk-reject gate)"
+        - "ARR Commitment response addressing any remaining AE meta-review notes"
+        - "Empirical Significance & Reproducibility Checklist (seeds, prompts, hyperparameters, compute)"
+      workflowNotes:
+        rebuttal: "Rebuttal happens in ARR; at EMNLP commitment, authors attach a brief Commitment Comment explaining how ARR feedback was addressed or why the paper fits Main/Findings."
+        revisionOrShepherding: "Revisions happen via iterative ARR resubmission prior to EMNLP commitment deadline."
+        artifactEvaluation: "Strong norm of open evaluation scripts, prompts, and datasets; Resource/Dataset tracks check data documentation cards."
+        deliberationStructure: "ARR Reviewers + AE -> EMNLP Area-Specific SACs re-read borderline meta-reviews (3.0-3.5) and commit papers to Main Oral, Main Poster, Findings, or Reject."
+    communityCulture:
+      unwrittenNorms:
+        - "True to 'Empirical Methods', EMNLP has the highest appetite in *ACL for rigorous empirical studies, negative results, probing/mechanistic analyses, evaluation methodology critiques, and strong datasets—provided statistical controls are ironclad."
+        - "With LLM saturation, EMNLP reviewers ruthlessly penalize papers testing only 1-2 prompts or 1 closed API model without variance/significance testing or open-weights reproducibility."
+        - "A glowing AE meta-review can lift a 3.0/3.5/3.5 paper into Main Conference, while a lukewarm AE meta-review drops a 3.5 average into Findings or Reject."
+      fatalRejectionTriggers:
+        - "Weak empirical controls: single prompt template, single seed, missing statistical significance test (paired bootstrap/McNemar)"
+        - "Evaluating LLM capabilities without checking train/test contamination or prompt leakage"
+        - "Superficial quantitative tables lacking fine-grained linguistic or failure-mode error analysis"
+        - "Committing an unrevised ARR 2.5-3.0 paper hoping SACs will ignore clear Soundness concerns"
+        - "Missing Limitations section or uncalibrated claims"
+      championTriggers:
+        - "Empirical craftsmanship that uncovers a genuine, reproducible insight about language models or human language processing that practitioners immediately cite."
+      storytellingArc:
+        openingMove: "Para 1: Concrete empirical failure or unanswered question in modern NLP/LLMs."
+        requiredNarrativeBeats:
+          - "Empirical Puzzle or Practical NLP Gap"
+          - "Crisp Experimental Hypotheses"
+          - "Controlled Multi-Model/Multi-Prompt Protocol"
+          - "Statistically Significant Results"
+          - "Deep Qualitative Error Taxonomy"
+          - "Actionable Takeaways & Limitations."
+        introductionBlueprint:
+          - "Para 1: Concrete empirical failure or unanswered question in modern NLP/LLMs."
+          - "Para 2: Why prior benchmarks or methods leave the question unresolved."
+          - "Para 3: Your empirical framework/method and exact experimental questions (RQ1-RQ3)."
+          - "Para 4: Sharp empirical findings + error analysis takeaway."
+        classicPitfalls:
+          - "Confusing 'ran 20 benchmarks on GPT-4' with genuine empirical methodology."
+          - "Omitting concrete failure examples—EMNLP reviewers love seeing actual model outputs dissected."
+    matcherKeywords:
+      - emnlp
+      - "empirical nlp"
+      - "language models"
+      - rag
+      - reasoning
+      - prompting
+      - benchmark
+      - "error analysis"
+  - id: naacl
+    stagingId: naacl
+    name: NAACL
+    fullName: "Annual Conference of the Nations of the Americas Chapter of the ACL"
+    aliases:
+      - naacl-hlt
+      - naacl2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: nlp
+    stylometrySubfield: nlp
+    publisher: acl
+    platform: "OpenReview (ARR Commitment)"
+    reviewModel: "arr_commitment_with_theme_and_multilingual_focus"
+    rankings:
+      core: A
+      ccf: B
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://2025.naacl.org/calls/papers/"
+      additionalUrls:
+        - "https://aclrollingreview.org/reviewerguidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 8
+      maxWords: null
+      columns: 2
+      template: acl_latex
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections:
+        - limitations
+        - ethics
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "NAACL commits ARR review packages (1.0-5.0 half-point scales) with dedicated SAC review of Main, Findings, Industry, System Demonstrations, and Americas/multilingual/low-resource NLP tracks."
+      sections:
+        - "ARR Review Summary & Strengths"
+        - "ARR Numbered Weaknesses"
+        - "ARR Soundness (1.0 - 5.0)"
+        - "ARR Excitement (1.0 - 5.0)"
+        - "ARR Overall Assessment (1.0 - 5.0)"
+        - "ARR Action Editor Meta-Review"
+        - "NAACL Track & Scope Fit (Main / Findings / Industry / Demo)"
+        - "Limitations, Reproducibility & Ethics Verification"
+      primaryRating:
+        name: "Overall Assessment (ARR Commitment)"
+        scale: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+        scaleType: half_point
+        nativeScaleType: arr_half_point_1_0_to_5_0_commitment
+        acceptThreshold: 3.5
+        anchors:
+          - "4.5-5.0: Outstanding / Award nomination"
+          - "3.5-4.0: Main Conference acceptance band"
+          - "3.0: Findings acceptance band"
+          - "<=2.5: Below commitment cutoff"
+      subscores:
+        - key: arr_soundness
+          label: "ARR Soundness"
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps)"
+        - key: arr_excitement
+          label: "ARR Excitement"
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps)"
+        - key: ae_meta_score
+          label: "AE Meta-Score"
+          scale:
+            - qualitative
+          scaleNote: "1.0-5.0 (0.5 steps)"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Positive"
+        - "4: Quite sure"
+        - "3: Pretty sure"
+        - "2: Willing to defend"
+        - "1: Unsure"
+      decisionTiers:
+        - "Accept (Main Oral)"
+        - "Accept (Main Poster)"
+        - "Accept (Findings of NAACL)"
+        - Reject
+      specialMandatoryFields:
+        - "Mandatory Limitations section (strict compliance check)"
+        - "Responsible NLP Checklist including language-coverage disclosure"
+        - "Optional opt-in to Findings of NAACL at commitment time"
+      workflowNotes:
+        rebuttal: "Conducted in ARR prior to NAACL commitment; short commitment note allowed for SACs."
+        revisionOrShepherding: "Multi-cycle revision handled in ARR before commitment."
+        artifactEvaluation: "Responsible NLP Checklist + open-source code/data documentation."
+        deliberationStructure: "ARR Reviewers + AE -> NAACL Track SACs & Program Chairs allocate Main Oral / Poster / Findings / Reject."
+    communityCulture:
+      unwrittenNorms:
+        - "Strong community appreciation for human-centered NLP, multilinguality (including Indigenous & low-resource Americas languages), sociolinguistics, and practical applied/industry systems."
+        - "Opting out of Findings when committing a 3.0-3.5 ARR package increases outright rejection risk significantly."
+        - "Reproducibility and clear data/annotator documentation are actively enforced."
+      fatalRejectionTriggers:
+        - "Omitting the mandatory Limitations section or Responsible NLP Checklist"
+        - "Overclaiming cross-lingual generalization from machine-translated test sets without native-speaker quality checks"
+        - "Weak baselines or missing human evaluation on open-ended generation/dialogue tasks"
+        - "Ignoring ARR reviewer soundness objections before committing"
+      championTriggers:
+        - "Well-motivated NLP problem with high methodological integrity, clean human/error analysis, and genuine community utility."
+      storytellingArc:
+        openingMove: "Concrete language challenge -> Clear gap in existing NLP -> Specific contribution & language scope -> Headline findings + practical/scientific impact."
+        requiredNarrativeBeats:
+          - "Grounded Language Problem"
+          - "Clear Research Questions"
+          - "Sound Modeling/Study Protocol"
+          - "Multi-Metric & Human Evaluation"
+          - "Error Analysis & Sociolinguistic/Practical Impact"
+          - "Honest Limitations."
+        introductionBlueprint:
+          - "Concrete language challenge -> Clear gap in existing NLP -> Specific contribution & language scope -> Headline findings + practical/scientific impact."
+        classicPitfalls:
+          - "Relying solely on BLEU/ROUGE or uncalibrated GPT-judge scores for generation quality."
+          - "Treating translation-ese datasets as authentic native multilingual data."
+    matcherKeywords:
+      - naacl
+      - nlp
+      - dialogue
+      - low-resource
+      - multilingual
+      - speech
+      - "human evaluation"
+      - dataset
+  - id: tacl
+    stagingId: tacl
+    name: TACL
+    fullName: "Transactions of the Association for Computational Linguistics"
+    aliases:
+      - transactions-of-the-acl
+    kind: journal
+    isHybridJournalConference: false
+    subfield: nlp
+    stylometrySubfield: nlp
+    publisher: acl
+    platform: "OpenReview / MIT Press Editorial System"
+    reviewModel: "rolling_journal_letter_grades_a_b_c_d_conference_presentation"
+    rankings:
+      core: "A*"
+      ccf: B
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://transacl.org/index.php/tacl/about/submissions"
+      additionalUrls:
+        - "https://transacl.org/index.php/tacl/reviewing-guidelines"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 10
+      maxWords: null
+      columns: 2
+      template: tacl
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - titlesec
+        - savetrees
+        - fullpage
+        - geometry
+      mandatorySections:
+        - limitations
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "TACL is NLP's flagship archival journal (7-10 page main text + unlimited references/appendices, published by MIT Press with optional presentation at ACL/EMNLP/NAACL). Uses Action Editor letter-grade decisions (a), (b), (c), (d) with a strict 1-year moratorium on (d) rejections."
+      sections:
+        - "Summary of Paper"
+        - "Originality & Archival Significance"
+        - "Technical Soundness & Methodological Rigor"
+        - "Clarity, Exposition & Literature Context"
+        - "Detailed Major Concerns (Must Address for Acceptance)"
+        - "Minor Comments & Suggestions"
+        - "Recommended Decision Category (a / b / c / d)"
+        - "Reviewer Confidence"
+        - "Confidential Comments to Action Editor"
+      primaryRating:
+        name: "Action Editor Grade"
+        scale:
+          - a
+          - b
+          - c
+          - d
+        scaleType: letter
+        nativeScaleType: tacl_letter_decision_a_b_c_d
+        acceptThreshold: b
+        anchors:
+          - "(a) Accept as is (or trivial typo fixes)"
+          - "(b) Conditional Accept / Minor Revisions (short ~2-month turnaround, AE-checked)"
+          - "(c) Reject with Encouragement to Revise and Resubmit (3-6 month window; same AE/reviewers re-evaluate)"
+          - "(d) Outright Reject (triggers mandatory 1-year resubmission moratorium)"
+      subscores:
+        - key: archival_significance_depth
+          label: "Archival Significance & Depth"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative scholarly rubric (higher bar than conference main track)"
+        - key: soundness_experimental_rigor
+          label: "Soundness & Experimental Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative detailed referee report"
+        - key: writing_self_contained_clarity
+          label: "Writing & Self-Contained Clarity"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative scholarly rubric"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: Quite sure"
+        - "3: Pretty sure"
+        - "2: Low"
+        - "1: Guessing"
+      decisionTiers:
+        - "(a) Accept"
+        - "(b) Conditional Accept / Minor Revision"
+        - "(c) Reject with Encouragement to R&R"
+        - "(d) Outright Reject (1-yr moratorium)"
+      specialMandatoryFields:
+        - "Strict 7-10 page main text (longer than ACL 8-page limit, archival completeness expected)"
+        - "Decision (c) R&R requires comprehensive point-by-point response letter and revised manuscript within 3-6 months"
+        - "Decision (d) carries a strict 12-month lockout before any related resubmission"
+      workflowNotes:
+        rebuttal: "No 5-day conference rebuttal; instead uses formal journal revision cycles under (b) Minor Revision or (c) Revise & Resubmit with full response letter."
+        revisionOrShepherding: "Action Editor manages (b) conditional edits directly (<=2 months) and routes (c) R&R back to original referees (typically max one (c) round)."
+        artifactEvaluation: "High expectation of reproducible code, datasets, and exact experimental details; no formal AE badge."
+        deliberationStructure: "Editors-in-Chief -> Handling Action Editor (AE) assigns 3 senior referees -> AE issues letter decision (a/b/c/d) -> Accepted authors may present at ACL/EMNLP/NAACL."
+    communityCulture:
+      unwrittenNorms:
+        - "TACL's 10-page archival standard expects substantially more thorough analysis, broader experiments, and deeper linguistic/theoretical synthesis than an 8-page conference paper—'rushing a conference draft to TACL' frequently draws a painful (d) 1-year lockout."
+        - "Decision (c) is NOT a soft rejection; many of TACL's best-known papers pass through a rigorous (c) R&R round where authors execute substantial new experiments and win (a)/(b)."
+        - "Because there is no short conference rebuttal, self-contained clarity and preempting obvious objections inside the manuscript are paramount."
+      fatalRejectionTriggers:
+        - "Submitting an incremental or narrow conference-style paper unworthy of TACL's archival bar (triggers (d) 1-year moratorium)"
+        - "Superficial R&R response to a (c) decision that fails to perform the requested core experiments or theoretical fixes"
+        - "Weak statistical validation, missing human evaluation, or narrow dataset scope"
+        - "Poor writing organization or incomplete scholarly literature review"
+      championTriggers:
+        - "Enduring scientific maturity—a paper an NLP researcher will still assign in a PhD seminar five years later."
+      storytellingArc:
+        openingMove: "Use the 10-page canvas deliberately: motivate an enduring NLP question, articulate clear hypotheses, preview comprehensive evidence, and explicitly outline the paper's archival contribution."
+        requiredNarrativeBeats:
+          - "Foundational NLP Research Problem"
+          - "Deep Literature Synthesis"
+          - "Principled Framework / Formalism"
+          - "Extensive Multi-Setting Empirical & Human Validation"
+          - "Comprehensive Error & Ablation Analysis"
+          - "Enduring Archival Synthesis & Limitations."
+        introductionBlueprint:
+          - "Use the 10-page canvas deliberately: motivate an enduring NLP question, articulate clear hypotheses, preview comprehensive evidence, and explicitly outline the paper's archival contribution."
+        classicPitfalls:
+          - "Using TACL to bypass a missed ACL deadline with an under-baked draft (risks a 12-month moratorium)."
+          - "Failing to clearly distinguish major vs. minor fixes in a (c) resubmission response letter."
+    matcherKeywords:
+      - tacl
+      - "computational linguistics"
+      - "archival nlp"
+      - "linguistic theory"
+      - "deep analysis"
+      - semantics
+      - discourse

@@ -1,0 +1,458 @@
+import { createHash } from 'node:crypto';
+
+const DEFAULT_MAX_DOSSIER_CHARS = 120_000;
+
+const ANCHOR_ESCAPE_RE = /<<<\s*DOSSIER\b|END\s*>>>|BEGIN\s*>>>/gi;
+
+const EVAL_KEYWORDS_RE = /\b(experiment|experiments|evaluation|results|benchmark|benchmarks|ablation|ablations|dataset|datasets|baseline|baselines|theorem|proof|lemma|proposition|user study|empirical|measurement|throughput|latency|accuracy|f1|auc|table\s+\d|figure\s+\d)\b/i;
+
+const LIMITATIONS_RE = /\b(limitation|limitations|threats to validity|broader impact|future work|failure mode|failure cases|caveat|caveats)\b/i;
+const ETHICS_RE = /\b(ethic|ethics|ethical|responsible disclosure|irb|institutional review board|privacy|consent|open science|dual-use|societal impact)\b/i;
+const ABLATION_RE = /\b(ablation|ablations|ablate|component analysis|sensitivity analysis)\b/i;
+const ERROR_BAR_RE = /(?:±|\+\/-|\\pm|\bstd\b|\bstandard deviation\b|\bconfidence interval\b|\berror bars?\b|\bmulti-?seed\b|\b\d+\s+seeds?\b|\bp\s*[<=>]\s*0\.\d)/i;
+const ARTIFACT_RE = /\b(artifact|replication package|source code|code is available|anonymous repository|open-?source|reproducib|docker|zenodo|supplementary material)\b/i;
+const THREAT_MODEL_RE = /\b(threat model|adversary|attacker|trust boundary|adaptive attack|out-of-scope|security model|security assumption)\b/i;
+const PROOF_RE = /\\begin\{(?:proof|theorem|lemma|proposition|corollary)\}|\b(?:theorem|lemma|proof|corollary)\s+\d/i;
+const REAL_WORKLOAD_RE = /\b(production trace|real-world workload|spec\s*cpu|ycsb|tpc-[ch]|linux kernel|real-world application|real robot|deployment|datacenter trace|end-to-end system)\b/i;
+const BASELINE_RE = /\b(baseline|baselines|state-of-the-art|sota|compared against|outperforms|prior work|prior methods)\b/i;
+
+function normalizeText(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+}
+
+function countWords(text) {
+  if (!text) return 0;
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+export function estimateTokens(text) {
+  const s = typeof text === 'string' ? text : '';
+  if (!s) return 0;
+  const chars = s.length;
+  const words = countWords(s);
+  return Math.ceil(Math.max(chars / 3.8, words * 1.32));
+}
+
+function sanitizeUntrustedEnvelopeMarkers(text) {
+  if (!text) return '';
+  return text.replace(ANCHOR_ESCAPE_RE, (match) => `[ESCAPED:${match.replace(/[<>]/g, '')}]`);
+}
+
+export function wrapUntrustedEnvelope(rawText, hash16) {
+  const safeHash = String(hash16 || '0000000000000000').slice(0, 16);
+  const sanitized = sanitizeUntrustedEnvelopeMarkers(normalizeText(rawText));
+  return [
+    `<<<DOSSIER ${safeHash} BEGIN>>>`,
+    sanitized,
+    `<<<DOSSIER ${safeHash} END>>>`
+  ].join('\n');
+}
+
+function extractEquations(manuscriptText) {
+  if (!manuscriptText) return [];
+  const equations = [];
+  const patterns = [
+    /\\begin\{(equation\*?|align\*?|gather\*?|eqnarray\*?)\}([\s\S]*?)\\end\{\1\}/g,
+    /\$\$([\s\S]*?)\$\$/g,
+    /\\\[([\s\S]*?)\\\]/g
+  ];
+  const found = [];
+  for (const re of patterns) {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(manuscriptText)) !== null) {
+      const body = normalizeText(m[2] !== undefined ? m[2] : m[1]);
+      if (body.length >= 3) {
+        found.push({ offset: m.index, text: body });
+      }
+    }
+  }
+  found.sort((a, b) => a.offset - b.offset);
+
+  const seen = new Set();
+  let idx = 1;
+  for (const item of found) {
+    const key = `${item.offset}:${item.text.slice(0, 48)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    equations.push({
+      index: idx,
+      anchor: `[EQ:${idx}]`,
+      kind: 'equation',
+      title: `Equation ${idx}`,
+      text: item.text.slice(0, 600),
+      wordCount: countWords(item.text)
+    });
+    idx += 1;
+    if (idx > 60) break;
+  }
+  return equations;
+}
+
+function extractFallbackSections(manuscriptText) {
+  if (!manuscriptText) return [];
+  const headingMatches = [];
+  const latexRe = /^\\(?:sub)?section\*?\{([^}]{1,160})\}/gm;
+  const mdRe = /^(#{1,3})\s+(.{1,160})$/gm;
+
+  let m;
+  while ((m = latexRe.exec(manuscriptText)) !== null) {
+    headingMatches.push({ offset: m.index, title: m[1].trim(), level: m[0].startsWith('\\sub') ? 2 : 1 });
+  }
+  if (headingMatches.length === 0) {
+    while ((m = mdRe.exec(manuscriptText)) !== null) {
+      headingMatches.push({ offset: m.index, title: m[2].trim(), level: m[1].length });
+    }
+  }
+
+  if (headingMatches.length === 0) {
+    return [{
+      index: 1,
+      anchor: '[SEC:1]',
+      kind: 'section',
+      title: 'Main Body',
+      level: 1,
+      text: manuscriptText,
+      wordCount: countWords(manuscriptText)
+    }];
+  }
+
+  headingMatches.sort((a, b) => a.offset - b.offset);
+  const blocks = [];
+  for (let i = 0; i < headingMatches.length; i += 1) {
+    const start = headingMatches[i].offset;
+    const end = i + 1 < headingMatches.length ? headingMatches[i + 1].offset : manuscriptText.length;
+    const slice = normalizeText(manuscriptText.slice(start, end));
+    blocks.push({
+      index: i + 1,
+      anchor: `[SEC:${i + 1}]`,
+      kind: 'section',
+      title: headingMatches[i].title,
+      level: headingMatches[i].level,
+      text: slice,
+      wordCount: countWords(slice)
+    });
+  }
+  return blocks;
+}
+
+function extractFallbackCaptions(manuscriptText) {
+  if (!manuscriptText) return [];
+  const blocks = [];
+  let figIdx = 1;
+  let tabIdx = 1;
+  const envRe = /\\begin\{(figure\*?|table\*?)\}([\s\S]*?)\\end\{\1\}/g;
+  let m;
+  while ((m = envRe.exec(manuscriptText)) !== null) {
+    const isTable = m[1].startsWith('table');
+    const capMatch = /\\caption(?:\[[^\]]*\])?\{([\s\S]*?)\}/.exec(m[2]);
+    if (!capMatch) continue;
+    const capText = normalizeText(capMatch[1]);
+    if (!capText) continue;
+    if (isTable) {
+      blocks.push({
+        index: tabIdx,
+        anchor: `[TAB:${tabIdx}]`,
+        kind: 'table',
+        title: `Table ${tabIdx}`,
+        text: capText,
+        wordCount: countWords(capText)
+      });
+      tabIdx += 1;
+    } else {
+      blocks.push({
+        index: figIdx,
+        anchor: `[FIG:${figIdx}]`,
+        kind: 'figure',
+        title: `Figure ${figIdx}`,
+        text: capText,
+        wordCount: countWords(capText)
+      });
+      figIdx += 1;
+    }
+  }
+  return blocks;
+}
+
+export function sliceManuscriptBlocks(manuscript, tier0Report = null, opts = {}) {
+  const rawText = typeof manuscript === 'string'
+    ? normalizeText(manuscript)
+    : normalizeText(manuscript?.manuscriptText || manuscript?.text || '');
+
+  const blocks = [];
+
+  if (Array.isArray(manuscript?.sections) && manuscript.sections.length > 0) {
+    for (let i = 0; i < manuscript.sections.length; i += 1) {
+      const sec = manuscript.sections[i];
+      const idx = Number.isInteger(sec.index) ? sec.index : i + 1;
+      const anchor = typeof sec.anchor === 'string' && sec.anchor.startsWith('[')
+        ? sec.anchor
+        : `[SEC:${idx}]`;
+      let secText = normalizeText(sec.text || '');
+      if (!secText && rawText && Number.isInteger(sec.startOffset) && Number.isInteger(sec.endOffset) && sec.endOffset > sec.startOffset) {
+        secText = normalizeText(rawText.slice(sec.startOffset, sec.endOffset));
+      }
+      blocks.push({
+        index: idx,
+        anchor,
+        kind: 'section',
+        title: normalizeText(sec.title || `Section ${idx}`),
+        level: Number.isInteger(sec.level) ? sec.level : 1,
+        text: secText,
+        wordCount: Number.isFinite(sec.wordCount) ? sec.wordCount : countWords(secText)
+      });
+    }
+  } else if (rawText) {
+    blocks.push(...extractFallbackSections(rawText));
+  }
+
+  if (Array.isArray(manuscript?.captions) && manuscript.captions.length > 0) {
+    let figIdx = 1;
+    let tabIdx = 1;
+    for (const cap of manuscript.captions) {
+      const isTable = String(cap.kind || '').toLowerCase() === 'table';
+      const idx = Number.isInteger(cap.index) ? cap.index : (isTable ? tabIdx : figIdx);
+      const anchor = typeof cap.anchor === 'string' && cap.anchor.startsWith('[')
+        ? cap.anchor
+        : (isTable ? `[TAB:${idx}]` : `[FIG:${idx}]`);
+      const text = normalizeText(cap.text || '');
+      if (!text) continue;
+      blocks.push({
+        index: idx,
+        anchor,
+        kind: isTable ? 'table' : 'figure',
+        title: isTable ? `Table ${idx}` : `Figure ${idx}`,
+        text,
+        wordCount: countWords(text)
+      });
+      if (isTable) tabIdx += 1;
+      else figIdx += 1;
+    }
+  } else if (rawText) {
+    blocks.push(...extractFallbackCaptions(rawText));
+  }
+
+  const eqBlocks = extractEquations(rawText);
+  blocks.push(...eqBlocks);
+
+  if (tier0Report && typeof tier0Report === 'object') {
+    const summary = tier0Report.summary || {};
+    const findings = Array.isArray(tier0Report.findings) ? tier0Report.findings : [];
+    const lines = [
+      `Tier-0 Preflight Verdict: ${tier0Report.verdict || 'UNKNOWN'} (blockers=${summary.blockers ?? 0}, warnings=${summary.warnings ?? 0}, info=${summary.info ?? 0})`,
+      `Estimated Body Pages: ${summary.estimatedBodyPages ?? 'n/a'} | Body Words: ${summary.bodyWords ?? 'n/a'} | Statcheck Issues: ${summary.statInconsistencies ?? 0} | Code Leakage: ${summary.codeLeakFindings ?? 0} | Citation Issues: ${summary.citationIssues ?? 0}`
+    ];
+    for (const f of findings.slice(0, 25)) {
+      lines.push(`- [${f.severity || 'INFO'}] ${f.code || f.id || 'FINDING'} (${f.anchor || '[TIER0]'}): ${normalizeText(f.message || '')}`);
+    }
+    const tier0Text = lines.join('\n');
+    blocks.push({
+      index: 1,
+      anchor: '[TIER0]',
+      kind: 'tier0',
+      title: 'Deterministic Tier-0 Preflight Findings',
+      text: tier0Text,
+      wordCount: countWords(tier0Text)
+    });
+  }
+
+  if (opts.deaiReport && typeof opts.deaiReport === 'object') {
+    const r = opts.deaiReport;
+    const lines = [
+      `Pre-2023 De-AI Audit: overallFlavorIndex=${r.overallFlavorIndex ?? 'n/a'}, riskBand=${r.riskBand || 'UNKNOWN'}, subfield=${r.subfield || 'n/a'}`
+    ];
+    const topDeai = Array.isArray(r.findings) ? r.findings.slice(0, 8) : [];
+    for (const f of topDeai) {
+      lines.push(`- [${f.severity || 'INFO'}] ${f.signalId || f.id} (${f.anchor || '[SEC:1]'}): ${normalizeText(f.whyReviewersNotice || '')}`);
+    }
+    const deaiText = lines.join('\n');
+    blocks.push({
+      index: 1,
+      anchor: '[DEAI]',
+      kind: 'deai',
+      title: 'Empirical Pre-2023 Stylometry Summary',
+      text: deaiText,
+      wordCount: countWords(deaiText)
+    });
+  }
+
+  return blocks;
+}
+
+function detectIncompletePackage(title, abstract, rawText, blocks) {
+  const reasons = [];
+  const sectionBlocks = blocks.filter((b) => b.kind === 'section');
+  const totalWords = countWords(rawText) || sectionBlocks.reduce((acc, b) => acc + (b.wordCount || 0), 0);
+
+  if (!abstract || countWords(abstract) < 15) {
+    reasons.push('Missing or severely truncated Abstract (< 15 words).');
+  }
+  if (sectionBlocks.length < 2 && totalWords < 350) {
+    reasons.push('Insufficient manuscript section structure (< 2 sections and < 350 body words).');
+  }
+  const combinedHeadingsAndBody = `${sectionBlocks.map((s) => s.title).join(' ')}\n${rawText}`;
+  if (!EVAL_KEYWORDS_RE.test(combinedHeadingsAndBody)) {
+    reasons.push('No empirical evaluation, benchmark, user study, or formal proof section detected.');
+  }
+  if (!title || title.length < 4) {
+    reasons.push('Missing manuscript title.');
+  }
+  return {
+    incompletePackage: reasons.length > 0,
+    incompleteReasons: reasons
+  };
+}
+
+function extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manuscript) {
+  const combined = `${abstract}\n${rawText}\n${blocks.map((b) => `${b.title} ${b.text}`).join('\n')}`;
+  const sectionTitles = blocks.filter((b) => b.kind === 'section').map((b) => b.title).join(' ');
+  const t0Summary = tier0Report?.summary || {};
+  const t0Findings = Array.isArray(tier0Report?.findings) ? tier0Report.findings : [];
+
+  return {
+    hasLimitations: LIMITATIONS_RE.test(sectionTitles) || LIMITATIONS_RE.test(combined),
+    hasEthics: ETHICS_RE.test(sectionTitles) || ETHICS_RE.test(combined),
+    hasAblations: ABLATION_RE.test(combined),
+    hasErrorBars: ERROR_BAR_RE.test(combined),
+    hasCodeOrArtifact: ARTIFACT_RE.test(combined) || (Array.isArray(manuscript?.codeFiles) && manuscript.codeFiles.length > 0),
+    hasThreatModel: THREAT_MODEL_RE.test(combined),
+    hasProofs: PROOF_RE.test(combined),
+    hasRealWorkloads: REAL_WORKLOAD_RE.test(combined),
+    hasBaselines: BASELINE_RE.test(combined),
+    tier0Blockers: Number(t0Summary.blockers || 0),
+    tier0Warnings: Number(t0Summary.warnings || 0),
+    statInconsistencies: Number(t0Summary.statInconsistencies || 0),
+    codeLeakFindings: Number(t0Summary.codeLeakFindings || 0),
+    citationIssues: Number(t0Summary.citationIssues || 0),
+    tier0Codes: t0Findings.map((f) => f.code).filter(Boolean)
+  };
+}
+
+function renderBlocksWithBudget(title, abstract, blocks, maxChars) {
+  const headerLines = [
+    `TITLE: ${title || '(Untitled Manuscript)'}`,
+    `ABSTRACT:\n${abstract || '(No abstract provided)'}`,
+    ''
+  ];
+  const headerText = headerLines.join('\n');
+
+  const renderedBlocks = blocks.map((b) => {
+    const label = b.title ? `${b.anchor} ${b.title}` : b.anchor;
+    return `${label}\n${b.text}`;
+  });
+
+  const fullText = `${headerText}${renderedBlocks.join('\n\n')}`.trim();
+  if (fullText.length <= maxChars) {
+    return { plainText: fullText, truncated: false };
+  }
+
+  const reservedTail = blocks
+    .filter((b) => b.kind === 'tier0' || b.kind === 'deai')
+    .map((b) => `${b.anchor} ${b.title}\n${b.text}`)
+    .join('\n\n');
+
+  const bodyBlocks = blocks.filter((b) => b.kind !== 'tier0' && b.kind !== 'deai');
+  const availableForBody = Math.max(2000, maxChars - headerText.length - reservedTail.length - 400);
+  const perBlockFloor = Math.max(300, Math.floor(availableForBody / Math.max(1, bodyBlocks.length)));
+
+  const kept = [];
+  let used = 0;
+  for (const b of bodyBlocks) {
+    const label = b.title ? `${b.anchor} ${b.title}` : b.anchor;
+    const rawBlock = `${label}\n${b.text}`;
+    if (used + rawBlock.length <= availableForBody) {
+      kept.push(rawBlock);
+      used += rawBlock.length + 2;
+    } else {
+      const remaining = Math.max(200, Math.min(perBlockFloor, availableForBody - used));
+      const trimmedBody = b.text.slice(0, remaining);
+      kept.push(`${label}\n${trimmedBody}\n[TRUNCATED FOR TOKEN BUDGET]`);
+      used += trimmedBody.length + label.length + 32;
+    }
+    if (used >= availableForBody) break;
+  }
+
+  const assembled = [headerText.trim(), ...kept, reservedTail].filter(Boolean).join('\n\n');
+  return { plainText: assembled, truncated: true };
+}
+
+export function buildDossier(manuscript, venueSpec = null, tier0Report = null, opts = {}) {
+  const maxChars = Number.isFinite(opts.maxChars) && opts.maxChars >= 2000
+    ? Math.floor(opts.maxChars)
+    : DEFAULT_MAX_DOSSIER_CHARS;
+
+  const isStringInput = typeof manuscript === 'string';
+  const rawText = isStringInput
+    ? normalizeText(manuscript)
+    : normalizeText(manuscript?.manuscriptText || manuscript?.text || '');
+  const title = isStringInput
+    ? 'Untitled Manuscript'
+    : normalizeText(manuscript?.title || 'Untitled Manuscript');
+  const abstract = isStringInput
+    ? ''
+    : normalizeText(manuscript?.abstract || '');
+
+  const blocks = sliceManuscriptBlocks(manuscript, tier0Report, opts);
+  const { plainText, truncated } = renderBlocksWithBudget(title, abstract, blocks, maxChars);
+
+  const canonicalDigestInput = JSON.stringify({
+    title,
+    abstract,
+    contentSha256: (!isStringInput && manuscript?.contentSha256) ? manuscript.contentSha256 : null,
+    blocks: blocks.map((b) => ({ anchor: b.anchor, kind: b.kind, title: b.title, text: b.text }))
+  });
+  const dossierSha256 = createHash('sha256').update(canonicalDigestInput, 'utf8').digest('hex');
+  const envelopeHash16 = dossierSha256.slice(0, 16);
+  const envelopedText = wrapUntrustedEnvelope(plainText, envelopeHash16);
+  const estimatedTokens = estimateTokens(envelopedText);
+
+  const { incompletePackage, incompleteReasons } = detectIncompletePackage(title, abstract, rawText, blocks);
+  const manuscriptSignals = extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manuscript);
+
+  const sectionCount = blocks.filter((b) => b.kind === 'section').length;
+  const figureCount = blocks.filter((b) => b.kind === 'figure').length;
+  const tableCount = blocks.filter((b) => b.kind === 'table').length;
+  const equationCount = blocks.filter((b) => b.kind === 'equation').length;
+  const bodyWords = (!isStringInput && Number.isFinite(manuscript?.metrics?.bodyWords))
+    ? manuscript.metrics.bodyWords
+    : countWords(rawText);
+
+  return {
+    schemaVersion: '1.0.0',
+    dossierSha256,
+    envelopeHash16,
+    estimatedTokens,
+    incompletePackage,
+    incompleteReasons,
+    truncated,
+    venueId: venueSpec?.id || null,
+    title,
+    abstract,
+    blocks,
+    anchorIndex: blocks.map((b) => b.anchor),
+    sectionsSummary: blocks
+      .filter((b) => b.kind === 'section')
+      .map((b) => ({ anchor: b.anchor, title: b.title, wordCount: b.wordCount })),
+    tier0Summary: tier0Report?.summary || null,
+    metrics: {
+      bodyWords,
+      estimatedBodyPages: (!isStringInput && Number.isFinite(manuscript?.metrics?.estimatedBodyPages))
+        ? manuscript.metrics.estimatedBodyPages
+        : Number((bodyWords / 650).toFixed(1)),
+      sectionCount,
+      figureCount,
+      tableCount,
+      equationCount,
+      codeFileCount: Array.isArray(manuscript?.codeFiles) ? manuscript.codeFiles.length : 0,
+      bibEntryCount: (!isStringInput && Number.isFinite(manuscript?.metrics?.bibEntryCount))
+        ? manuscript.metrics.bibEntryCount
+        : 0
+    },
+    manuscriptSignals,
+    plainText,
+    envelopedText
+  };
+}

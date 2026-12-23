@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-label="AreaChair layered architecture diagram (dark theme)">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect x="2" y="2" width="1196" height="476" rx="16" fill="#111113" stroke="#2d2d34" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="38" class="sans" font-size="18" font-weight="700" fill="#f4f1ea">AreaChair End-to-End Architecture</text>
+  <text x="32" y="58" class="mono" font-size="11.5" fill="#a7a299">Deterministic $0 local gates precede isolated multi-seat deliberation and an un-overridable Area Chair math gate</text>
+
+  <!-- STAGE 1: Multi-Format Ingest -->
+  <rect x="24" y="82" width="204" height="304" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <rect x="24" y="82" width="204" height="34" rx="12" fill="#202026"/>
+  <rect x="24" y="102" width="204" height="14" fill="#202026"/>
+  <text x="38" y="103" class="mono" font-size="10.5" font-weight="700" fill="#d97757">01 · INGEST ($0)</text>
+  <text x="38" y="138" class="sans" font-size="13.5" font-weight="700" fill="#f4f1ea">Multi-Format Loader</text>
+  <text x="38" y="160" class="mono" font-size="10.5" fill="#a7a299">.tex  .zip  .tar.gz</text>
+  <text x="38" y="177" class="mono" font-size="10.5" fill="#a7a299">.pdf  .docx  .md  .ipynb</text>
+  <line x1="38" y1="194" x2="214" y2="194" stroke="#26262d"/>
+  <text x="38" y="216" class="sans" font-size="11.5" fill="#d6d2c9">• 100% in-memory parse</text>
+  <text x="38" y="236" class="sans" font-size="11.5" fill="#d6d2c9">• Zip/Tar-Slip guards</text>
+  <text x="38" y="256" class="sans" font-size="11.5" fill="#d6d2c9">• Overlap bomb block</text>
+  <text x="38" y="276" class="sans" font-size="11.5" fill="#d6d2c9">• 20 MiB inflate cap</text>
+  <text x="38" y="296" class="sans" font-size="11.5" fill="#d6d2c9">• Anchors [SEC/FIG/TAB]</text>
+  <rect x="38" y="338" width="176" height="32" rx="6" fill="#202026" stroke="#34343e"/>
+  <text x="126" y="358" text-anchor="middle" class="mono" font-size="10" fill="#79c0ff">SHA-256 Envelope</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="228" y1="234" x2="246" y2="234" stroke="#d97757" stroke-width="2"/>
+  <polygon points="244,229 252,234 244,239" fill="#d97757"/>
+
+  <!-- STAGE 2: $0 Tier-0 & De-AI -->
+  <rect x="254" y="82" width="212" height="304" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <rect x="254" y="82" width="212" height="34" rx="12" fill="#202026"/>
+  <rect x="254" y="102" width="212" height="14" fill="#202026"/>
+  <text x="268" y="103" class="mono" font-size="10.5" font-weight="700" fill="#3fb950">02 · PREFLIGHT &amp; DE-AI ($0)</text>
+  <text x="268" y="138" class="sans" font-size="13.5" font-weight="700" fill="#f4f1ea">10 Desk-Reject Gates</text>
+  <text x="268" y="160" class="sans" font-size="11.5" fill="#d6d2c9">• Exact statcheck (t/F/r/z/χ²)</text>
+  <text x="268" y="179" class="sans" font-size="11.5" fill="#d6d2c9">• Python/R split-leak scan</text>
+  <text x="268" y="198" class="sans" font-size="11.5" fill="#d6d2c9">• Blinding &amp; banned pkgs</text>
+  <text x="268" y="217" class="sans" font-size="11.5" fill="#d6d2c9">• Retracted datasets &amp; Bib</text>
+  <line x1="268" y1="234" x2="452" y2="234" stroke="#26262d"/>
+  <text x="268" y="256" class="sans" font-size="13" font-weight="700" fill="#f4f1ea">Pre-2023 De-AI Radar</text>
+  <text x="268" y="276" class="sans" font-size="11.5" fill="#d6d2c9">• 656 clean human papers</text>
+  <text x="268" y="295" class="sans" font-size="11.5" fill="#d6d2c9">• 33 signals across 4 layers</text>
+  <text x="268" y="314" class="sans" font-size="11.5" fill="#d6d2c9">• Blocks Tier-D snake oil</text>
+  <rect x="268" y="338" width="184" height="32" rx="6" fill="#14291c" stroke="#3fb950" stroke-opacity="0.45"/>
+  <text x="360" y="358" text-anchor="middle" class="mono" font-size="10" fill="#3fb950">52-Venue Auto-Match</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="466" y1="234" x2="484" y2="234" stroke="#d97757" stroke-width="2"/>
+  <polygon points="482,229 490,234 482,239" fill="#d97757"/>
+
+  <!-- STAGE 3: Dual-Mode Mini-Roundtable -->
+  <rect x="492" y="82" width="248" height="304" rx="12" fill="#18181c" stroke="#d97757" stroke-opacity="0.65"/>
+  <rect x="492" y="82" width="248" height="34" rx="12" fill="#2f1f1a"/>
+  <rect x="492" y="102" width="248" height="14" fill="#2f1f1a"/>
+  <text x="506" y="103" class="mono" font-size="10.5" font-weight="700" fill="#d97757">03 · DUAL-MODE ROUNDTABLE</text>
+
+  <!-- Mode A Box -->
+  <rect x="506" y="128" width="220" height="84" rx="8" fill="#202026" stroke="#34343e"/>
+  <text x="518" y="148" class="mono" font-size="10.5" font-weight="700" fill="#79c0ff">MODE A · REAL AGENTS</text>
+  <text x="518" y="168" class="sans" font-size="11.5" fill="#f4f1ea">Claude Code · Codex · AG · PI</text>
+  <text x="518" y="186" class="mono" font-size="10" fill="#a7a299">JOIN.md + 1-tool stdio MCP</text>
+  <text x="518" y="202" class="mono" font-size="10" fill="#a7a299">Zero host config edits</text>
+
+  <!-- Mode B Box -->
+  <rect x="506" y="222" width="220" height="84" rx="8" fill="#202026" stroke="#34343e"/>
+  <text x="518" y="242" class="mono" font-size="10.5" font-weight="700" fill="#d29922">MODE B · ISOLATED BYOK</text>
+  <text x="518" y="262" class="sans" font-size="11.5" fill="#f4f1ea">OpenAI · Anthropic · Gemini</text>
+  <text x="518" y="280" class="mono" font-size="10" fill="#a7a299">DeepSeek · Ollama ($0) · Mock</text>
+  <text x="518" y="296" class="mono" font-size="10" fill="#a7a299">1+N KV cache + Seat-2 tripwire</text>
+
+  <!-- Shared Courtroom Bar -->
+  <rect x="506" y="318" width="220" height="52" rx="8" fill="#231618" stroke="#f85149" stroke-opacity="0.5"/>
+  <text x="616" y="338" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#f85149">SHARED ANTI-FLUFF KILL CAM</text>
+  <text x="616" y="357" text-anchor="middle" class="mono" font-size="9.5" fill="#d6d2c9">R1 Seal -> R2 Quotes -> R3 Flips</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="740" y1="234" x2="758" y2="234" stroke="#d97757" stroke-width="2"/>
+  <polygon points="756,229 764,234 756,239" fill="#d97757"/>
+
+  <!-- STAGE 4: Un-Overridable AC Math Gate -->
+  <rect x="766" y="82" width="204" height="304" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <rect x="766" y="82" width="204" height="34" rx="12" fill="#202026"/>
+  <rect x="766" y="102" width="204" height="14" fill="#202026"/>
+  <text x="780" y="103" class="mono" font-size="10.5" font-weight="700" fill="#f85149">04 · AC MATH GATE</text>
+  <text x="780" y="138" class="sans" font-size="13.5" font-weight="700" fill="#f4f1ea">Deterministic Rules</text>
+  <text x="780" y="162" class="sans" font-size="11.5" fill="#d6d2c9">• Forced stance {-3..+3}</text>
+  <text x="780" y="182" class="sans" font-size="11.5" fill="#d6d2c9">• 10-dim floor D_min &gt;= 1</text>
+  <text x="780" y="202" class="sans" font-size="11.5" fill="#d6d2c9">• Severity Score Cap</text>
+  <text x="780" y="222" class="sans" font-size="11.5" fill="#d6d2c9">• High-Conf Reject Veto</text>
+  <text x="780" y="242" class="sans" font-size="11.5" fill="#d6d2c9">• Spread &gt;= 4 arbitration</text>
+  <text x="780" y="262" class="sans" font-size="11.5" fill="#d6d2c9">• Rubber-stamp N_min=14</text>
+  <text x="780" y="282" class="sans" font-size="11.5" fill="#d6d2c9">• Anti-reviewer-shopping</text>
+  <rect x="780" y="338" width="176" height="32" rx="6" fill="#2e1718" stroke="#f85149" stroke-opacity="0.45"/>
+  <text x="868" y="358" text-anchor="middle" class="mono" font-size="10" fill="#f85149">AC Cannot Override</text>
+
+  <!-- Arrow 4->5 -->
+  <line x1="970" y1="234" x2="988" y2="234" stroke="#d97757" stroke-width="2"/>
+  <polygon points="986,229 994,234 986,239" fill="#d97757"/>
+
+  <!-- STAGE 5: Revision & Rebuttal Coach -->
+  <rect x="996" y="82" width="180" height="304" rx="12" fill="#18181c" stroke="#2d2d34"/>
+  <rect x="996" y="82" width="180" height="34" rx="12" fill="#202026"/>
+  <rect x="996" y="102" width="180" height="14" fill="#202026"/>
+  <text x="1010" y="103" class="mono" font-size="10.5" font-weight="700" fill="#3fb950">05 · COACH &amp; UI</text>
+  <text x="1010" y="138" class="sans" font-size="13.5" font-weight="700" fill="#f4f1ea">Actionable Output</text>
+  <text x="1010" y="162" class="sans" font-size="11.5" fill="#d6d2c9">• P0-&gt;P2 Revision Plan</text>
+  <text x="1010" y="182" class="sans" font-size="11.5" fill="#d6d2c9">• Honest 4-way routing</text>
+  <text x="1010" y="202" class="sans" font-size="11.5" fill="#d6d2c9">• Venue Story Playbook</text>
+  <text x="1010" y="222" class="sans" font-size="11.5" fill="#d6d2c9">• Rebuttal Flip Sim</text>
+  <text x="1010" y="242" class="sans" font-size="11.5" fill="#d6d2c9">• Cross-Venue Diff</text>
+  <text x="1010" y="262" class="sans" font-size="11.5" fill="#d6d2c9">• 127.0.0.1 Studio UI</text>
+  <text x="1010" y="282" class="sans" font-size="11.5" fill="#d6d2c9">• 0.3s ANSI TUI + HTML</text>
+  <rect x="1010" y="338" width="152" height="32" rx="6" fill="#202026" stroke="#34343e"/>
+  <text x="1086" y="358" text-anchor="middle" class="mono" font-size="10" fill="#f4f1ea">6 Agent Skills</text>
+
+  <!-- Bottom Hard Security & Engineering Invariants Ribbon -->
+  <rect x="24" y="406" width="1152" height="50" rx="10" fill="#18181c" stroke="#2d2d34"/>
+  <text x="42" y="435" class="mono" font-size="10.5" font-weight="700" fill="#d97757">HARD INVARIANTS</text>
+  <rect x="172" y="418" width="174" height="26" rx="6" fill="#202026" stroke="#32323c"/>
+  <text x="259" y="435" text-anchor="middle" class="mono" font-size="10.5" fill="#f4f1ea">Node &gt;= 22 · 0 npm Deps</text>
+  <rect x="358" y="418" width="186" height="26" rx="6" fill="#202026" stroke="#32323c"/>
+  <text x="451" y="435" text-anchor="middle" class="mono" font-size="10.5" fill="#f4f1ea">0 Delete APIs in Runtime</text>
+  <rect x="556" y="418" width="134" height="26" rx="6" fill="#202026" stroke="#32323c"/>
+  <text x="623" y="435" text-anchor="middle" class="mono" font-size="10.5" fill="#f4f1ea">0 shell:true</text>
+  <rect x="702" y="418" width="218" height="26" rx="6" fill="#202026" stroke="#32323c"/>
+  <text x="811" y="435" text-anchor="middle" class="mono" font-size="10.5" fill="#f4f1ea">0 innerHTML · Strict CSP</text>
+  <rect x="932" y="418" width="228" height="26" rx="6" fill="#202026" stroke="#32323c"/>
+  <text x="1046" y="435" text-anchor="middle" class="mono" font-size="10.5" fill="#f4f1ea">5 Hard USD Circuit Breakers</text>
+</svg>

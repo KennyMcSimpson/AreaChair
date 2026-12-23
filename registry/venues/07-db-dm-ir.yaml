@@ -1,0 +1,707 @@
+# AreaChair 3D Registry — Layer 3 Venues (db-dm-ir, 5 venues)
+schemaVersion: "1.0.0"
+subfield: db-dm-ir
+venueCount: 5
+venues:
+  - id: sigmod
+    stagingId: sigmod
+    name: SIGMOD
+    fullName: "ACM SIGMOD International Conference on Management of Data (PACMMOD)"
+    aliases:
+      - pacmmod
+      - sigmod2026
+    kind: conference
+    isHybridJournalConference: true
+    subfield: db-dm-ir
+    stylometrySubfield: db_dm_ir
+    publisher: acm
+    platform: "CMT / HotCRP"
+    reviewModel: "pacmmod_4_round_annual_revision_with_extra_page_reproducibility"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://2025.sigmod.org/calls_papers_sigmod_research.shtml"
+      additionalUrls:
+        - "https://reproducibility.sigmod.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: acmart-pacmmod
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: major_revision
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "SIGMOD publishes in PACMMOD across 4 annual submission cycles with structured Revision rounds (granting ~1 month + 1 extra page + response letter), strict resubmission cool-off on rejections, and ACM SIGMOD Reproducibility evaluation."
+      sections:
+        - "Overall Recommendation (Accept / Revision / Reject)"
+        - "Reviewer Expertise / Confidence"
+        - "Paper Summary"
+        - "Originality & Database Research Contribution"
+        - "Technical Soundness & Complexity/Correctness"
+        - "Experimental Rigor (TPC/YCSB/Real Traces, Baselines & Bottleneck Breakdown)"
+        - "Presentation & Clarity"
+        - "Mandatory Revision Items (if recommending Revision)"
+        - "Questions for Author Feedback"
+        - "Confidential Comments to Meta-Reviewer / AE"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: pacmmod_categorical_decision_oriented
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Publishable in PACMMOD (at most minor shepherded tweaks)"
+          - "Minor Revision: Strong paper needing small bounded fixes within ~1-month window"
+          - "Major Revision: Promising DB contribution; specific new experiments/proofs required in Revision round"
+          - "Reject: Incremental, engineering-only, strawman evaluation, or unfixable within 1 month"
+      subscores:
+        - key: originality_novelty
+          label: "Originality / Novelty"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: significance_impact
+          label: "Significance / Impact"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: technical_quality_soundness
+          label: "Technical Quality & Soundness"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: evaluation_reproducibility
+          label: "Evaluation & Reproducibility"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "3: Expert"
+        - "2: Knowledgeable"
+        - "1: Outside direct sub-area"
+      decisionTiers:
+        - Accept
+        - "Accept (Shepherded)"
+        - "Revision -> Accept/Reject"
+        - "Reject (with cool-off rule)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "12-page ACM two-column limit (+1 extra page permitted for Revision round + Response Letter)"
+        - "Strict resubmission embargo / cool-off policy on rejected manuscripts across adjacent cycles"
+        - "Post-acceptance ACM SIGMOD Reproducibility evaluation (Availability & Reproducibility badge)"
+      workflowNotes:
+        rebuttal: "Author Feedback phase (~5 days) before Round 1 decision; papers granted Revision receive ~4-5 weeks to run requested experiments, add up to 1 page, and submit a point-by-point response letter."
+        revisionOrShepherding: "Structured 1-month Revision round (re-reviewed by original PC/AE) or post-acceptance Shepherding."
+        artifactEvaluation: "Dedicated SIGMOD Reproducibility Committee independently re-runs submitted code/scripts on matching hardware to verify headline figures and award ACM Reproducibility badges."
+        deliberationStructure: "3 Reviewers + Meta-Reviewer (Associate Editor) -> Author Feedback -> Discussion -> Accept / Revision / Reject -> Round-2 verification."
+    communityCulture:
+      unwrittenNorms:
+        - "SIGMOD draws a razor-sharp line between 'database research contribution' (new data structure, cost model, concurrency/recovery protocol, query optimizer principle) and 'engineering exercise' ('we integrated X with GPU/LLM')."
+        - "Comparing your custom C++ prototype against untuned default PostgreSQL/RocksDB/DuckDB without tuning buffer pools, thread counts, or compilation flags gets ruthlessly exposed by DB reviewers."
+        - "Speedup bars without microbenchmark breakdown explaining CPU vs. memory bandwidth vs. I/O vs. lock contention are treated as unverified black-box magic."
+      fatalRejectionTriggers:
+        - "Missing standard industry benchmarks (TPC-C, TPC-H, TPC-DS, YCSB, JOB/IMDB, or real skewed traces)"
+        - "Untuned or strawman baseline DBMS configurations"
+        - "Speedup claims lacking microbenchmark bottleneck attribution (CPU/IO/cache/network/locking) and ablation studies"
+        - "Treating a Revision request dismissively or skipping a requested scalability/baseline experiment during the 1-month window"
+        - "Purely engineering prototype without a generalizable algorithmic, theoretical, or architectural database principle"
+      championTriggers:
+        - "Clean, generalizable database principle validated on real skewed/concurrent workloads against properly tuned SOTA engines with transparent bottleneck breakdowns."
+      storytellingArc:
+        openingMove: "Concrete data-management bottleneck -> quantitative diagnosis on standard workloads -> crisp architectural/algorithmic insight -> headline end-to-end throughput/latency wins vs. tuned SOTA."
+        requiredNarrativeBeats:
+          - "Data-Intensive Bottleneck at Scale"
+          - "Why Existing DB Algorithms/Engines Degrade (Skew, Concurrency, Hardware Mismatch)"
+          - "Clean Principled Design & Complexity/Correctness Invariants"
+          - "End-to-End Standard Benchmarks (TPC/YCSB/Real) Against Tuned SOTA"
+          - "Microbenchmark Bottleneck Attribution & Sensitivity Curves"
+          - "Trade-Offs & Scope."
+        introductionBlueprint:
+          - "Concrete data-management bottleneck -> quantitative diagnosis on standard workloads -> crisp architectural/algorithmic insight -> headline end-to-end throughput/latency wins vs. tuned SOTA."
+        classicPitfalls:
+          - "Hiding memory blowup, index-build time, or update/write degradation while only showcasing read-only query speedups."
+    matcherKeywords:
+      - sigmod
+      - pacmmod
+      - database
+      - "query optimizer"
+      - transaction
+      - oltp
+      - olap
+      - tpc-c
+      - tpc-h
+      - lsm-tree
+      - "vector index"
+  - id: vldb
+    stagingId: vldb_pvldb
+    name: "VLDB (PVLDB)"
+    fullName: "Proceedings of the VLDB Endowment (International Conference on Very Large Data Bases)"
+    aliases:
+      - pvldb
+      - vldb-pvldb
+      - vldb_pvldb
+      - vldb2026
+    kind: conference
+    isHybridJournalConference: true
+    subfield: db-dm-ir
+    stylometrySubfield: db_dm_ir
+    publisher: robotics-misc
+    platform: CMT
+    reviewModel: "continuous_monthly_rolling_one_shot_revise_specialized_tracks"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.vldb.org/pvldb/volumes/18/formatting/"
+      additionalUrls:
+        - "https://vldb.org/2025/?call-for-research-track"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: vldb
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - artifact_availability
+      rebuttalModel: major_revision
+      artifactEvaluation: mandatory
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "PVLDB pioneered continuous monthly rolling deadlines (1st of every month, 12 cycles/year) with distinct tracks (Research, Experiments & Analyses [E&A], Scalable Data Science, Vision) and a strict One-Shot Revise window (2.5-3 months) where revised papers must satisfy every meta-review requirement in one pass."
+      sections:
+        - "Track Verification (Research / Experiments & Analyses / Scalable Data Science / Vision)"
+        - "Overall Recommendation (Accept / Weak Accept / Revise / Weak Reject / Reject)"
+        - "Reviewer Expertise / Confidence"
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Detailed Technical & Experimental Evaluation Critique"
+        - "Actionable Revision Requirements (if recommending Revise)"
+        - "Reproducibility & Artifact Readiness"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Overall Recommendation"
+        scale:
+          - Accept
+          - "Weak Accept"
+          - Revise
+          - "Weak Reject"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: pvldb_decision_anchored_scale
+        acceptThreshold: "Weak Accept"
+        anchors:
+          - "Accept: Clear publishable PVLDB paper"
+          - "Weak Accept: Solid, leaning accept"
+          - "Revise: Promising core; triggers One-Shot Revise (2.5-3 mo) with explicit AE checklist"
+          - "Weak Reject: Significant gaps unlikely to be fixed in one revision"
+          - "Reject: Flawed, incremental, or wrong track"
+      subscores:
+        - key: originality_track_fit
+          label: "Originality & Track Fit"
+          scale:
+            - qualitative
+          scaleNote: "Evaluated against exact PVLDB Track rubric (e.g., E&A judged on experimental depth, not new algorithm)"
+        - key: technical_soundness_scalability
+          label: "Technical Soundness & Scalability"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 / Qualitative"
+        - key: experimental_rigor
+          label: "Experimental Rigor"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4 / Qualitative"
+      confidenceName: "Reviewer Confidence"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "3: Expert"
+        - "2: Knowledgeable"
+        - "1: Low"
+      decisionTiers:
+        - Accept
+        - "Revise (One-Shot 2.5-3 mo) -> Accept/Reject"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "12-page VLDB two-column format (+ unlimited references)"
+        - "Strict One-Shot Revise rule (up to ~2.5-3 months; failure to satisfy AE checklist -> Reject, NO second Revise)"
+        - "Explicit Track Declaration (Research vs. Experiments & Analyses vs. Scalable Data Science vs. Vision)"
+      workflowNotes:
+        rebuttal: "NO short 5-day conference rebuttal! Instead, promising borderline papers receive a formal 'Revise' decision with an AE Meta-Review specifying exact conditions, answered via a One-Shot Revised Paper + Response Letter within ~2.5-3 months."
+        revisionOrShepherding: "One-Shot Revise (single revision round reviewed by original reviewers & AE); minor post-accept edits handled by AE."
+        artifactEvaluation: "Mandatory Artifact Availability expectation (public code/data link required for camera-ready unless exempt) + PVLDB Reproducibility track."
+        deliberationStructure: "Monthly rolling assignment -> 3 Reviewers + Associate Editor (AE) meta-review -> Accept / Revise / Reject (~20-25% overall acceptance incl. Revise conversions)."
+    communityCulture:
+      unwrittenNorms:
+        - "Because PVLDB has NO short rebuttal, misunderstandings in Round 1 cannot be talked away quickly—self-contained clarity, fair baselines, and clean complexity/scalability proofs upfront are essential to earn at least 'Revise'."
+        - "The Experiments & Analyses (E&A) track is hugely respected for rigorous benchmarking, negative results, and empirical head-to-head studies—do NOT cram an E&A paper into the Research track with a tacked-on toy heuristic."
+        - "During a One-Shot Revise, authors get ONE shot: fulfilling 100% of the AE Meta-Review's concrete revision items yields a very high conversion rate (~75%+)."
+      fatalRejectionTriggers:
+        - "Submitting an experimental study to Regular Research (or vice versa) causing track-rubric mismatch"
+        - "Evaluating only on tiny in-memory datasets while claiming 'Very Large Data Bases' scalability"
+        - "Missing standard DB/data-system baselines or failing to tune them fairly"
+        - "Leaving even one major AE Meta-Review condition unaddressed in the One-Shot Revise submission"
+        - "Missing public artifact/reproducibility link without valid confidentiality justification"
+      championTriggers:
+        - "Unimpeachable scalability and empirical thoroughness on realistic large data workloads, aligned cleanly to the chosen PVLDB track."
+      storytellingArc:
+        openingMove: "State exact track lens upfront -> concrete large-scale data pain point -> crisp gap -> clear algorithmic/empirical thesis -> headline scalability & performance summary."
+        requiredNarrativeBeats:
+          - "Scale-Driven Data Management Problem"
+          - "Track-Aligned Thesis (Algorithm/System OR Rigorous Empirical Study)"
+          - "Clean Design & Cost/Complexity Analysis"
+          - "Large-Scale Standard & Real-World Benchmarks"
+          - "Bottleneck Breakdown & Trade-off Curves"
+          - "Clear Scope & Open Artifact."
+        introductionBlueprint:
+          - "State exact track lens upfront -> concrete large-scale data pain point -> crisp gap -> clear algorithmic/empirical thesis -> headline scalability & performance summary."
+        classicPitfalls:
+          - "Treating monthly deadlines as a cheap lottery to test unpolished drafts (leads to quick Rejects and reviewer fatigue across the same small pool of AEs)."
+    matcherKeywords:
+      - vldb
+      - pvldb
+      - "data management"
+      - "scalable data science"
+      - ycsb
+      - rocksdb
+      - postgresql
+      - streaming
+      - lakehouse
+      - indexing
+  - id: kdd
+    stagingId: kdd
+    name: KDD
+    fullName: "ACM SIGKDD Conference on Knowledge Discovery and Data Mining"
+    aliases:
+      - sigkdd
+      - kdd2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: db-dm-ir
+    stylometrySubfield: db_dm_ir
+    publisher: acm
+    platform: OpenReview
+    reviewModel: "two_cycle_openreview_research_vs_ads_resubmit_bridge"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://kdd2025.kdd.org/research-track-call-for-papers/"
+      additionalUrls:
+        - "https://kdd2025.kdd.org/applied-data-science-ads-track-call-for-papers/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 9
+      maxWords: null
+      columns: 2
+      template: acmart-sigconf
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - ethics
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "KDD transitioned to two annual OpenReview review cycles (Cycle 1 & Cycle 2) with cleanly separated Research Track vs. Applied Data Science (ADS) Track rubrics, 4 explicit attribute sub-scores, and a structured Cycle-1 'Resubmit' bridge (1-page summary of changes to Cycle 2)."
+      sections:
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Novelty / Originality (1 - 4)"
+        - "Technical Quality & Soundness (1 - 4)"
+        - "Relevance & Impact / Deployment Value (1 - 4)"
+        - "Clarity & Reproducibility (1 - 4)"
+        - "Overall Recommendation (1 - 8 or Categorical)"
+        - "Reviewer Confidence (1 - 5)"
+        - "Questions for Author Rebuttal"
+        - "Ethics & Artifact Availability Check"
+      primaryRating:
+        name: "Overall Score"
+        scale: [1, 2, 3, 4, 5, 6, 7, 8]
+        scaleType: integer
+        nativeScaleType: "openreview_integer_1_to_8_plus_cycle_resubmit"
+        acceptThreshold: 6
+        anchors:
+          - "8: Strong Accept"
+          - "7: Accept"
+          - "6: Weak Accept"
+          - "5: Borderline Accept / Resubmit candidate"
+          - "4: Borderline Reject / Resubmit candidate"
+          - "3: Weak Reject"
+          - "2: Reject"
+          - "1: Strong Reject"
+      subscores:
+        - key: novelty_originality
+          label: "Novelty / Originality"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: technical_quality
+          label: "Technical Quality"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: "relevance_real_world_impact_ads_emphasizes_deplo"
+          label: "Relevance & Real-World Impact (ADS emphasizes deployed A/B tests)"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+        - key: clarity_reproducibility
+          label: "Clarity & Reproducibility"
+          scale: [1, 2, 3, 4]
+          scaleNote: "1-4"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4, 5]
+      confidenceAnchors:
+        - "5: Expert"
+        - "4: Confident"
+        - "3: Fairly confident"
+        - "2: Low"
+        - "1: Guessing"
+      decisionTiers:
+        - "Accept (Research / ADS)"
+        - "Resubmit to Cycle 2 (Cycle 1 only)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Explicit Track selection: Research Track vs. Applied Data Science (ADS) Track (distinct evaluation criteria)"
+        - "Cycle-1 'Resubmit' decision requires 1-page Summary of Changes referencing previous OpenReview Forum ID in Cycle 2"
+        - "Strict 8-page main body + 4-page appendix/references rules + mandatory reproducibility/code link expectations"
+      workflowNotes:
+        rebuttal: "OpenReview rebuttal window (~1 week) followed by AC-moderated discussion; Cycle-1 borderline papers may receive 'Resubmit' inviting targeted revision for Cycle 2."
+        revisionOrShepherding: "Cycle-1 Resubmit bridge functions as a 1-round revision into Cycle 2 with explicit 1-page delta tracking."
+        artifactEvaluation: "Public code/datasets strongly factored into Reproducibility sub-score; ADS papers judged on real production deployment evidence."
+        deliberationStructure: "3-4 Reviewers -> Area Chair (AC) -> Senior Area Chair (SAC) -> Track Chairs (~18-20% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "Research Track expects principled data-mining/graph/time-series/recommender/LLM-data-mining novelty AND large-scale real-world datasets; Applied Data Science (ADS) Track expects REAL production deployment, online A/B test lifts, and engineering lessons (an ADS paper with only offline synthetic benchmarks is rejected immediately)."
+        - "Graph Neural Networks, Recommender Systems, Time-Series, and Spatio-Temporal papers at KDD face sharp scrutiny for stale/leaked benchmarks (e.g., evaluating only on Cora/CiteSeer or leaky time-series splits without temporal holdout)."
+        - "Reporting time/memory scalability to million/billion-edge or industrial-scale data separates KDD accepts from generic ML submissions."
+      fatalRejectionTriggers:
+        - "ADS Track: lacking real-world deployment, online A/B test metrics, or production operational lessons"
+        - "Research Track: evaluating only on tiny outdated datasets (Cora/Citeseer/MovieLens-100K) without large-scale modern benchmarks (OGB, industrial logs)"
+        - "Temporal/data leakage in time-series forecasting, fraud detection, or sequential recommendation splits"
+        - "Missing runtime/memory scalability analysis on large-scale data"
+        - "Recycling a Cycle-1 hard reject into Cycle 2 without substantial revision or proper forum disclosure"
+      championTriggers:
+        - "Clean data-mining insight that scales effortlessly to industrial-size messy data and proves unmistakable lift in real deployments or large modern benchmarks."
+      storytellingArc:
+        openingMove: "Real-world data scale & domain stakes -> concrete challenge of real messy/large data -> core principled method -> headline offline + scalability (and online A/B for ADS) wins."
+        requiredNarrativeBeats:
+          - "Large-Scale Real-World Data Mining Problem"
+          - "Structural Data Challenge (Heterogeneity, Skew, Temporal Drift, Scale)"
+          - "Clean Scalable Algorithm/Model"
+          - "Large-Scale Multi-Dataset (+ Online A/B for ADS) Evaluation"
+          - "Scalability, Ablation & Deployment Lessons."
+        introductionBlueprint:
+          - "Real-world data scale & domain stakes -> concrete challenge of real messy/large data -> core principled method -> headline offline + scalability (and online A/B for ADS) wins."
+        classicPitfalls:
+          - "Submitting an offline academic benchmark paper to the ADS track thinking it has a lower bar (ADS rejects papers without real deployment!)."
+    matcherKeywords:
+      - kdd
+      - "data mining"
+      - "graph neural network"
+      - "recommender system"
+      - "time series"
+      - "anomaly detection"
+      - "a/b test"
+      - "applied data science"
+      - fraud
+  - id: sigir
+    stagingId: sigir
+    name: SIGIR
+    fullName: "ACM SIGIR Conference on Research and Development in Information Retrieval"
+    aliases:
+      - sigir2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: db-dm-ir
+    stylometrySubfield: db_dm_ir
+    publisher: acm
+    platform: "OpenReview / EasyChair"
+    reviewModel: "single_cycle_openreview_diverging_score_ir_statistical_rigor"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://sigir2025.dei.unipd.it/call-for-full-papers.html"
+      additionalUrls:
+        - "https://sigir.org/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 9
+      maxWords: null
+      columns: 2
+      template: acmart-sigconf
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections: []
+      rebuttalModel: openreview_discussion
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Flagship Information Retrieval conference utilizing a diverging overall recommendation scale (-3 to +3 or 1-5/1-7) with explicit sub-ratings for Originality, Soundness/Methodology, Impact, Reproducibility, and strict IR test-collection statistical rigor."
+      sections:
+        - "Paper Summary"
+        - Strengths
+        - Weaknesses
+        - "Originality & Novelty"
+        - "Technical Soundness & IR Evaluation Methodology"
+        - "Significance & Relevance to IR"
+        - "Reproducibility & Open Resources"
+        - "Clarity & Organization"
+        - "Overall Recommendation (-3 to +3)"
+        - "Reviewer Confidence (1 - 4)"
+        - "Questions for Author Rebuttal"
+      primaryRating:
+        name: "Overall Evaluation"
+        scale: [-3, -2, -1, 0, 1, 2, 3]
+        scaleType: integer
+        nativeScaleType: diverging_integer_minus3_to_plus3
+        acceptThreshold: 1
+        anchors:
+          - "+3: Strong Accept - landmark IR contribution"
+          - "+2: Accept - solid clear accept"
+          - "+1: Weak Accept - leans accept"
+          - "0: Borderline - undecided"
+          - "-1: Weak Reject - leans reject"
+          - "-2: Reject - notable methodological or novelty flaws"
+          - "-3: Strong Reject - unsound or out of scope"
+      subscores:
+        - key: originality
+          label: Originality
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+        - key: soundness_statistical_rigor
+          label: "Soundness & Statistical Rigor"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+        - key: significance_impact
+          label: "Significance / Impact"
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+        - key: reproducibility
+          label: Reproducibility
+          scale: [1, 2, 3, 4, 5]
+          scaleNote: "1-5"
+      confidenceName: Confidence
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Confident"
+        - "2: Moderate"
+        - "1: Low"
+      decisionTiers:
+        - "Accept (Full Paper)"
+        - "Accept (Short / Resource / Reproducibility Track)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "9-page ACM two-column limit (+ references) for Full Papers; dedicated Resource & Reproducibility tracks"
+        - "Statistical significance testing (paired t-test / randomization test + Bonferroni correction) expected on all IR metric tables"
+        - "Explicit IR test collection & strong classical + neural baseline verification (BM25, SPLADE, dense/late-interaction)"
+      workflowNotes:
+        rebuttal: "OpenReview Author Rebuttal (~5-7 days) before SPC-moderated reviewer discussion."
+        revisionOrShepherding: "No multi-month R&R; single-cycle acceptance decisions with camera-ready revisions."
+        artifactEvaluation: "Dedicated Reproducibility Track & Resource Track evaluating open IR benchmarks, indices, and replications."
+        deliberationStructure: "3+ PC Reviewers -> Senior PC (SPC) meta-review -> Area Chairs / Program Chairs (~20% full-paper acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "SIGIR is famously ruthless about IR evaluation methodology (Cranfield paradigm): reporting NDCG@10 or MRR@10 gains without statistical significance markers, missing strong BM25/SPLADE/ColBERT baselines, or ignoring query latency/index size triggers instant rejection."
+        - "In RAG (Retrieval-Augmented Generation) and conversational search, SIGIR demands real retrieval/ranking science—not just stuffing a naive dense retriever in front of an LLM prompt."
+        - "Out-of-domain zero-shot retrieval generalization (e.g., BEIR, LoTTE, TREC DL) carries far more weight than overfitting MS MARCO dev alone."
+      fatalRejectionTriggers:
+        - "Missing statistical significance tests (paired t-test/Bonferroni) across all retrieval/ranking tables"
+        - "Omitting strong modern lexical/sparse/dense baselines (tuned BM25, SPLADE, ColBERT/Contriever/BGE)"
+        - "Ignoring index storage footprint, retrieval latency (ms/query), or top-k recall-precision trade-offs"
+        - "Overfitting a single collection (MS MARCO dev only) without zero-shot/OOD generalization (BEIR/TREC)"
+        - "Unvalidated synthetic LLM relevance judgments replacing human TREC qrels without careful bias calibration"
+      championTriggers:
+        - "Bulletproof IR experimental hygiene paired with a clean retrieval/ranking/RAG insight that improves both effectiveness and efficiency across OOD collections."
+      storytellingArc:
+        openingMove: "Search/access bottleneck -> why current lexical/dense/RAG paradigms fail -> crisp modeling/ranking principle -> statistically significant multi-collection & efficiency results."
+        requiredNarrativeBeats:
+          - "Concrete Retrieval / Ranking / Search-Interaction Problem"
+          - "Theoretical or Empirical Retrieval Failure Diagnosis"
+          - "Principled Retrieval/Ranking Model"
+          - "Standard TREC/BEIR/MS MARCO Evaluation with Statistical Significance + Latency/Index Cost"
+          - "Per-Query Failure Analysis & Reproducibility."
+        introductionBlueprint:
+          - "Search/access bottleneck -> why current lexical/dense/RAG paradigms fail -> crisp modeling/ranking principle -> statistically significant multi-collection & efficiency results."
+        classicPitfalls:
+          - "Claiming '+0.3% NDCG' improvement without running a statistical significance test (almost certainly noise!)."
+    matcherKeywords:
+      - sigir
+      - "information retrieval"
+      - search
+      - ranking
+      - bm25
+      - "dense retrieval"
+      - rag
+      - "ms marco"
+      - beir
+      - trec
+      - ndcg
+      - recommender
+  - id: tkde
+    stagingId: ieee_tkde
+    name: "IEEE TKDE"
+    fullName: "IEEE Transactions on Knowledge and Data Engineering"
+    aliases:
+      - ieee-tkde
+      - ieee_tkde
+    kind: journal
+    isHybridJournalConference: false
+    subfield: db-dm-ir
+    stylometrySubfield: db_dm_ir
+    publisher: ieee
+    platform: "ScholarOne Manuscripts"
+    reviewModel: "archival_db_dm_journal_multi_round_30pct_extension"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://www.computer.org/csdl/journal/tk/write-for-us/15090"
+      additionalUrls:
+        - "https://www.computer.org/csdl/journal/tk"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: all_inclusive
+      maxBodyPages: 14
+      maxWords: null
+      columns: 2
+      template: IEEEtran
+      blinding: single-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - extension_cover_letter
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "Flagship IEEE Computer Society archival journal spanning databases, data mining, knowledge graphs, and data-intensive ML. Enforces ScholarOne multi-round review, >=30% substantive conference-extension delta, asymptotic complexity + large-scale multi-dataset validation."
+      sections:
+        - "Summary of Manuscript"
+        - "Originality & Archival Contribution (incl. >=30% Extension Delta if Conference-Derived)"
+        - "Technical Soundness, Theoretical Analysis & Complexity"
+        - "Experimental Completeness, Scalability & Baselines"
+        - "Scope Fit for Knowledge & Data Engineering"
+        - "Presentation & Literature Synthesis"
+        - "Major Technical Revision Requirements"
+        - "Minor Editorial Comments"
+        - "Editorial Recommendation"
+        - "Confidential Comments to Associate Editor"
+      primaryRating:
+        name: "Editorial Recommendation"
+        scale:
+          - Accept
+          - "Minor Revision"
+          - "Major Revision"
+          - Reject
+        scaleType: categorical
+        nativeScaleType: ieee_cs_journal_4_tier
+        acceptThreshold: "Minor Revision"
+        anchors:
+          - "Accept: Ready for archival publication"
+          - "Minor Revision: Small textual/analytical edits"
+          - "Major Revision: Strong potential; substantial new proofs, scalability tests, or baselines required"
+          - "Reject: Thin conference extension, weak scalability, incremental, or flawed"
+      subscores:
+        - key: novelty_archival_depth
+          label: "Novelty & Archival Depth"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative + IEEE ScholarOne rubric"
+        - key: scalability_theoretical_complexity_rigor
+          label: "Scalability & Theoretical/Complexity Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative + IEEE ScholarOne rubric"
+        - key: appropriateness_scope_match
+          label: "Appropriateness & Scope Match"
+          scale:
+            - qualitative
+          scaleNote: "Desk-screen & reviewer gate"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - High
+        - Medium
+        - Low
+      decisionTiers:
+        - Accept
+        - "Minor Revision"
+        - "Major Revision"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "14-page IEEE Transactions limit (initial submission)"
+        - "Explicit Summary of Differences (>30% substantive new science) if extending a SIGMOD/VLDB/KDD/ICDE/SIGIR paper"
+        - "Point-by-point Response Letter + highlighted manuscript diff across R1/R2 cycles"
+      workflowNotes:
+        rebuttal: "Multi-round Major/Minor Revision (4-8 weeks turnaround) with exhaustive response letter and marked changes."
+        revisionOrShepherding: "Associate Editor handles R1/R2 re-reviews with original referees; typically capped at 1-2 major revision cycles."
+        artifactEvaluation: "Public code/dataset links strongly expected to substantiate scalability and baselines."
+        deliberationStructure: "EiC / Associate EiC desk screen -> Associate Editor -> 3+ Referees -> AE synthesis -> EiC approval."
+    communityCulture:
+      unwrittenNorms:
+        - "TKDE bridges DB systems (complexity, indexing, streaming, distributed query engines) and Data Mining (graphs, recommenders, tabular/time-series/KG mining)—papers must show BOTH principled theory/complexity AND comprehensive large-scale benchmarks."
+        - "Thin conference-to-journal extensions or pure generic deep-learning papers lacking data-engineering depth face high desk-reject rates."
+      fatalRejectionTriggers:
+        - "Insufficient extension delta (<30% substantive new algorithms/theory/experiments) over a prior conference paper"
+        - "Missing time/space complexity analysis or scalability experiments on large real datasets"
+        - "Missing recent SIGMOD/VLDB/KDD/ICDE baselines or incomplete ablations"
+        - "Unresponsive or incomplete R1 revision leaving core referee questions unanswered"
+      championTriggers:
+        - "Clean algorithmic/theoretical foundation validated across diverse large-scale real datasets with full complexity and sensitivity transparency."
+      storytellingArc:
+        openingMove: "Large-scale data/knowledge challenge -> structural gap -> clear unified algorithm + explicit conference-extension delta -> comprehensive theoretical & empirical highlights."
+        requiredNarrativeBeats:
+          - "Enduring Knowledge/Data Engineering Problem"
+          - "Unified Formalization & Theoretical Complexity"
+          - "Principled Scalable Algorithm/System"
+          - "Extensive Multi-Dataset & Scalability Evaluation"
+          - "Thorough Ablations, Sensitivity & Archival Limits."
+        introductionBlueprint:
+          - "Large-scale data/knowledge challenge -> structural gap -> clear unified algorithm + explicit conference-extension delta -> comprehensive theoretical & empirical highlights."
+        classicPitfalls:
+          - "Treating TKDE as a generic ML venue without addressing data scale, efficiency, or complexity."
+    matcherKeywords:
+      - tkde
+      - "knowledge and data engineering"
+      - "graph mining"
+      - "complexity analysis"
+      - "large-scale data"
+      - "query processing"
+      - "journal extension"

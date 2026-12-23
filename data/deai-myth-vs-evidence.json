@@ -1,0 +1,479 @@
+{
+  "schemaVersion": "1.0.0",
+  "schema_version": "1.0.0",
+  "project": "AreaChair",
+  "artifact": "deai-myth-vs-evidence",
+  "curated_at": "2026-12-24",
+  "method_count": 28,
+  "tier_counts": { "TIER_A_PROVEN_SUBSTANTIVE": 8, "TIER_B_USEFUL_TACTICAL": 6, "TIER_C_SUPERFICIAL_FRAGILE": 8, "TIER_D_HARMFUL_OR_SNAKE_OIL": 6 },
+  "description": "Evidence-based audit of 28 widely circulated internet 'de-AI / reduce AI rate' techniques and principled academic calibration methods, rated across four tiers for scientific writing quality, CS peer-reviewer perception, factual fidelity, and academic integrity.",
+  "tier_definitions": {
+    "TIER_A_PROVEN_SUBSTANTIVE": "Genuinely eliminates multi-layer AI flavor AND improves CS reviewer perception, clarity, and scientific rigor without sacrificing factual precision.",
+    "TIER_B_USEFUL_TACTICAL": "Effective as a targeted step inside a multi-layer academic workflow, but insufficient on its own to fix structural or substantive AI tells.",
+    "TIER_C_SUPERFICIAL_FRAGILE": "May temporarily perturb naive lexical or statistical heuristics, but leaves discourse/structure obviously AI-written, triggers whack-a-mole drift, or degrades readability.",
+    "TIER_D_HARMFUL_OR_SNAKE_OIL": "Actively degrades scientific precision, introduces factual/citation corruption, fails expert human scrutiny, or constitutes unethical evasion that risks desk rejection or misconduct sanctions."
+  },
+  "academic_integrity_ratings": {
+    "ETHICAL_BEST_PRACTICE": "Improves scientific clarity and author accountability; fully compliant with ACL, NeurIPS, ICLR, ICML, and IEEE/ACM norms.",
+    "PERMITTED_WITH_DISCLOSURE": "Legitimate editing/polishing practice when authors verify all facts and disclose LLM assistance according to venue rules (e.g., ACL 2023+ policy, NeurIPS/ICLR/ICML disclosure checklists).",
+    "QUALITY_HAZARD": "Not inherently misconduct if disclosed, but creates severe risk of unintentional factual drift, awkward phrasing, or reviewer distrust.",
+    "MISCONDUCT_DESK_REJECT_RISK": "Deceptive evasion or review manipulation (e.g., hidden prompts, homoglyphs, zero-width stuffing, unverified humanizer output) classified as academic misconduct or grounds for desk rejection/retraction."
+  },
+  "methods": [
+    {
+      "id": "M01_CONCRETE_FAILURE_ANCHORING",
+      "name": "Concrete Failure-Case & Evidence Anchoring",
+      "common_sources": [
+        "CS writing guides",
+        "CORE A* mentoring blogs",
+        "Lipton & Steinhardt (2018) scholarship principles"
+      ],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Replaces vague scene-setting and abstract motivation with quantified baseline failure modes, specific dataset regimes, and concrete mechanisms grounded in real measurements.",
+      "detector_effect": "Substantially lowers structural AI likeness by introducing high-specificity, non-generic technical claims with natural information entropy.",
+      "human_reviewer_impact": "Strongly positive. Directly addresses the #1 reason CS reviewers dismiss LLM-drafted introductions as shallow or hand-wavy.",
+      "factual_fidelity_risk": "Low when anchored to author-verified experimental logs and verified citations.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "LLMs default to consensus-level generalities because they lack access to a lab's concrete failure traces. Anchoring claims to exact error cases repairs both Layer 3 discourse and Layer 4 scientific substance.",
+      "evidence_citations": [
+        "Lipton & Steinhardt (2018, arXiv:1807.03341)",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ]
+    },
+    {
+      "id": "M02_STRUCTURAL_DETEMPLATING",
+      "name": "Structural De-Templating & Clause Restructuring",
+      "common_sources": [
+        "Computational linguistics literature",
+        "Principled academic editing workflows",
+        "Reddit r/academia experienced editors"
+      ],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Dismantles LLM grammatical skeletons: eliminates promotional participial tails, unpacks stacked nominalizations into concrete subjects and active verbs, breaks triadic symmetry, and varies paragraph blueprints.",
+      "detector_effect": "Directly targets the core grammatical features (participial rate, nominalization density, POS templates) that persist across RLHF models and distinguish AI from human text.",
+      "human_reviewer_impact": "Strongly positive. Cuts wordiness by 15-30% while sharpening causal links and readability.",
+      "factual_fidelity_risk": "Low if paired with verbatim number/equation/citation checks.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Reinhart et al. (PNAS 2025) and Shaib et al. (EMNLP 2024) proved LLM style lives in syntax (2-5x participials, 1.5-2x nominalizations, 76% template reuse), not merely in taboo words. Fixing clause structure resolves the root cause.",
+      "evidence_citations": [
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122)",
+        "Shaib et al. (EMNLP 2024, arXiv:2407.00211)"
+      ]
+    },
+    {
+      "id": "M03_PRE2023_DOMAIN_IDIOM_CALIBRATION",
+      "name": "Pre-2023 Top-Venue Domain-Idiom Calibration",
+      "common_sources": ["Empirical corpus stylometry", "Principled CS writing calibration"],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Calibrates verbs ('use', 'show', 'find', 'obtain', 'allow', 'compare'), connectors ('because', 'since', 'therefore', 'in addition', 'may'), punctuation density, and section voice against pre-ChatGPT (2015-2022) top-venue papers in the target venue.",
+      "detector_effect": "Aligns lexical and syntactic distributions with verified pre-LLM human baselines while drastically cutting false-positive self-flags (12x-29x FP reduction in pre-2023 corpus studies).",
+      "human_reviewer_impact": "Strongly positive. Reads seamlessly like native NeurIPS/ICLR/ACL/CVPR/IEEE prose rather than either AI slop or awkward casual paraphrasing.",
+      "factual_fidelity_risk": "Very low; preserves technical terms of art intact.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Pre-2023 published papers provide an uncontaminated empirical ground truth of how domain experts actually write, preventing both RLHF inflation and overcorrection into blogger slang.",
+      "evidence_citations": [
+        "Kobak et al. (Science Advances 2025, DOI:10.1126/sciadv.adt3813)",
+        "Liang et al. (2024, arXiv:2404.01268)",
+        "Cai et al. (SciDet-Bench, arXiv:2612.35160) pre-2021 arXiv baseline design"
+      ]
+    },
+    {
+      "id": "M04_CLAIM_TO_EVIDENCE_COMPRESSION",
+      "name": "Claim-to-Evidence Compression & Mechanistic Limitations",
+      "common_sources": ["Senior CS area chairs", "Academic peer-review prep guides", "Principled scientific editing"],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Strips every superlative or universal claim not directly backed by a table or theorem, and rewrites apologetic limitation hedges into concrete failure mechanisms, compute costs, and scope boundaries.",
+      "detector_effect": "Removes RLHF promotional framing and self-sabotage templates while preserving genuine technical precision.",
+      "human_reviewer_impact": "Strongly positive. Calibrated claims and honest failure-mode analysis are primary trust signals for Area Chairs and Senior Meta-Reviewers.",
+      "factual_fidelity_risk": "Reduces factual overclaiming risk; actively increases truthfulness.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Reviewers immediately distrust prose that pairs hyped verbs ('proves universally effective') with empty humility ('we must admit our work is somewhat limited'). Matching claims strictly to evidence removes both tells simultaneously.",
+      "evidence_citations": [
+        "Lipton & Steinhardt (2018, arXiv:1807.03341)",
+        "NeurIPS/ICLR/ACL Reproducibility & Limitations guidelines"
+      ]
+    },
+    {
+      "id": "M05_SUBTRACTIVE_AST_LOCKED_POLISHING",
+      "name": "Subtractive Dual-Register Polishing with AST Fact-Locking & Anti-Fabrication Gates",
+      "common_sources": ["Principled open-source academic editing architectures"],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Uses pure subtractive register rules (no theatrical personas) combined with strict-multiset AST locking of LaTeX commands/math/numbers/counts, set-presence entity locking, deterministic anti-fabrication diff gates, NLI faithfulness checks, and fail-closed auto-keep with SHA-256 rollback.",
+      "detector_effect": "Cuts structural AI slop by 70-95% and punctuation clutter by 43-100% in controlled benchmarks while guaranteeing zero numeric, citation, or statistical corruption.",
+      "human_reviewer_impact": "Strongly positive. Delivers clean, idiomatic manuscript prose with provable verbatim retention of equations, citations, signs, ranges, and experimental counts.",
+      "factual_fidelity_risk": "Near-zero due to deterministic fail-closed verification (candidates that drop a number, flip a sign, or invent a p-value are automatically rejected).",
+      "academic_integrity_rating": "PERMITTED_WITH_DISCLOSURE",
+      "why_it_works_or_fails": "Unlike commercial humanizers that mutate numbers and citations, decoupling prose surgery from hard symbolic invariants guarantees that edits can only improve clarity without introducing silent scientific corruption.",
+      "evidence_citations": [
+        "ACL 2023 Policy on AI Writing Assistance (https://2023.aclweb.org/blog/ACL-2023-policy/)",
+        "Masrour, Emi, & Spero (2025, arXiv:2501.03437) documenting factual corruption in unguarded humanizers"
+      ]
+    },
+    {
+      "id": "M06_VOICE_AND_AGENCY_RESTORATION",
+      "name": "Section-Aware Voice & Agency Restoration",
+      "common_sources": ["Technical writing scholarship", "Academic style manuals", "Pre-2023 CS corpus studies"],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Restores concrete grammatical agents: uses direct active 'we' across Abstract, Introduction, Results, and Limitations, shifts naturally to procedural passive in Methods where the signal/data/protocol is the topic, and replaces 'the proposed framework exhibits...' with concrete actions.",
+      "detector_effect": "Counteracts the rigid impersonal nominalized register identified by Reinhart et al. (PNAS 2025).",
+      "human_reviewer_impact": "Strongly positive. Makes authorial ownership unmistakable and clarifies exactly what the authors designed versus what prior work established.",
+      "factual_fidelity_risk": "Low; clarifies attribution between author work and prior baselines.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "LLMs avoid taking clear agency and over-rely on nominalized 'the proposed approach' phrasing; restoring authentic section-appropriate agency matches how human CS researchers write.",
+      "evidence_citations": ["Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122)"]
+    },
+    {
+      "id": "M07_CRITICAL_SYNTHESIS_RELATED_WORK_AND_TABLES",
+      "name": "Critical Synthesis of Related Work & Causal Table Diagnosis",
+      "common_sources": ["CORE A* writing workshops", "Senior CS PhD advising guides"],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Converts chronological 'Author A did X, Author B did Y' lists into assumption/trade-off taxonomies and rewrites raw table cell narrations into causal error analyses and regime explanations.",
+      "detector_effect": "Eliminates high-level discourse predictability that expert human readers spot even when every word has been paraphrased.",
+      "human_reviewer_impact": "Very strongly positive. Directly upgrades perceived scholarly depth and technical contribution.",
+      "factual_fidelity_risk": "Low when cross-checked against actual cited papers and error logs.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Directly repairs Layer 4 scientific substance tells that no surface paraphraser can mask.",
+      "evidence_citations": [
+        "Lipton & Steinhardt (2018, arXiv:1807.03341)",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ]
+    },
+    {
+      "id": "M08_CROSS_FAMILY_BLIND_VERIFICATION",
+      "name": "Cross-Family Blind AB/BA Verification & Overcorrection Braking",
+      "common_sources": ["Principled LLM evaluation methodology"],
+      "tier": "TIER_A_PROVEN_SUBSTANTIVE",
+      "mechanism": "Evaluates before/after manuscript edits via position-swapped (AB/BA) blind judging using an independent model family (or human reader) with explicit hard-veto codes for factual error, hallucination, archaic drift, and missed anchors, halting edits that over-correct into stilted or choppy prose.",
+      "detector_effect": "Prevents Goodhart overfitting to a single regex list or detector threshold.",
+      "human_reviewer_impact": "Strongly positive. Guards against the common trap where aggressive de-AI editing makes text worse than the draft.",
+      "factual_fidelity_risk": "Actively lowers risk by vetoing factual regressions and missed anchors.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Self-judging or optimizing purely for regex counts causes silent quality regressions; independent blind evaluation plus bidirectional braking ensures net improvement in real human readability and accuracy.",
+      "evidence_citations": [
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)",
+        "Dugan et al. (RAID, ACL 2024, arXiv:2405.07940)"
+      ]
+    },
+    {
+      "id": "M09_TWO_TIER_LEXICAL_PRUNING",
+      "name": "Two-Tier Excess-Vocabulary Pruning",
+      "common_sources": ["Kobak et al. excess-word lists", "Academic editing blogs", "Reddit r/MachineLearning"],
+      "tier": "TIER_B_USEFUL_TACTICAL",
+      "mechanism": "Removes Tier-1 post-2023 excess words ('delve', 'tapestry', 'pivotal', 'meticulous', 'showcase', 'underscore') unconditionally and thins Tier-2 drift words ('leverage', 'utilize', 'facilitate', 'comprehensive') whenever >=3 stack in a paragraph.",
+      "detector_effect": "Eliminates the easiest lexical triggers for both population-level excess-word audits and human skimming.",
+      "human_reviewer_impact": "Moderately positive when combined with structural edits; removes distracting buzzword gloss.",
+      "factual_fidelity_risk": "Low if domain-specific exceptions ('loss landscape', 'pivotal statistic') are respected.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Necessary cleanup pass, but insufficient alone: replacing 'delve' with 'examine' while keeping participial tails and cookie-cutter paragraphs still reads unmistakably AI-written to experienced CS reviewers.",
+      "evidence_citations": [
+        "Kobak et al. (Science Advances 2025, DOI:10.1126/sciadv.adt3813)",
+        "Liang et al. (2024, arXiv:2403.07183)"
+      ]
+    },
+    {
+      "id": "M10_MANUAL_SENTENCE_RHYTHM_REBALANCING",
+      "name": "Manual Sentence Splitting, Merging & Cadence Rebalancing",
+      "common_sources": ["Reddit r/writing", "Academic writing centers", "Medium editing guides"],
+      "tier": "TIER_B_USEFUL_TACTICAL",
+      "mechanism": "Splits overloaded 45-word participial chains into two crisp statements and merges adjacent choppy sentences to restore natural sentence-length variance without forcing telegraphic fragments.",
+      "detector_effect": "Improves natural burstiness (sentence-length CV) and breaks metronomic cadence.",
+      "human_reviewer_impact": "Positive when guided by logical boundaries rather than arbitrary word-count formulas.",
+      "factual_fidelity_risk": "Low if causal links ('because', 'whereas') are preserved during splits.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Effective tactical polish that improves readability, though mechanical splitting without fixing nominalizations and empty claims leaves the prose hollow.",
+      "evidence_citations": ["Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122)"]
+    },
+    {
+      "id": "M11_PARENTHETICAL_FOLDING_AND_PUNCT_HYGIENE",
+      "name": "Parenthetical-Supplement Folding & Punctuation Hygiene",
+      "common_sources": ["Pre-2023 academic copy-editing", "Principled academic prose guidelines"],
+      "tier": "TIER_B_USEFUL_TACTICAL",
+      "mechanism": "Folds non-citation/non-math parenthetical commentary ('(see Table 1)', '(rising by 3.6%)', '(meaning ...)') directly into running prose and eliminates em-dash chains, reveal colons, and stacked prose semicolons while strictly preserving math, citations, first-use acronyms, and CI/p-value tuples.",
+      "detector_effect": "Eliminates prominent post-2023 punctuation clutter tells without breaking standard LaTeX/citation conventions.",
+      "human_reviewer_impact": "Positive. Produces cleaner, calmer journal prose with fewer visual interruptions.",
+      "factual_fidelity_risk": "Very low when math, citations, and statistical tuples are explicitly whitelisted.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Strong tactical hygiene step, especially against modern reasoning models that overuse em-dashes and editorial parentheticals, but must accompany syntactic and substantive repair.",
+      "evidence_citations": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)",
+        "Pre-2023 top-venue punctuation distribution calibration"
+      ]
+    },
+    {
+      "id": "M12_AUTHOR_DRAFT_FIRST_SCOPED_COPYEDIT",
+      "name": "Author-Draft-First Workflow with Scoped Grammar-Only Copyediting",
+      "common_sources": ["ACL 2023 AI Writing Policy", "Nature / Science editorial policies", "Academic writing mentors"],
+      "tier": "TIER_B_USEFUL_TACTICAL",
+      "mechanism": "The human researcher writes the complete outline, argument chain, and rough draft (even in imperfect non-native English), then restricts AI assistance strictly to grammar/clarity checks sentence by sentence with explicit diff review.",
+      "detector_effect": "Preserves authentic human discourse flow, idiosyncrasies, and concrete specificity while removing ESL grammar friction.",
+      "human_reviewer_impact": "Strongly positive. Preserves authentic authorial voice while meeting venue language clarity standards.",
+      "factual_fidelity_risk": "Very low when reviewed via line-by-line diffs.",
+      "academic_integrity_rating": "PERMITTED_WITH_DISCLOSURE",
+      "why_it_works_or_fails": "Prevents LLM discourse templates from entering the manuscript in the first place; note that heavy full-paragraph LLM rewriting still re-injects AI style if not tightly constrained.",
+      "evidence_citations": [
+        "ACL 2023 Policy on AI Writing Assistance (https://2023.aclweb.org/blog/ACL-2023-policy/)",
+        "Liang et al. (Patterns 2023, arXiv:2304.02819)"
+      ]
+    },
+    {
+      "id": "M13_READ_ALOUD_CADENCE_AUDIT",
+      "name": "Read-Aloud Spoken-Cadence Audit",
+      "common_sources": ["University writing centers", "Reddit r/GradSchool", "Classic style manuals"],
+      "tier": "TIER_B_USEFUL_TACTICAL",
+      "mechanism": "Author reads the draft aloud to catch breathless nominalization chains, clunky participial tails, repeated sentence openings, and unnatural pompous diction.",
+      "detector_effect": "Indirectly reduces syntactic uniformity and excess formality when the author revises awkward passages.",
+      "human_reviewer_impact": "Positive for flow and concision, though does not automatically catch Layer 4 missing ablations or weak baselines.",
+      "factual_fidelity_risk": "Minimal.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Human auditory processing immediately flags breathless AI prose rhythms that look smooth during silent skimming, but it is manual and does not verify scientific completeness.",
+      "evidence_citations": ["Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"]
+    },
+    {
+      "id": "M14_INVISIBLE_UNICODE_HYGIENE_STRIPPING",
+      "name": "Accidental Copy-Paste Invisible-Unicode Cleanup (Hygiene Only)",
+      "common_sources": ["GitHub LaTeX linters", "Reddit r/LaTeX", "Editorial production checklists"],
+      "tier": "TIER_B_USEFUL_TACTICAL",
+      "mechanism": "Sanitizes accidental web-UI copy-paste artifacts such as non-breaking spaces (U+00A0), narrow no-break spaces (U+202F), stray zero-width spaces (U+200B), and curly quotes inside LaTeX source files before compilation.",
+      "detector_effect": "Removes accidental technical artifacts only; has ZERO effect on lexical, syntactic, or neural AI detection.",
+      "human_reviewer_impact": "Prevents LaTeX compilation glitches, broken PDF text search, and false tampering alarms from stray web-clipboard characters.",
+      "factual_fidelity_risk": "None when limited to whitespace/quote normalization outside literal string test fixtures.",
+      "academic_integrity_rating": "ETHICAL_BEST_PRACTICE",
+      "why_it_works_or_fails": "Good LaTeX build hygiene (distinct from deliberate zero-width stuffing), but treating it as a 'de-AI trick' is a myth because it never changes prose style.",
+      "evidence_citations": ["Dugan et al. (RAID, ACL 2024, arXiv:2405.07940)"]
+    },
+    {
+      "id": "M15_MASSIVE_WORD_BAN_LIST_PROMPTING",
+      "name": "Massive Negative-Constraint Word Ban Lists (50-300 Taboo Words)",
+      "common_sources": ["Medium prompt blogs", "Reddit r/ChatGPTPromptGenius", "Zhihu / Xiaohongshu 'de-AI prompt' posts"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Pastes a long list of 50-300 forbidden words ('Never use delve, tapestry, leverage, crucial, robust...') into the LLM system prompt.",
+      "detector_effect": "Minimal against modern neural/syntactic detectors (Pangram, Binoculars, Fast-DetectGPT) and expert human readers.",
+      "human_reviewer_impact": "Neutral to slightly negative. Triggers whack-a-mole synonym substitution ('delve' -> 'explore', 'robust' -> 'resilient') while leaving identical participial syntax and hollow discourse intact; can even trigger pink-elephant priming or ban legitimate CS terms ('robust', 'landscape').",
+      "factual_fidelity_risk": "Moderate if domain terms like 'robust' (robust statistics) or 'significant' (statistical significance) get blindly replaced.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Treats lexical symptoms while ignoring Layers 2-4. Shaib et al. (EMNLP 2024) and Reinhart et al. (PNAS 2025) show the core LLM fingerprint is syntactic and discourse-level, not a fixed blacklist.",
+      "evidence_citations": [
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122)",
+        "Shaib et al. (EMNLP 2024, arXiv:2407.00211)",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ]
+    },
+    {
+      "id": "M16_EM_DASH_ONLY_REMOVAL",
+      "name": "Em-Dash-Only Search-and-Replace",
+      "common_sources": ["X/Twitter threads", "Reddit r/ChatGPT", "Xiaohongshu quick tips"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Runs global find-and-replace deleting all em-dashes ('—') or replacing them blindly with commas or parentheses.",
+      "detector_effect": "Negligible; newer models already emit fewer em-dashes, yet remain easily detected via probability curvature, syntax, and discourse.",
+      "human_reviewer_impact": "Neutral to slightly negative if blind replacement creates comma splices or dumps clauses into chatty parentheses.",
+      "factual_fidelity_risk": "Low unless blind regex corrupts LaTeX '--' numeric ranges or '---' table rules.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Removing one punctuation tell leaves participial tails, nominalizations, macro-openings, and hollow science completely untouched.",
+      "evidence_citations": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS) noting em-dashes alone are historical/insufficient markers"
+      ]
+    },
+    {
+      "id": "M17_BURSTINESS_PERPLEXITY_PROMPT_TRICKS",
+      "name": "'Write with Burstiness 10 & High Perplexity' Prompt Tricks",
+      "common_sources": ["YouTube/TikTok SEO tutorials", "Reddit r/ChatGPT", "Zhihu / Xiaohongshu viral prompt templates"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Instructs the LLM with pseudo-mathematical commands like 'rewrite with perplexity 95 and burstiness 10' expecting the model to optimize token-level statistical metrics directly.",
+      "detector_effect": "Unreliable and easily caught by trained neural classifiers (Pangram/DAMAGE) and human experts.",
+      "human_reviewer_impact": "Negative. Because LLMs cannot compute their own perplexity during decoding, the prompt triggers eccentric, purple, or erratic prose that sounds unnatural in CS venues.",
+      "factual_fidelity_risk": "Moderate; eccentric lexical substitution frequently distorts precise technical definitions.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Autoregressive LLMs do not compute perplexity or cross-perplexity internally; they merely associate the keywords 'high perplexity' and 'burstiness' with quirky stylistic stereotypes from web training data.",
+      "evidence_citations": [
+        "Hans et al. (ICML 2024, Binoculars, arXiv:2401.12070)",
+        "Bao et al. (ICLR 2024, Fast-DetectGPT, arXiv:2310.05130)",
+        "Emi & Spero (2024, arXiv:2402.14873)"
+      ]
+    },
+    {
+      "id": "M18_HEAVY_PERSONA_ROLEPLAY_PROMPTS",
+      "name": "Heavy Persona / Theatrical Roleplay Prompts ('Write Like a Grumpy Professor / Casual Blogger')",
+      "common_sources": ["Prompt engineering newsletters", "Reddit r/LocalLLaMA", "Medium AI writing guides"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Injects heavy persona scripts, forced brevity rules ('4-10 word punch sentences'), or few-shot everyday-craft exemplars to mask default RLHF tone.",
+      "detector_effect": "Shifts surface tone superficially, yet Reinhart et al. (PNAS 2025) proved instruction-tuned models still retain rigid grammatical fingerprints under persona prompting.",
+      "human_reviewer_impact": "Strongly negative in academic papers. Injects cranky colloquialisms, telegraphic fragments, or off-topic exemplar metaphors into formal manuscripts; empirical multi-model ablations showed heavy persona + brevity prompts cut reasoning depth by ~42% and hurt code/technical retention.",
+      "factual_fidelity_risk": "High; brevity gimmicks and persona theater drop technical caveats, quantitative details, and experimental anchors.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Falls straight into the 'Two-Wall Dilemma': escaping Wall 1 (bare RLHF boilerplate) via theatrical personas slams into Wall 2 (reasoning truncation, domain-register corruption, and exemplar noun leakage).",
+      "evidence_citations": [
+        "Reinhart et al. (PNAS 2025, DOI:10.1073/pnas.2422455122)",
+        "Empirical multi-model dual-register ablation benchmarks"
+      ]
+    },
+    {
+      "id": "M19_THESAURUS_SYNONYM_SWAPPING",
+      "name": "Automated Thesaurus / Synonym Substitution",
+      "common_sources": [
+        "Student plagiarism/AI-rate tutorials",
+        "Legacy article spinners",
+        "Xiaohongshu 'reduce AI rate' checklists"
+      ],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Replaces content words with dictionary synonyms ('deep learning' -> 'profound learning', 'random forest' -> 'arbitrary woodland', 'convolutional layer' -> 'coiled stratum').",
+      "detector_effect": "Temporarily perturbs naive n-gram overlap, but fails modern neural detectors and immediately triggers human and forensic 'tortured phrases' alarms.",
+      "human_reviewer_impact": "Catastrophically negative. Produces notorious 'tortured phrases' that signal paper-mill or automated spinning activity to CS reviewers.",
+      "factual_fidelity_risk": "Severe; destroys standardized CS terminology and mathematical definitions.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "In technical CS prose, terms of art are non-interchangeable identifiers; swapping them destroys precision while leaving the underlying sentence syntax untouched.",
+      "evidence_citations": [
+        "Dugan et al. (RAID, ACL 2024, arXiv:2405.07940) synonym-swap evaluation",
+        "Lipton & Steinhardt (2018, arXiv:1807.03341) on misuse of terms of art"
+      ]
+    },
+    {
+      "id": "M20_GENERIC_SINGLE_PASS_LLM_PARAPHRASE",
+      "name": "Generic Single-Pass LLM Paraphrasing ('Rewrite This to Sound Natural')",
+      "common_sources": ["Everyday ChatGPT/Claude usage", "Reddit r/GradSchool", "Zhihu quick tips"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Feeds an AI-drafted paragraph back into the same or another general LLM with a vague prompt like 'rewrite this in natural human academic English'.",
+      "detector_effect": "Often leaves Binoculars and Fast-DetectGPT probability curvature unchanged or worse, because the rewriting LLM resamples from the exact same RLHF probability peaks.",
+      "human_reviewer_impact": "Poor. Russell et al. (ACL 2025) demonstrated that frequent LLM users detect paraphrased/humanized AI text with high accuracy; moreover, unguarded paraphrasing frequently invents statistics or softens technical precision.",
+      "factual_fidelity_risk": "Moderate to high without AST/anti-fabrication diff verification.",
+      "academic_integrity_rating": "PERMITTED_WITH_DISCLOSURE",
+      "why_it_works_or_fails": "A generic LLM asked to 'sound academic and natural' simply reverts to its RLHF prior—re-injecting 'delve', participial tails, and grandiose conclusions.",
+      "evidence_citations": [
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)",
+        "Geng & Trotta (2024, arXiv:2404.08627)"
+      ]
+    },
+    {
+      "id": "M21_EIGHTH_GRADE_SIMPLIFICATION_PROMPT",
+      "name": "'Write at an 8th-Grade Reading Level' Simplification Prompts",
+      "common_sources": ["SEO/blogging humanization guides", "Medium articles", "Reddit r/ArtificialInteligence"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Prompts the LLM to lower Flesch-Kincaid reading grade level and strip technical phrasing to mimic casual web writing.",
+      "detector_effect": "Unreliable; Liang et al. (Patterns 2023) showed simpler, lower-perplexity prose can actually increase false-positive AI flags on statistical detectors.",
+      "human_reviewer_impact": "Negative. Strips formal precision, omits boundary conditions, and reads as juvenile or unscholarly in top-tier CS venues.",
+      "factual_fidelity_risk": "High; oversimplification blurs algorithmic complexity, statistical assumptions, and experimental controls.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Confuses clarity with oversimplification. Top CS prose uses plain verbs and concrete syntax without dumbing down mathematical or algorithmic rigor.",
+      "evidence_citations": ["Liang et al. (Patterns 2023, arXiv:2304.02819)"]
+    },
+    {
+      "id": "M22_DECODING_TEMPERATURE_PENALTY_HACKS",
+      "name": "Decoding Parameter Hacks (High Temperature / Top-p / Frequency Penalty)",
+      "common_sources": ["Reddit r/LocalLLaMA", "API power-user blogs"],
+      "tier": "TIER_C_SUPERFICIAL_FRAGILE",
+      "mechanism": "Cranks sampling temperature (e.g., T > 1.1) or frequency/presence penalties to push token choices off the greedy maximum-likelihood peak.",
+      "detector_effect": "Modestly flattens zero-shot curvature (Fast-DetectGPT/DetectGPT) on short samples, as benchmarked in RAID (ACL 2024), but trained detectors still catch macro-structure.",
+      "human_reviewer_impact": "Negative at high values: increases lexical incoherence, random topic drift, and subtle factual errors in dense technical paragraphs.",
+      "factual_fidelity_risk": "High; high-temperature decoding sharply increases numerical, citation, and symbol hallucinations.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Injects random token noise rather than authentic domain structure; unsafe for scientific text containing LaTeX, equations, and quantitative claims.",
+      "evidence_citations": ["Dugan et al. (RAID, ACL 2024, arXiv:2405.07940)"]
+    },
+    {
+      "id": "M23_COMMERCIAL_AI_HUMANIZERS",
+      "name": "Commercial One-Click 'AI Humanizers' & Aggressive Paraphraser Chaining (Undetectable.ai, StealthWriter, BypassGPT, QuillBot)",
+      "common_sources": [
+        "TikTok / YouTube ads",
+        "Reddit r/college & r/AskAcademia",
+        "Zhihu / Xiaohongshu commercial 'AIGC rate reduction' services"
+      ],
+      "tier": "TIER_D_HARMFUL_OR_SNAKE_OIL",
+      "mechanism": "Passes manuscripts through opaque commercial paraphrasers, fine-tuned T5/DIPPER-style rewriters, or chained QuillBot passes tuned exclusively to fool commercial AI detectors.",
+      "detector_effect": "Historically dropped naive zero-shot detector TPR (Krishna et al. NeurIPS 2023; Perkins et al. 2024; SciDet-Bench -12.2 recall points), but adversarially trained classifiers like DAMAGE (arXiv:2501.03437) and expert human readers (Russell et al. ACL 2025) increasingly detect humanized output reliably.",
+      "human_reviewer_impact": "Severely negative. Produces awkward phrasing, erratic register shifts, mangled LaTeX/citations, and broken logical flow.",
+      "factual_fidelity_risk": "Critical. Empirical audits show commercial humanizers routinely alter or drop numbers, dates, entities, technical definitions, and quoted spans.",
+      "academic_integrity_rating": "MISCONDUCT_DESK_REJECT_RISK",
+      "why_it_works_or_fails": "Optimizes blindly against black-box detector scores with zero AST or factual invariants. In CS publishing, silently corrupted numbers, broken citations, and unnatural prose destroy paper credibility even when an automated detector reads 0%.",
+      "evidence_citations": [
+        "Krishna et al. (NeurIPS 2023, DIPPER, arXiv:2303.13408)",
+        "Perkins et al. (2024, arXiv:2403.19148)",
+        "Masrour, Emi, & Spero (DAMAGE, 2025, arXiv:2501.03437)",
+        "Cai et al. (SciDet-Bench, 2026, arXiv:2612.35160)",
+        "Russell, Karpinska, & Iyyer (ACL 2025, arXiv:2501.15654)"
+      ]
+    },
+    {
+      "id": "M24_BACK_TRANSLATION_CHAINING",
+      "name": "Multi-Hop Machine Back-Translation (EN -> ZH/DE/KO -> EN)",
+      "common_sources": ["Zhihu & Xiaohongshu 'AIGC reduction' guides", "Student forums"],
+      "tier": "TIER_D_HARMFUL_OR_SNAKE_OIL",
+      "mechanism": "Translates an English manuscript into one or more distant pivot languages (Chinese, German, Korean, Japanese) and translates it back into English via DeepL/Google Translate/LLMs to scramble token probabilities.",
+      "detector_effect": "Partially perturbs surface n-gram probabilities on weaker detectors, but fails robust neural detectors and human readers.",
+      "human_reviewer_impact": "Strongly negative. Leaves unmistakable translation calques, broken articles/prepositions, and degraded logical transitions.",
+      "factual_fidelity_risk": "Critical. Corrupts technical terminology, breaks 1-to-1 'respectively' mappings, mangles LaTeX macros/citations, and silently shifts causal quantifiers ('only if' <-> 'if', 'at least' <-> 'more than').",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Each translation hop acts as a lossy semantic channel that erodes scientific accuracy while trading AI stiffness for unnatural non-idiomatic translationese.",
+      "evidence_citations": [
+        "Weber-Wulff et al. (2023, arXiv:2306.15666)",
+        "Masrour, Emi, & Spero (DAMAGE, 2025, arXiv:2501.03437)"
+      ]
+    },
+    {
+      "id": "M25_INTENTIONAL_TYPOS_GRAMMAR_DEGRADATION",
+      "name": "Intentional Typos, Misspellings & Grammatical Degradation",
+      "common_sources": ["Reddit r/BypassAI", "Xiaohongshu 'human imperfection' hacks", "RAID adversarial attack taxonomy"],
+      "tier": "TIER_D_HARMFUL_OR_SNAKE_OIL",
+      "mechanism": "Deliberately injects spelling mistakes, subject-verb errors, missing articles, or broken punctuation to fracture BPE tokenization and spike detector perplexity.",
+      "detector_effect": "Degrades unhardened statistical detectors (Dugan et al. RAID ACL 2024), though spell-normalized and human-expert detection bypasses it easily.",
+      "human_reviewer_impact": "Severely negative. In peer review, sloppy grammar and typos signal careless scholarship and directly lower presentation and confidence scores.",
+      "factual_fidelity_risk": "Moderate to high when typos hit variable names, citations, or chemical/mathematical terms.",
+      "academic_integrity_rating": "MISCONDUCT_DESK_REJECT_RISK",
+      "why_it_works_or_fails": "Intentionally degrading manuscript quality to trick an automated classifier is completely counterproductive for peer-reviewed CS conferences, where human experts evaluate rigor and clarity.",
+      "evidence_citations": ["Dugan et al. (RAID, ACL 2024, arXiv:2405.07940)", "Perkins et al. (2024, arXiv:2403.19148)"]
+    },
+    {
+      "id": "M26_ZERO_WIDTH_AND_HOMOGLYPH_STUFFING",
+      "name": "Zero-Width Unicode Stuffing (U+200B/U+200D) & Cyrillic/Greek Homoglyph Swapping",
+      "common_sources": [
+        "Underground bypass scripts",
+        "TikTok/Reddit detector-bypass hacks",
+        "Adversarial NLP literature (SilverSpeak)"
+      ],
+      "tier": "TIER_D_HARMFUL_OR_SNAKE_OIL",
+      "mechanism": "Injects invisible zero-width Unicode characters or replaces Latin letters (e.g., 'a', 'e', 'o') with visually identical Cyrillic/Greek homoglyphs (U+0430, U+0435, U+043E) to break detector tokenizers.",
+      "detector_effect": "Defeats naive unnormalized tokenizers (SilverSpeak, arXiv:2406.11239; RAID ACL 2024), but is trivially defeated in milliseconds by NFKC/confusable Unicode normalization—which simultaneously exposes the tampering.",
+      "human_reviewer_impact": "Catastrophic. Breaks LaTeX pdflatex builds, corrupts PDF search/copy-paste, and triggers immediate forensic tampering alerts at publishers, Turnitin, and arXiv moderators.",
+      "factual_fidelity_risk": "High for searchable identifiers, equations, code snippets, and bibliography keys.",
+      "academic_integrity_rating": "MISCONDUCT_DESK_REJECT_RISK",
+      "why_it_works_or_fails": "Classified unambiguously as active technical deception and falsification rather than writing assistance; triggers desk rejection, arXiv moderation holds, or institutional misconduct proceedings.",
+      "evidence_citations": [
+        "Creo & Pudasaini (SilverSpeak, 2024, arXiv:2406.11239)",
+        "Dugan et al. (RAID, ACL 2024, arXiv:2405.07940)"
+      ]
+    },
+    {
+      "id": "M27_HIDDEN_PROMPT_INJECTION",
+      "name": "Hidden Prompt Injections in PDFs/LaTeX (White Text / Microscopic Review Commands)",
+      "common_sources": ["2025 arXiv preprint incidents", "Adversarial peer-review exploits"],
+      "tier": "TIER_D_HARMFUL_OR_SNAKE_OIL",
+      "mechanism": "Embeds invisible white-on-white or 1pt text in LaTeX/PDF manuscripts instructing LLM-assisted reviewers to ignore flaws and output positive reviews only.",
+      "detector_effect": "Irrelevant to prose quality; trivially detected by PDF text-stream extraction and automated conference ingestion scanners.",
+      "human_reviewer_impact": "Catastrophic ethical breach. Destroys author reputation permanently even when rationalized as a 'honeypot' against lazy reviewers.",
+      "factual_fidelity_risk": "Compromises integrity of the entire scholarly record.",
+      "academic_integrity_rating": "MISCONDUCT_DESK_REJECT_RISK",
+      "why_it_works_or_fails": "Explicitly classified as scientific misconduct by ICML, ICLR, arXiv, and major publishers (including formal retractions and desk rejections following the 2025 exposures documented by Lin, arXiv:2507.06185).",
+      "evidence_citations": ["Lin (2025, arXiv:2507.06185) - Hidden Prompts in Manuscripts Exploit AI-Assisted Peer Review"]
+    },
+    {
+      "id": "M28_DETECTOR_SCORE_CHASING_LOOP",
+      "name": "Blind '0% AI Detector Score' Chasing Loops (GPTZero / ZeroGPT / Turnitin Gaming)",
+      "common_sources": [
+        "University student forums",
+        "Zhihu / Xiaohongshu 'AIGC < 5%' agencies",
+        "Commercial detector landing pages"
+      ],
+      "tier": "TIER_D_HARMFUL_OR_SNAKE_OIL",
+      "mechanism": "Iteratively mutates an academic manuscript until one or more commercial AI detectors report <5% AI probability, treating the black-box score as the ground truth of writing quality.",
+      "detector_effect": "Overfits to a single fragile classifier while failing cross-detector generalization (SciDet-Bench 2026: only 3/27 detectors exceed 50% recall at 5% FPR; Weber-Wulff 2023).",
+      "human_reviewer_impact": "Negative. Drives Goodhart degradation where clear technical prose—especially by non-native English authors—is twisted into unnatural, verbose, or inaccurate text purely to appease noisy heuristics.",
+      "factual_fidelity_risk": "High; repeated blind rewrites accumulate semantic drift and dropped qualifiers.",
+      "academic_integrity_rating": "QUALITY_HAZARD",
+      "why_it_works_or_fails": "Liang et al. (Patterns 2023) proved commercial detectors exhibit severe false-positive bias against non-native English writers (flagging >50% to 98% of genuine human TOEFL essays), while Sadasivan et al. (2023) established fundamental statistical limits on standalone detection. Detector scores may be logged strictly as auxiliary naturalness telemetry, NEVER as an optimization objective or evasion guarantee.",
+      "evidence_citations": [
+        "Liang et al. (Patterns 2023, arXiv:2304.02819)",
+        "Weber-Wulff et al. (2023, arXiv:2306.15666)",
+        "Sadasivan et al. (2023, arXiv:2303.11156)",
+        "Cai et al. (SciDet-Bench, 2026, arXiv:2612.35160)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,579 @@
+# AreaChair 3D Registry — Layer 3 Venues (hci-graphics, 4 venues)
+schemaVersion: "1.0.0"
+subfield: hci-graphics
+venueCount: 4
+venues:
+  - id: chi
+    stagingId: chi
+    name: CHI
+    fullName: "ACM CHI Conference on Human Factors in Computing Systems"
+    aliases:
+      - acm-chi
+      - chi2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: hci-graphics
+    stylometrySubfield: hci_graphics
+    publisher: acm
+    platform: "PCS (Precision Conference)"
+    reviewModel: "two_cycle_revise_and_resubmit_1ac_2ac_wobbrock_taxonomy"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://chi2025.acm.org/for-authors/papers/"
+      additionalUrls:
+        - "https://chi2025.acm.org/submitting/guide-to-reviewing-papers/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: word_limit
+      maxBodyPages: null
+      maxWords: 12000
+      columns: 1
+      template: acmart-manuscript
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - ethics
+        - limitations
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: optional
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "CHI operates a distinctive 2-round Revise-and-Resubmit (R&R) workflow on PCS managed by a 1AC (Primary Associate Chair) and 2AC (Secondary AC), using specialized letter decision recommendations (A / ARR / RR / RRX / X), Wobbrock contribution-type alignment, and a 5-week R&R revision window."
+      sections:
+        - "Summary of Contribution & Wobbrock Contribution Type Alignment"
+        - "Detailed Written Review (Constructive Appraisal, ~650+ words expected)"
+        - "Originality & Novelty"
+        - "Methodological Correctness & Participant/Study Rigor"
+        - "Importance & Contribution to HCI"
+        - "Clarity & Presentation"
+        - "Ethics, IRB, Inclusivity & Positionality Audit"
+        - "Reviewer Recommendation Code (A / ARR / RR / RRX / X)"
+        - "Reviewer Expertise (1 - 4)"
+        - "1AC / 2AC Meta-Review & Concrete R&R Requirements"
+      primaryRating:
+        name: "PCS Recommendation Code"
+        scale:
+          - A
+          - ARR
+          - RR
+          - RRX
+          - X
+        scaleType: letter
+        nativeScaleType: "chi_pcs_recommendation_codes_A_ARR_RR_RRX_X"
+        acceptThreshold: ARR
+        anchors:
+          - "A: Accept with Minor Revisions"
+          - "ARR: Accept with Minor Revisions OR Revise and Resubmit"
+          - "RR: Revise and Resubmit (triggers 5-week Round-2 revision cycle)"
+          - "RRX: Reject OR Revise and Resubmit (leans reject)"
+          - "X: Reject"
+      subscores:
+        - key: contribution_type_fit_wobbrock_taxonomy
+          label: "Contribution Type Fit (Wobbrock Taxonomy)"
+          scale:
+            - qualitative
+          scaleNote: "Empirical / Artifact / Methodological / Theoretical / Dataset / Survey / Opinion"
+        - key: ethics_consent_participant_justification
+          label: "Ethics, Consent & Participant Justification"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory qualitative audit"
+        - key: qualitative_quantitative_method_rigor
+          label: "Qualitative / Quantitative Method Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative rubric"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Passing familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - "Accept (Conditional Minor Revisions)"
+        - "Revise & Resubmit (5-week R&R) -> Accept/Reject"
+        - "Reject (Round 1)"
+        - "Desk Reject / Quick Reject"
+      specialMandatoryFields:
+        - "No hard page count (length must be proportionate to contribution, typically ~7,000-12,000 words in ACM single-column TAPS)"
+        - "Mandatory accessibility compliance (PDF tagging/alt-text) & explicit Ethics/IRB/Participant Compensation disclosure"
+        - "5-week Revise & Resubmit (R&R) round with Response to Reviewers & tracked manuscript revisions"
+      workflowNotes:
+        rebuttal: "NO short 5-day rebuttal! Replaced by a substantive 5-week Revise & Resubmit (R&R) cycle for papers receiving RR/ARR: authors revise the full manuscript, can run targeted follow-up analyses/edits, and write a comprehensive Response Letter."
+        revisionOrShepherding: "Built-in Round-2 R&R review by original external reviewers + 1AC + 2AC; accepted papers undergo minor camera-ready shepherding by 1AC."
+        artifactEvaluation: "Optional supplementary videos, study instruments (interview guides, surveys, anonymized codebooks), and open-source tools strongly expected."
+        deliberationStructure: "Subcommittee Chairs -> 1AC + 2AC + 2-3 External Reviewers -> Round 1 (Accept / R&R / Reject) -> 5-week R&R -> Round 2 verification & AC meta-review (~25% final acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "CHI evaluates rigor strictly THROUGH the Wobbrock contribution type: an Artifact paper is judged on interaction novelty and engineering/design validation; an Empirical paper is judged on human behavioral insight, recruitment validity, and analytical rigor."
+        - "Convenience samples (e.g., 12 CS PhD students testing a tool claimed to help elderly patients or general consumers) trigger immediate skepticism or rejection."
+        - "In qualitative studies, claiming 'themes emerged' without detailing exact reflexive thematic analysis / grounded theory methodology, researcher positionality, and participant voice is a classic rejection flag."
+        - "Honest, deeply reflective Limitations & Ethical Implications sections build huge trust with 1ACs."
+      fatalRejectionTriggers:
+        - "Unjustified convenience sample or sweeping population claims from tiny/short lab studies (e.g., 15-minute lab test claiming 'solves collaboration')"
+        - "Missing IRB/ethics approval, exploitative crowdworker pay (<minimum wage), or careless treatment of vulnerable populations"
+        - "Mismatch between claimed Wobbrock contribution type and study methodology ('So what?' unsurprising findings)"
+        - "Over-scoping ('the kitchen sink': shallowly cramming a new algorithm + crowdsourced survey + 3-person field trial into one unfocused paper)"
+        - "Ignoring core 1AC meta-review directives during the 5-week R&R window"
+      championTriggers:
+        - "Surprising, deeply grounded human insight or transformative interactive artifact paired with ethical humility, vivid participant evidence, and crisp design takeaways."
+      storytellingArc:
+        openingMove: "Open with a real human workflow/societal tension -> articulate exact research gap in HCI literature -> state explicit Research Questions & Wobbrock contribution type -> summarize concrete evidence & actionable takeaways for HCI."
+        requiredNarrativeBeats:
+          - "Vivid Human-Centered Problem Hook"
+          - "Clear Positioning & Declared Wobbrock Contribution Type"
+          - "Ethical & Transparent Method/System Design"
+          - "Rich Quantitative and/or Qualitative Human Evidence (Quotes + Stats)"
+          - "Synthesized Design Implications & Conceptual Takeaways"
+          - "Candid Positionality, Ethics & Limitations."
+        introductionBlueprint:
+          - "Open with a real human workflow/societal tension -> articulate exact research gap in HCI literature -> state explicit Research Questions & Wobbrock contribution type -> summarize concrete evidence & actionable takeaways for HCI."
+        classicPitfalls:
+          - "Writing an AI/engineering paper and slapping a 10-person SUS usability questionnaire on Page 9 expecting CHI acceptance."
+          - "Overclaiming causality from purely exploratory qualitative interviews."
+    matcherKeywords:
+      - chi
+      - hci
+      - "user study"
+      - qualitative
+      - "thematic analysis"
+      - accessibility
+      - "human-ai interaction"
+      - irb
+      - positionality
+      - "participatory design"
+  - id: uist
+    stagingId: uist
+    name: UIST
+    fullName: "ACM Symposium on User Interface Software and Technology"
+    aliases:
+      - acm-uist
+      - uist2026
+    kind: conference
+    isHybridJournalConference: false
+    subfield: hci-graphics
+    stylometrySubfield: hci_graphics
+    publisher: acm
+    platform: "PCS (Precision Conference)"
+    reviewModel: "two_cycle_revise_and_resubmit_interactive_system_demo_video"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://uist.acm.org/2025/cfp/"
+      additionalUrls:
+        - "https://uist.acm.org/2025/"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: word_limit
+      maxBodyPages: null
+      maxWords: 10000
+      columns: 1
+      template: acmart-manuscript
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - limitations
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Premier technical HCI & interactive systems venue on PCS using 1.0-5.0 numeric ratings + 1-4 Expertise + two-round Revise & Resubmit (R&R), with exceptionally high standards for working software/hardware prototypes and crisp demo videos."
+      sections:
+        - "Overall Rating (1.0 - 5.0)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Paper Summary & Technical UI Innovation"
+        - Strengths
+        - Weaknesses
+        - "Prototype Realism, Engineering Depth & Video Demo Audit"
+        - "Evaluation & User-Study Fit for Technical Contribution"
+        - "Detailed Feedback & R&R Requirements"
+        - "1AC / 2AC Meta-Review"
+      primaryRating:
+        name: "Overall Score"
+        scale: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+        scaleType: half_point
+        nativeScaleType: pcs_numeric_1_0_to_5_0
+        acceptThreshold: 3.5
+        anchors:
+          - "5.0: Strong Accept - inspiring technical UI breakthrough"
+          - "4.0: Accept / Weak Accept - solid working interactive innovation"
+          - "3.0: Borderline / R&R candidate"
+          - "2.0: Weak Reject - incremental UI tweak or unconvincing system"
+          - "1.0: Strong Reject - non-working concept, out of scope, or flawed"
+      subscores:
+        - key: "interactive_system_hardware_technique_novelty"
+          label: "Interactive System / Hardware / Technique Novelty"
+          scale:
+            - qualitative
+          scaleNote: "Primary qualitative lens"
+        - key: demo_video_working_prototype_credibility
+          label: "Demo Video & Working Prototype Credibility"
+          scale:
+            - qualitative
+          scaleNote: "Mandatory review check"
+        - key: "technical_user_evaluation_appropriateness"
+          label: "Technical + User Evaluation Appropriateness"
+          scale:
+            - qualitative
+          scaleNote: Qualitative
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - "Accept (Conditional)"
+        - "Revise & Resubmit -> Accept/Reject"
+        - "Reject (Round 1)"
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Mandatory / strongly expected Video Figure (3-5 min) demonstrating the real working interactive system (not Wizard-of-Oz mockups unless explicitly framed)"
+        - "Two-round R&R revision workflow managed by 1AC & 2AC on PCS"
+        - "ACM single-column proportionate-length manuscript format"
+      workflowNotes:
+        rebuttal: "Revise & Resubmit (R&R) cycle (~4-5 weeks) for Round-1 borderline papers (replacing short rebuttals), allowing targeted prototype tests, clarifications, and manuscript edits."
+        revisionOrShepherding: "1AC/2AC verify R&R completion in Round 2 before final Accept/Reject."
+        artifactEvaluation: "Video Figure is a first-class review artifact; live Demo session at conference + open-source code/hardware schematics highly prized."
+        deliberationStructure: "1AC + 2AC + 2-3 External Reviewers -> Round 1 (Accept / R&R / Reject) -> Round 2 verification (~22-25% acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "UIST is about BUILDING novel interactive software, hardware, fabrication, sensing, XR, and AI-interaction technologies—a pure social-science interview study without a novel interactive system/technique belongs at CHI/CSCW, not UIST."
+        - "Reviewers watch the Video Figure FIRST! A crisp 3-minute video showing the real system running smoothly at interactive latency immediately turns skeptical reviewers into champions."
+        - "AI/LLM interface papers at UIST must innovate on the INTERACTION paradigm, direct manipulation, mixed-initiative UI, or system architecture—not just slap a chat sidebar onto a web app."
+      fatalRejectionTriggers:
+        - "Purely empirical/interview paper lacking novel UI software, hardware, sensing, or interaction technique"
+        - "Missing, staged, or unconvincing video demo hiding sluggish latency or brittle Wizard-of-Oz fakery"
+        - "Thin LLM chat-wrapper UI lacking genuine interaction-design or systems innovation"
+        - "Evaluating a novel hardware/sensing technique without quantitative technical characterization (accuracy, latency, robustness) alongside user interaction tests"
+        - "Failing to address 1AC R&R items in Round 2"
+      championTriggers:
+        - "'Magic that actually works'—an unmistakable, inspiring new interaction capability demonstrated live on video with clean engineering and honest latency/accuracy numbers."
+      storytellingArc:
+        openingMove: "Show what users can suddenly DO with your new interactive technology (Fig. 1 + Video) -> why current UIs/devices cannot do it -> core technical/interaction insight -> working prototype + quantitative & user evaluation."
+        requiredNarrativeBeats:
+          - "Inspiring Interactive Capability (Teaser + Video Figure)"
+          - "Concrete Interaction Bottleneck"
+          - "Design Goals & Novel UI/Hardware/Software Technique"
+          - "Working System Architecture & Implementation"
+          - "Technical Performance + User Interaction Evaluation"
+          - "Limitations & Future Interactive Workflows."
+        introductionBlueprint:
+          - "Show what users can suddenly DO with your new interactive technology (Fig. 1 + Video) -> why current UIs/devices cannot do it -> core technical/interaction insight -> working prototype + quantitative & user evaluation."
+        classicPitfalls:
+          - "Treating the Video Figure as an afterthought recorded 2 hours before the deadline."
+          - "Failing to compare the new interaction technique against a strong, fair baseline UI."
+    matcherKeywords:
+      - uist
+      - "interactive system"
+      - "user interface"
+      - haptics
+      - fabrication
+      - xr
+      - sensing
+      - "video figure"
+      - "authoring tool"
+      - prototype
+  - id: siggraph
+    stagingId: siggraph_tog
+    name: "SIGGRAPH / ACM TOG"
+    fullName: "ACM SIGGRAPH & ACM Transactions on Graphics"
+    aliases:
+      - tog
+      - acm-tog
+      - siggraph-tog
+      - siggraph_tog
+      - siggraph-asia
+      - siggraph-acm-tog
+    kind: conference
+    isHybridJournalConference: true
+    subfield: hci-graphics
+    stylometrySubfield: hci_graphics
+    publisher: acm
+    platform: "SIS / ScholarOne (ACM TOG)"
+    reviewModel: "siggraph_technical_papers_1_to_5_champion_scale_major_minor_revision"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://s2025.siggraph.org/program/technical-papers/"
+      additionalUrls:
+        - "https://dl.acm.org/journal/tog"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 12
+      maxWords: null
+      columns: 2
+      template: acmart-acmtog
+      blinding: double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - limitations
+      rebuttalModel: shepherding
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 0
+    reviewForm:
+      formVersionNote: "Dual-track premier graphics venue (SIGGRAPH Technical Papers -> ACM TOG Journal Track & Conference Track) using SIGGRAPH's famous protest-anchored 1-5 rating scale (5='protest strongly if not accepted', 3='only if others champion'), 1-3 Expertise, exhaustive 8-section form, and Major/Minor Revision outcomes."
+      sections:
+        - "Paper Description / Summary"
+        - "Assessment of Contribution (Scope & Magnitude)"
+        - "Clarity of Exposition"
+        - "References Adequacy"
+        - "Reproducibility & Algorithmic Detail Sufficiency"
+        - "Evaluation & Limitations Adequacy"
+        - "Detailed Explanation of Rating (Strengths, Weaknesses & Improvement Suggestions)"
+        - "Overall Rating (1.0 - 5.0 protest-anchored scale)"
+        - "Reviewer Expertise (1 - 3)"
+        - "Editorial Outcome Recommendation (Accept / Minor Revision / Major Revision / Reject)"
+        - "Confidential Comments for Papers Committee / Handling Editor"
+      primaryRating:
+        name: "Overall Rating"
+        scale: [1, 2, 3, 4, 5]
+        scaleType: integer
+        nativeScaleType: siggraph_protest_anchored_1_to_5
+        acceptThreshold: 4
+        anchors:
+          - "5: Definitely accept (I would protest strongly if it is not accepted)"
+          - "4: Probably accept (I would argue for this paper)"
+          - "3: Possibly accept, but only if others champion it"
+          - "2: Probably reject (I would argue against this paper)"
+          - "1: Definitely reject (I would strongly protest if it is accepted)"
+      subscores:
+        - key: assessment_of_contribution
+          label: "Assessment of Contribution"
+          scale:
+            - qualitative
+          scaleNote: "Dedicated textual evaluation"
+        - key: clarity_of_exposition
+          label: "Clarity of Exposition"
+          scale:
+            - qualitative
+          scaleNote: "Dedicated textual evaluation"
+        - key: reproducibility_detail
+          label: "Reproducibility Detail"
+          scale:
+            - qualitative
+          scaleNote: "Dedicated textual evaluation (can an expert reimplement from the paper?)"
+        - key: evaluation_limitations
+          label: "Evaluation & Limitations"
+          scale:
+            - qualitative
+          scaleNote: "Dedicated textual evaluation"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3]
+      confidenceAnchors:
+        - "3: Expert"
+        - "2: Knowledgeable / Journeyman"
+        - "1: Beginner / Novice"
+      decisionTiers:
+        - "Accept (ACM TOG Journal Track)"
+        - "Accept (SIGGRAPH Conference Track)"
+        - "Conditional Accept (Minor Revision)"
+        - "Major Revision (ACM TOG)"
+        - Reject
+      specialMandatoryFields:
+        - "Supplemental Video / Interactive Visual Comparison Viewer (essential for rendering, animation, physics, geometry, neural fields)"
+        - "Explicit Reproducibility Audit ('Are all important aspects described in enough detail to reproduce results?')"
+        - "Conditional Acceptance (Minor Revision ~1 mo) and Major Revision (TOG archival track, multi-month) pathways"
+      workflowNotes:
+        rebuttal: "Structured Author Rebuttal (~5 days, allowing targeted visual/numeric clarifications) prior to the Papers Committee meeting."
+        revisionOrShepherding: "Conditionally Accepted papers receive a Primary/Tertiary Committee shepherd for 1-month Minor Revision; Journal-track Major Revisions undergo multi-month ACM TOG re-review."
+        artifactEvaluation: "Visual/video proof is non-negotiable; Graphics Replicability Stamp Initiative (GRSI) awards independent reproducibility stamps post-publication."
+        deliberationStructure: "Primary PC member + Secondary PC member + 3 Tertiary external experts (5 total reviews!) -> Author Rebuttal -> Committee consensus & Papers Committee meeting (~20-25% combined Journal+Conference track)."
+    communityCulture:
+      unwrittenNorms:
+        - "Every SIGGRAPH paper receives FIVE independent reviews (2 committee + 3 external experts) and is judged ruthlessly on visual fidelity, mathematical/physical elegance, and whether an expert graphics engineer can actually reimplement it."
+        - "Notice the anchor for score 3: 'Possibly accept, ONLY if others champion it'—a paper with five 3s is rejected; you MUST earn genuine 4/5 advocacy."
+        - "Neural graphics / generative 3D papers are held to classic graphics quality standards: temporal flickering, blurry geometry, broken physical plausibility, or non-interactive speeds without honest disclosure get shredded."
+      fatalRejectionTriggers:
+        - "Visual artifacts (flicker, aliasing, self-intersection, blurry normals) hidden in still images but exposed in supplemental video or zoomed insets"
+        - "Algorithmic details omitted so an expert cannot reproduce the solver/renderer from the paper"
+        - "Weak comparisons against modern graphics baselines (e.g., failing to equalize render time, sample count, or triangle/Gaussian budget)"
+        - "Missing explicit Limitations & Failure Cases section (explicitly prompted on the SIGGRAPH form!)"
+        - "Overclaiming real-time or general performance from cherry-picked simple scenes"
+      championTriggers:
+        - "Unmistakable visual or physical magic backed by clean math, equal-time/equal-memory comparisons, and transparent algorithmic reproducibility."
+      storytellingArc:
+        openingMove: "Top full-width Teaser Figure -> crisp visual/physical problem -> why current solvers/renderers/representations fail -> clean mathematical/algorithmic insight -> concrete visual, speed, and generality highlights."
+        requiredNarrativeBeats:
+          - "Jaw-Dropping Teaser Banner (Fig. 1)"
+          - "Crisp Visual/Physical/Geometric Problem"
+          - "Mathematical & Physical Formulation with Clean Intuition"
+          - "Reproducible Algorithm Specification"
+          - "Equal-Budget Visual + Quantitative Comparisons (Zoomed Crops + Supplemental Video)"
+          - "Ablations & Candid Failure Cases."
+        introductionBlueprint:
+          - "Top full-width Teaser Figure -> crisp visual/physical problem -> why current solvers/renderers/representations fail -> clean mathematical/algorithmic insight -> concrete visual, speed, and generality highlights."
+        classicPitfalls:
+          - "Comparing a 10-minute neural render against a 1-second path-tracer without equal-time comparisons."
+          - "Omitting supplemental video for animation, physics simulation, or 3D view-synthesis papers."
+    matcherKeywords:
+      - siggraph
+      - "acm tog"
+      - rendering
+      - "ray tracing"
+      - "geometry processing"
+      - mesh
+      - "physics simulation"
+      - animation
+      - "neural radiance"
+      - brdf
+  - id: tvcg
+    stagingId: ieee_tvcg
+    name: "IEEE TVCG"
+    fullName: "IEEE Transactions on Visualization and Computer Graphics (incl. IEEE VIS)"
+    aliases:
+      - vis
+      - ieee-vis
+      - ieee-tvcg
+      - ieee_tvcg
+    kind: journal
+    isHybridJournalConference: true
+    subfield: hci-graphics
+    stylometrySubfield: hci_graphics
+    publisher: ieee
+    platform: "PCS (VIS) / ScholarOne (TVCG)"
+    reviewModel: "two_round_journal_first_vis_tvcg_conditional_accept_major_revision"
+    rankings:
+      core: "A*"
+      ccf: A
+    provenance:
+      editionVerified: "2026"
+      officialUrl: "https://ieeevis.org/year/2025/info/call-participation/call-for-papers"
+      additionalUrls:
+        - "https://www.computer.org/csdl/journal/tg"
+      verifiedAt: "2026-12-24"
+      ttlDays: 180
+    hardGates:
+      pageLimitType: body_only
+      maxBodyPages: 9
+      maxWords: null
+      columns: 2
+      template: IEEEtran-vgtc
+      blinding: soft-double-blind
+      forbiddenLatexPackages:
+        - savetrees
+        - fullpage
+      mandatorySections:
+        - supplemental_materials
+      rebuttalModel: revise_and_resubmit
+      artifactEvaluation: encouraged
+      extensionRequirementPct: 30
+    reviewForm:
+      formVersionNote: "Premier visualization & graphics journal (also publishing IEEE VIS full papers via a 2-round journal-first PCS pipeline) using 1-5 ratings + Expertise, anonymous reviewer consensus discussion, Conditional Accept (1st-round minor revision), and Major Revision (TVCG journal track)."
+      sections:
+        - "Paper Summary & Contribution Type (Technique / System / Design Study / Empirical / Theory)"
+        - "Overall Rating (1.0 - 5.0)"
+        - "Reviewer Expertise (1 - 4)"
+        - "Novelty & Significance to Visualization / Graphics"
+        - "Technical, Perceptual & Visual Encoding Soundness"
+        - "Evaluation Rigor (Domain Experts / Benchmarks / User Studies)"
+        - "Clarity, Visual Design & Reproducibility"
+        - "Detailed Major & Minor Feedback"
+        - "Conditional Acceptance Requirements (Round 1 -> Round 2)"
+        - "Primary / Secondary Meta-Review"
+      primaryRating:
+        name: "Overall Score"
+        scale: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+        scaleType: half_point
+        nativeScaleType: pcs_tvcg_1_to_5_with_journal_outcomes
+        acceptThreshold: 3.5
+        anchors:
+          - "5.0: Strong Accept - exemplary archival visualization/graphics paper"
+          - "4.0: Accept / Conditional Accept"
+          - "3.0: Borderline / Major Revision candidate"
+          - "2.0: Weak Reject"
+          - "1.0: Strong Reject"
+      subscores:
+        - key: visual_perceptual_design_rationale
+          label: "Visual / Perceptual Design Rationale"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+        - key: "transferable_visualization_graphics_insight"
+          label: "Transferable Visualization / Graphics Insight"
+          scale:
+            - qualitative
+          scaleNote: "Qualitative primary lens"
+        - key: evaluation_rigor
+          label: "Evaluation Rigor"
+          scale:
+            - qualitative
+          scaleNote: "Matched to paper type (Design Study vs. Technique vs. Empirical)"
+      confidenceName: "Reviewer Expertise"
+      confidenceScale: [1, 2, 3, 4]
+      confidenceAnchors:
+        - "4: Expert"
+        - "3: Knowledgeable"
+        - "2: Some familiarity"
+        - "1: Outsider"
+      decisionTiers:
+        - "Accept (TVCG Journal)"
+        - "Conditional Accept (Round-2 Verification)"
+        - "Major Revision (TVCG Direct Track)"
+        - Reject
+        - "Desk Reject"
+      specialMandatoryFields:
+        - "Explicit IEEE VIS Area / Paper Type alignment (Design Study, Visual Analytics System, Rendering/Vis Technique, Perceptual Empirical Study)"
+        - "Round-1 Conditional Accept requires a formal Revision + Point-by-Point Response verified in Round 2 (strict ~4-week window for VIS)"
+        - "Supplemental interactive demo video & Open Science/OSF materials strongly encouraged"
+      workflowNotes:
+        rebuttal: "Two-phase journal-first review: Round 1 issues Conditional Accept / Major Revision / Reject; Round 2 verifies mandatory revision checklist + response letter before final TVCG publication."
+        revisionOrShepherding: "Primary & Secondary IPC members oversee Round-2 verification; direct TVCG ScholarOne submissions undergo multi-round Major/Minor Revision."
+        artifactEvaluation: "Strong VIS Open Practices encouragement (OSF preregistration for perceptual studies, open datasets, code, and high-res figures/videos)."
+        deliberationStructure: "Primary IPC + Secondary IPC + 2 External Reviewers -> Anonymous discussion -> Primary writes meta-review -> Round-2 verification -> TVCG journal publication (~22-25% VIS acceptance)."
+    communityCulture:
+      unwrittenNorms:
+        - "For Visual Analytics / Design Study papers, building a slick dashboard for one narrow domain without articulating GENERALIZABLE design lessons, task abstractions (Munzner Nested Model), and real domain-expert validation is the #1 rejection cause."
+        - "Reviewers check visual encoding choices with hawk eyes: rainbow colormaps, visual clutter, unmotivated 3D charts, or unreadable tiny screenshots lose immediate credibility."
+        - "Perceptual / human-subjects visualization studies are increasingly expected to follow preregistration, power analysis, and modern estimation statistics (confidence intervals over naked p-values)."
+      fatalRejectionTriggers:
+        - "Ad-hoc visual dashboard lacking grounded visual-encoding justification (Munzner Nested Model) or transferable visualization lessons"
+        - "Poor visual craft in the paper's own figures (rainbow colormaps, overplotting, illegible labels)"
+        - "Evaluating a domain visual-analytics tool with 5 students instead of real target domain experts and realistic data tasks"
+        - "Underpowered or poorly controlled perceptual studies lacking statistical rigor or open stimuli/analysis scripts"
+        - "Failing to fulfill Round-1 Conditional Accept revisions cleanly in Round 2"
+      championTriggers:
+        - "Exquisite visual craft paired with clear task abstraction, genuine domain/perceptual validation, and design lessons that transfer beyond one dataset."
+      storytellingArc:
+        openingMove: "High-resolution Teaser Figure -> concrete domain/perceptual visualization challenge -> why existing encodings/tools fail -> clear task abstraction & transferable visualization contribution -> validation summary."
+        requiredNarrativeBeats:
+          - "Domain or Visual-Encoding Challenge"
+          - "Explicit Task & Data Abstraction"
+          - "Principled Visual Encoding & Interaction Design Rationale"
+          - "Working System/Algorithm/Perceptual Study"
+          - "Real Domain-Expert Case Studies or Controlled Perceptual Evidence"
+          - "Generalizable Design Lessons & Limitations."
+        introductionBlueprint:
+          - "High-resolution Teaser Figure -> concrete domain/perceptual visualization challenge -> why existing encodings/tools fail -> clear task abstraction & transferable visualization contribution -> validation summary."
+        classicPitfalls:
+          - "Describing UI widgets panel-by-panel ('Panel A has a dropdown...') instead of motivating visual encodings from analytical tasks."
+    matcherKeywords:
+      - tvcg
+      - "ieee vis"
+      - visualization
+      - "visual analytics"
+      - vr
+      - ar
+      - "perceptual study"
+      - colormap
+      - "volume rendering"
+      - dashboard

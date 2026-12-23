@@ -1,0 +1,15 @@
+# AreaChair 3D Registry — Layer 1 Publisher: USENIX Association
+publisherId: usenix
+name: "USENIX Association"
+homepage: "https://www.usenix.org/conferences"
+defaultTemplate: usenix
+defaultColumns: 2
+defaultBlinding: double-blind
+defaultForbiddenLatexPackages:
+  - savetrees
+  - fullpage
+defaultExtensionRequirementPct: 0
+defaultArtifactEvaluation: encouraged
+submissionPlatforms:
+  - HotCRP
+formattingNotes: "Two-column USENIX template on HotCRP with Heavy/Light PC deliberation, shepherding or bounded Major Revision tracks, open-access proceedings, and USENIX Artifact Evaluation badges."
