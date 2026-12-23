@@ -93,6 +93,13 @@ function mapTier0Severity(sev) {
   return 'P2';
 }
 
+function normalizeSentencePunctuation(text) {
+  const s = String(text ?? '').trim();
+  if (!s) return s;
+  // Collapse accidental double periods (e.g., "models..") while preserving genuine "..." ellipses
+  return s.replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/([^.])\.{2}$/g, '$1.');
+}
+
 function buildCloseCriterion(route, issue, anchor, howToFix) {
   if (route === 'author-required') {
     return `Author runs and documents the required empirical/formal evidence at ${anchor}, reports exact numbers/variance or proof steps, and updates main tables/text without fabricating results.`;
@@ -104,7 +111,7 @@ function buildCloseCriterion(route, issue, anchor, howToFix) {
     return `Section at ${anchor} explicitly incorporates the target venue narrative beat and passes analyzeStorytelling() without mismatch warnings.`;
   }
   if (howToFix && howToFix.length >= 16) {
-    return `Verified directly in manuscript at ${anchor}: ${howToFix.replace(/\.$/, '')}.`;
+    return `Verified directly in manuscript at ${anchor}: ${normalizeSentencePunctuation(howToFix).replace(/\.+$/, '')}.`;
   }
   return `Issue "${String(issue).slice(0, 90)}" is resolved and verified cleanly at ${anchor}.`;
 }
@@ -413,10 +420,10 @@ export function buildRevisionPlan({
     route: entry.route,
     anchor: entry.anchor,
     raisedBySeats: entry.raisedBySeats.sort(),
-    issue: entry.issue,
-    whyItMatteredToAC: entry.whyItMatteredToAC,
-    howToFix: entry.howToFix,
-    closeCriterion: entry.closeCriterion,
+    issue: normalizeSentencePunctuation(entry.issue),
+    whyItMatteredToAC: normalizeSentencePunctuation(entry.whyItMatteredToAC),
+    howToFix: normalizeSentencePunctuation(entry.howToFix),
+    closeCriterion: normalizeSentencePunctuation(entry.closeCriterion),
     blocksAcceptance: entry.blocksAcceptance,
     ...(entry.fidelityLocks ? { fidelityLocks: entry.fidelityLocks } : {}),
   }));

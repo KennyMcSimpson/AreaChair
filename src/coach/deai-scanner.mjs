@@ -351,13 +351,43 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
-function extractExcerpt(text, index, matchLen) {
+function escapeRegexChars(str) {
+  return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function sanitizeDisplayExcerpt(snippet, rawSec = '') {
+  let out = String(snippet || '');
+  if (!/\bmathvar\b/.test(out)) {
+    return out;
+  }
+  const raw = String(rawSec || '');
+  out = out.replace(/([A-Za-z0-9_-]{2,20}-?)\s*\bmathvar\b\s*([A-Za-z0-9_-]{2,20})?/g, (full, before, after) => {
+    if (raw) {
+      const beforeEsc = escapeRegexChars(before);
+      const afterPart = after ? `\\s*${escapeRegexChars(after)}` : '';
+      const ctxRe = new RegExp(`${beforeEsc}(\\s*)((?<!\\\\)\\$[^$\\n]{1,40}(?<!\\\\)\\$|\\\\\\([^)\\n]{1,40}\\\\\\))(\\s*)${afterPart}`);
+      const m = ctxRe.exec(raw);
+      if (m && m[2]) {
+        const latex = m[2].trim();
+        const displayMath = latex.length <= 24 ? latex : '[math]';
+        const preSpace = m[1] ? ' ' : '';
+        const postSpace = after ? (m[3] ? ' ' : '') : '';
+        return `${before}${preSpace}${displayMath}${postSpace}${after || ''}`;
+      }
+    }
+    const joinBefore = before.endsWith('-') ? `${before}[math]` : `${before} [math]`;
+    return after ? `${joinBefore} ${after}` : joinBefore;
+  });
+  return out.replace(/\bmathvar\b/g, '[math]');
+}
+
+function extractExcerpt(text, index, matchLen, rawSec = '') {
   const start = Math.max(0, index - 55);
   const end = Math.min(text.length, index + matchLen + 65);
   let snippet = text.slice(start, end).replace(/\s+/g, ' ').trim();
   if (start > 0) snippet = `...${snippet}`;
   if (end < text.length) snippet = `${snippet}...`;
-  return snippet;
+  return sanitizeDisplayExcerpt(snippet, rawSec);
 }
 
 function mapCatalogSeverity(sev) {
@@ -472,7 +502,7 @@ export function scanDeAi(manuscript, opts = {}) {
   const findings = [];
   const seenFindingKey = new Set();
 
-  const pushFinding = ({ signalId, anchor, excerpt, severityOverride, customWhy, customRewrite, rawSpanForLocks }) => {
+  const pushFinding = ({ signalId, anchor, excerpt, severityOverride, customWhy, customRewrite, rawSpanForLocks, rawSec }) => {
     const spec = signalIndex.get(signalId);
     const layerKey = LAYER_NAME_MAP[spec?.layer] || (
       signalId.startsWith('L1_') ? 'lexical'
@@ -480,7 +510,8 @@ export function scanDeAi(manuscript, opts = {}) {
           : signalId.startsWith('L3_') ? 'discourse_rhetorical'
             : 'scientific_substance'
     );
-    const dedupKey = `${signalId}|${anchor}|${String(excerpt || '').slice(0, 48).toLowerCase()}`;
+    const cleanExcerpt = sanitizeDisplayExcerpt(excerpt || '', rawSec || rawSpanForLocks || '');
+    const dedupKey = `${signalId}|${anchor}|${cleanExcerpt.slice(0, 48).toLowerCase()}`;
     if (seenFindingKey.has(dedupKey)) return;
     seenFindingKey.add(dedupKey);
 
@@ -491,10 +522,10 @@ export function scanDeAi(manuscript, opts = {}) {
       signalName: spec?.name || signalId,
       severity: severityOverride || mapCatalogSeverity(spec?.severity || 'medium'),
       anchor,
-      excerpt: String(excerpt || '').slice(0, 220),
+      excerpt: cleanExcerpt.slice(0, 220),
       whyReviewersNotice: customWhy || spec?.description || 'Detected elevated AI stylistic pattern relative to pre-2023 CS norms.',
       suggestedRewrite: customRewrite || spec?.calibrated_human_rewrite || 'Replace promotional phrasing with concrete technical statements and plain CS verbs.',
-      fidelityLocks: extractFidelityLocks(rawSpanForLocks || excerpt || ''),
+      fidelityLocks: extractFidelityLocks(rawSpanForLocks || cleanExcerpt || ''),
     });
   };
 
@@ -516,8 +547,9 @@ export function scanDeAi(manuscript, opts = {}) {
         pushFinding({
           signalId,
           anchor: sec.anchor,
-          excerpt: extractExcerpt(prose, m.index, m[0].length),
+          excerpt: extractExcerpt(prose, m.index, m[0].length, rawSec),
           rawSpanForLocks: rawSec.slice(Math.max(0, m.index - 40), m.index + 120),
+          rawSec,
         });
         matchCount += 1;
       }

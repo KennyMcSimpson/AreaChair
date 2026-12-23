@@ -286,6 +286,29 @@ describe('HTML export, SVG readiness/De-AI badges & ANSI TUI renderer', () => {
 
     const colorTui = renderTuiReport(report, { color: true });
     assert.ok(colorTui.includes('\x1b['), 'Color TUI should emit ANSI escape codes');
+
+    // Regression checks for UI/copy polish across ml-iclr demo output
+    const mathvarLeaks = (report.deai?.findings || []).filter((f) => /\bmathvar\b/i.test(f.excerpt || ''));
+    assert.equal(mathvarLeaks.length, 0, 'De-AI finding excerpts must never expose raw internal mathvar token');
+
+    const doublePeriods = (report.revisionPlan?.items || []).filter((it) => /(?<!\.)\.\.(?!\.)/.test(it.howToFix || ''));
+    assert.equal(doublePeriods.length, 0, 'Revision plan howToFix must never end with double period');
+
+    const beatMap = Object.fromEntries((report.storyAudit?.narrativeBeatAudits || []).map((b) => [b.beat, b.anchor]));
+    assert.equal(beatMap['Representation/Learning Phenomenon'], '[SEC:1]');
+    assert.equal(beatMap['Diagnostic Analysis'], '[SEC:4]');
+    assert.equal(beatMap['Simple, Scalable Mechanism'], '[SEC:3]');
+    assert.equal(beatMap['Cross-Scale Benchmarks'], '[SEC:4]');
+    assert.equal(beatMap['Transparent Limitations.'], '[SEC:5]');
+
+    const r2Quotes = (report.roundtableTrace?.events || [])
+      .filter((ev) => ev.type === 'submission' && ev.phase === 'r2_cross_exam')
+      .flatMap((ev) => ev.verifiedQuotes || []);
+    assert.ok(r2Quotes.length >= 2, 'Expected verified R2 cross-exam quotes');
+    for (const q of r2Quotes) {
+      assert.equal(q.verified, true);
+      assert.ok(!String(q.excerpt || '').includes('<<ROOM:'), `R2 QUOTE excerpt must quote human prose, not raw directive: ${q.excerpt}`);
+    }
   });
 });
 

@@ -3,7 +3,7 @@ const MAX_RENDER_DEPTH = 16;
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
 
 const ANCHOR_TOKEN_RE = /\[(?:SEC|FIG|TAB|EQ|TIER0|DEAI)(?::[A-Za-z0-9._-]+)?\]/;
-const DIRECTIVE_LINE_RE = /^<<ROOM:([A-Z_]+)\s*([^>]*)>>$/;
+const DIRECTIVE_TAG_START = '<<ROOM:';
 
 /**
  * Validates URLs against a strict http:/https: allowlist.
@@ -93,14 +93,122 @@ function parseInlineTokens(doc, text, opts, depth) {
   return frag;
 }
 
-function renderDirectiveChip(doc, tag, attrStr, opts) {
-  const wrap = makeEl(doc, 'div', 'md-directive');
-  const tagEl = makeEl(doc, 'span', tag === 'CONCEDE' ? 'pill pill-good' : tag === 'CHALLENGE' || tag === 'REBUT' ? 'pill pill-accent' : 'pill pill-info', tag);
-  wrap.appendChild(tagEl);
+function parseDirectiveAttrs(attrStr) {
+  const attrs = Object.create(null);
+  const str = String(attrStr || '');
+  let pos = 0;
+  while (pos < str.length) {
+    while (pos < str.length && /\s/.test(str[pos])) pos += 1;
+    const keyStart = pos;
+    while (pos < str.length && /[a-zA-Z0-9_-]/.test(str[pos])) pos += 1;
+    const key = str.slice(keyStart, pos);
+    if (!key) {
+      pos += 1;
+      continue;
+    }
+    while (pos < str.length && /\s/.test(str[pos])) pos += 1;
+    let val = 'true';
+    if (str[pos] === '=') {
+      pos += 1;
+      while (pos < str.length && /\s/.test(str[pos])) pos += 1;
+      const q = str[pos];
+      if (q === '"' || q === "'") {
+        pos += 1;
+        let buf = '';
+        while (pos < str.length && str[pos] !== q) {
+          if (str[pos] === '\\' && pos + 1 < str.length) {
+            buf += str[pos + 1];
+            pos += 2;
+          } else {
+            buf += str[pos];
+            pos += 1;
+          }
+        }
+        if (str[pos] === q) pos += 1;
+        val = buf;
+      } else {
+        const valStart = pos;
+        while (pos < str.length && !/\s/.test(str[pos])) pos += 1;
+        val = str.slice(valStart, pos);
+      }
+    }
+    if (key !== '__proto__' && key !== 'constructor' && key !== 'prototype') {
+      attrs[key] = val;
+    }
+  }
+  return attrs;
+}
 
-  const seqMatch = /\bseq=(\d+)/.exec(attrStr);
-  if (tag === 'QUOTE' && seqMatch) {
-    const seqNum = Number(seqMatch[1]);
+function extractDirectivesFromLine(line) {
+  const directives = [];
+  let prose = '';
+  let cursor = 0;
+
+  while (cursor < line.length) {
+    const start = line.indexOf(DIRECTIVE_TAG_START, cursor);
+    if (start === -1) {
+      prose += line.slice(cursor);
+      break;
+    }
+    prose += line.slice(cursor, start);
+    let pos = start + DIRECTIVE_TAG_START.length;
+    const tagStart = pos;
+    while (pos < line.length && /[A-Z0-9_]/.test(line[pos])) pos += 1;
+    const tag = line.slice(tagStart, pos);
+
+    // Find closing >> while respecting quoted attribute values
+    let inQuote = null;
+    let closeIdx = -1;
+    let scan = pos;
+    while (scan < line.length) {
+      const ch = line[scan];
+      if (inQuote) {
+        if (ch === '\\' && scan + 1 < line.length) {
+          scan += 2;
+          continue;
+        }
+        if (ch === inQuote) inQuote = null;
+        scan += 1;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        inQuote = ch;
+        scan += 1;
+        continue;
+      }
+      if (ch === '>' && line[scan + 1] === '>') {
+        closeIdx = scan;
+        break;
+      }
+      scan += 1;
+    }
+
+    if (tag && closeIdx !== -1) {
+      directives.push({ tag, attrStr: line.slice(pos, closeIdx).trim() });
+      cursor = closeIdx + 2;
+    } else {
+      prose += line.slice(start, start + DIRECTIVE_TAG_START.length);
+      cursor = start + DIRECTIVE_TAG_START.length;
+    }
+  }
+
+  return { prose: prose.replace(/\s{2,}/g, ' ').trim(), directives };
+}
+
+function renderDirectiveChip(doc, tag, attrStr, opts) {
+  const attrs = parseDirectiveAttrs(attrStr);
+  const wrap = makeEl(doc, 'div', 'md-directive');
+  const pillCls = tag === 'CONCEDE'
+    ? 'pill pill-good'
+    : tag === 'CHALLENGE' || tag === 'REBUT'
+      ? 'pill pill-accent'
+      : tag === 'VERDICT'
+        ? 'pill pill-warn'
+        : 'pill pill-info';
+  wrap.appendChild(makeEl(doc, 'span', pillCls, tag));
+
+  if (tag === 'QUOTE' && attrs.seq && /^\d+$/.test(attrs.seq)) {
+    const seqNum = Number(attrs.seq);
     const jumpBtn = makeEl(doc, 'button', 'quote-jump-btn', `Jump to #${seqNum}`);
     jumpBtn.type = 'button';
     jumpBtn.dataset.seq = String(seqNum);
@@ -108,12 +216,34 @@ function renderDirectiveChip(doc, tag, attrStr, opts) {
       jumpBtn.addEventListener('click', () => opts.onQuoteJump(seqNum));
     }
     wrap.appendChild(jumpBtn);
+    if (attrs.text) {
+      wrap.appendChild(makeEl(doc, 'span', 'txt-muted', `"${attrs.text.slice(0, 110)}"`));
+    }
+    return wrap;
   }
 
-  const cleanSummary = attrStr.trim().slice(0, 140);
-  if (cleanSummary) {
-    const span = makeEl(doc, 'span', 'txt-muted', cleanSummary);
-    wrap.appendChild(span);
+  if (attrs.target) {
+    wrap.appendChild(makeEl(doc, 'span', 'mono-pill', `-> ${attrs.target}`));
+  }
+
+  if (attrs.anchor && ANCHOR_TOKEN_RE.test(attrs.anchor)) {
+    const btn = makeEl(doc, 'button', 'anchor-btn', attrs.anchor);
+    btn.type = 'button';
+    btn.dataset.anchor = attrs.anchor;
+    if (typeof opts.onAnchorClick === 'function') {
+      btn.addEventListener('click', () => opts.onAnchorClick(attrs.anchor));
+    }
+    wrap.appendChild(btn);
+  }
+
+  const detail = attrs.reason || attrs.summary || attrs.claim || attrs.decision || '';
+  if (detail) {
+    wrap.appendChild(makeEl(doc, 'span', 'txt-muted', detail.slice(0, 140)));
+  } else if (!attrs.target && !attrs.anchor) {
+    const fallback = String(attrStr || '').trim().slice(0, 140);
+    if (fallback) {
+      wrap.appendChild(makeEl(doc, 'span', 'txt-muted', fallback));
+    }
   }
   return wrap;
 }
@@ -140,12 +270,21 @@ export function renderMarkdownToFragment(markdown, opts = {}) {
       continue;
     }
 
-    // Roundtable directive line <<ROOM:...>>
-    const dirMatch = DIRECTIVE_LINE_RE.exec(trimmed);
-    if (dirMatch) {
-      frag.appendChild(renderDirectiveChip(doc, dirMatch[1], dirMatch[2] || '', opts));
-      i += 1;
-      continue;
+    // Roundtable directive line (standalone or inline <<ROOM:...>>)
+    if (trimmed.includes(DIRECTIVE_TAG_START)) {
+      const extracted = extractDirectivesFromLine(trimmed);
+      if (extracted.directives.length > 0) {
+        if (extracted.prose) {
+          const p = doc.createElement('p');
+          p.appendChild(parseInlineTokens(doc, extracted.prose, opts, 1));
+          frag.appendChild(p);
+        }
+        for (const d of extracted.directives) {
+          frag.appendChild(renderDirectiveChip(doc, d.tag, d.attrStr, opts));
+        }
+        i += 1;
+        continue;
+      }
     }
 
     // Fenced code block
@@ -225,7 +364,7 @@ export function renderMarkdownToFragment(markdown, opts = {}) {
       && !lines[i].trim().startsWith('>')
       && !/^[-*+]\s+/.test(lines[i].trim())
       && !/^\d+\.\s+/.test(lines[i].trim())
-      && !DIRECTIVE_LINE_RE.test(lines[i].trim())
+      && !lines[i].trim().includes(DIRECTIVE_TAG_START)
     ) {
       paraLines.push(lines[i].trim());
       i += 1;
@@ -237,3 +376,5 @@ export function renderMarkdownToFragment(markdown, opts = {}) {
 
   return frag;
 }
+
+export const renderSafeMarkdown = renderMarkdownToFragment;

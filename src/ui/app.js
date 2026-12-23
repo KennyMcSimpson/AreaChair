@@ -1,4 +1,4 @@
-import { renderMarkdownToFragment } from './markdown.js';
+import { renderSafeMarkdown } from './markdown.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -893,7 +893,12 @@ function renderGlassBoxPanel(report) {
       head.appendChild(el('span', 'mono-pill', ev.phase));
       card.appendChild(head);
 
-      card.appendChild(el('div', 'struck-draft', ev.killCam?.attemptedText || ev.body || ''));
+      const struckWrap = el('div', 'struck-draft md-body');
+      struckWrap.appendChild(renderSafeMarkdown(ev.killCam?.attemptedText || ev.body || '', {
+        onAnchorClick: (anc) => openAnchorInspector(anc),
+        onQuoteJump: (seq) => jumpToRoundtableSeq(seq),
+      }));
+      card.appendChild(struckWrap);
       if (Array.isArray(ev.violations) && ev.violations.length > 0) {
         card.appendChild(el('div', 'txt-bad', `Kill Cam Reason: ${ev.violations.map((v) => v.message).join(' | ')}`));
       }
@@ -930,7 +935,7 @@ function renderGlassBoxPanel(report) {
     card.appendChild(head);
 
     const mdWrap = el('div', 'md-body');
-    mdWrap.appendChild(renderMarkdownToFragment(ev.body || '', {
+    mdWrap.appendChild(renderSafeMarkdown(ev.body || '', {
       onAnchorClick: (anc) => openAnchorInspector(anc),
       onQuoteJump: (seq) => jumpToRoundtableSeq(seq),
     }));

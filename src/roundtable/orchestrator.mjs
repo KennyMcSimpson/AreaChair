@@ -286,29 +286,63 @@ function parseBallotFromProvider(res, ctx) {
   return normalizeBallot(parsed, ctx);
 }
 
+function sliceAtWordBoundary(str, maxLen = 64) {
+  if (str.length <= maxLen) return str;
+  const cut = str.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace >= 12 ? cut.slice(0, lastSpace) : cut).trim();
+}
+
 function pickExactQuoteSnippet(eventBody, preferredTerms = []) {
   const text = String(eventBody ?? '');
   if (text.length < 8) {
     return text;
   }
 
-  // Extract clean quote-safe verbatim substrings (zero quotes/backslashes/newlines) so byte-exact matching never drifts
+  // Strip <<ROOM:...>> directive tags first so quotes target human prose while staying byte-exact in `text`
+  const stripped = text.replace(/<<ROOM:[^\r\n]*?>>/g, '\n');
+
+  // Extract clean quote-safe verbatim substrings (zero quotes/backslashes/newlines/directives) so byte-exact matching never drifts
   const candidates = [];
-  const summaryRe = /"(?:summary|flipIf|remediation|Summary)"\s*:\s*"([^"\\\r\n]{10,64})/g;
-  let m;
-  while ((m = summaryRe.exec(text)) !== null) {
-    const snippet = m[1].trim();
-    if (snippet.length >= 10 && text.includes(snippet)) {
+  const pushCandidate = (raw) => {
+    const snippet = String(raw || '').trim();
+    if (
+      snippet.length >= 10
+      && !snippet.includes('<<ROOM:')
+      && !snippet.includes('>>')
+      && !snippet.includes('"')
+      && !snippet.includes('\\')
+      && /[a-zA-Z]{3,}/.test(snippet)
+      && text.includes(snippet)
+      && !candidates.includes(snippet)
+    ) {
       candidates.push(snippet);
+    }
+  };
+
+  // 1. Prefer clean human prose lines (for R2 cross-examination events)
+  for (const rawLine of stripped.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('"')) {
+      continue;
+    }
+    const cleanLine = trimmed.split(/["\\]/)[0].trim();
+    if (cleanLine.length >= 10) {
+      pushCandidate(sliceAtWordBoundary(cleanLine, 64));
     }
   }
 
+  // 2. Prefer JSON prose fields (for blind R1 JSON ballot events)
+  const summaryRe = /"(?:summary|flipIf|remediation|Summary)"\s*:\s*"([^"\\\r\n]{10,64})/g;
+  let m;
+  while ((m = summaryRe.exec(stripped)) !== null) {
+    pushCandidate(m[1]);
+  }
+
+  // 3. Fallback non-punctuation spans from stripped prose
   const segmentRe = /[^"\\\r\n{}[\]]{12,64}/g;
-  while ((m = segmentRe.exec(text)) !== null) {
-    const snippet = m[0].trim();
-    if (snippet.length >= 10 && /[a-zA-Z]{3,}/.test(snippet) && text.includes(snippet)) {
-      candidates.push(snippet);
-    }
+  while ((m = segmentRe.exec(stripped)) !== null) {
+    pushCandidate(m[0]);
   }
 
   for (const term of preferredTerms) {
@@ -325,13 +359,13 @@ function pickExactQuoteSnippet(eventBody, preferredTerms = []) {
     return candidates[0];
   }
 
-  // Fallback for prose-only events without JSON punctuation
-  const plainLines = text
-    .split('\n')
+  // Final fallback on stripped plain lines
+  const plainLines = stripped
+    .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter((l) => l.length >= 10 && !l.startsWith('<<ROOM:') && !l.includes('"') && !l.includes('\\'));
+    .filter((l) => l.length >= 8 && !l.includes('"') && !l.includes('\\'));
   if (plainLines.length > 0) {
-    const slice = plainLines[0].slice(0, 56).trim();
+    const slice = sliceAtWordBoundary(plainLines[0], 56);
     if (slice.length >= 8 && text.includes(slice)) {
       return slice;
     }

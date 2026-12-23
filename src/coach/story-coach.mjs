@@ -177,128 +177,148 @@ function findSection(sections, pattern) {
   return sections.find((s) => pattern.test(s.title)) || null;
 }
 
-function evaluateBeat(beatLabel, context) {
-  const { abstractSec, introSec, methodSec, evalSec, limitSec, fullProse, rawFull, venueName, baselineSubfield } = context;
-  const low = beatLabel.toLowerCase();
+function evaluateOpeningBeat(beatLabel, context) {
+  const { abstractSec, introSec, fullProse, venueName } = context;
   const introOrFull = introSec?.text || abstractSec?.text || fullProse;
   const introAnchor = introSec?.anchor || abstractSec?.anchor || '[SEC:1]';
-
-  if (/opening|problem|stakes|teaser|bottleneck|pain|gap|hook|human\s+or\s+visual|security\/privacy\s+gap/.test(low) && !/failure\s+case|why\s+existing|diagnosis/.test(low)) {
-    const hasQuantStakes = /\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|gb|mb|tb|usd|\$|times|fold|points?|pp|ghz|mbps|gbps)\b/i.test(introOrFull);
-    const hasSpecificPain = /\b(?:bottleneck|latency|memory\s+bandwidth|vulnerability|exploit|overhead|fail(?:s|ure)|costly|degrade|timeout|error|infeasib|NP-hard|open\s+problem)\b/i.test(introOrFull);
-    const grandioseStart = /^(?:in\s+recent\s+years|with\s+the\s+rapid|in\s+today'?s)/i.test(introOrFull.trim());
-    if (hasQuantStakes && hasSpecificPain && !grandioseStart) {
-      return {
-        beat: beatLabel,
-        status: 'STRONG',
-        anchor: introAnchor,
-        evidenceFound: 'Opening states concrete technical stakes with quantitative grounding and avoids grandiose filler.',
-        coachingAction: 'Keep the opening sharp; ensure the very first sentence hooks a tired midnight reviewer.',
-      };
-    }
+  const hasQuantStakes = /\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|gb|mb|tb|usd|\$|times|fold|points?|pp|ghz|mbps|gbps)\b/i.test(introOrFull);
+  const hasSpecificPain = /\b(?:bottleneck|latency|memory\s+bandwidth|vulnerability|exploit|overhead|fail(?:s|ure)|costly|degrade|timeout|error|infeasib|NP-hard|open\s+problem|phenomenon|representation|risk|attack|challenge)\b/i.test(introOrFull);
+  const grandioseStart = /^(?:in\s+recent\s+years|with\s+the\s+rapid|in\s+today'?s)/i.test(introOrFull.trim());
+  if (hasQuantStakes && hasSpecificPain && !grandioseStart) {
     return {
       beat: beatLabel,
-      status: hasSpecificPain ? 'PARTIAL' : 'MISSING',
+      status: 'STRONG',
       anchor: introAnchor,
-      evidenceFound: grandioseStart
-        ? 'Opening starts with a generic macro-trend cliché ("In recent years...").'
-        : hasSpecificPain
-          ? 'Problem is named qualitatively but lacks immediate quantified stakes.'
-          : 'No concrete bottleneck or quantified problem stakes detected in opening.',
-      coachingAction: `Delete macro scene-setting and open ${venueName} directly with a quantified pain point or concrete technical bottleneck (John Wilkes four-sentence rule).`,
+      evidenceFound: 'Opening states concrete technical stakes with quantitative grounding and avoids grandiose filler.',
+      coachingAction: 'Keep the opening sharp; ensure the very first sentence hooks a tired midnight reviewer.',
     };
   }
+  return {
+    beat: beatLabel,
+    status: hasSpecificPain ? 'PARTIAL' : 'MISSING',
+    anchor: introAnchor,
+    evidenceFound: grandioseStart
+      ? 'Opening starts with a generic macro-trend cliche ("In recent years...").'
+      : hasSpecificPain
+        ? 'Problem is named qualitatively but lacks immediate quantified stakes.'
+        : 'No concrete bottleneck or quantified problem stakes detected in opening.',
+    coachingAction: `Delete macro scene-setting and open ${venueName} directly with a quantified pain point or concrete technical bottleneck (John Wilkes four-sentence rule).`,
+  };
+}
 
-  if (/failure|diagnosis|why\s+existing|tension|existing\s+systems|structural\s+gap|threat\s+model|barrier/.test(low)) {
-    const hasFailure = /\b(?:fail(?:s|ed|ure)|break(?:s|down)|collapse|diverge|suffer(?:s|ing)?\s+from|cannot\s+handle|degrad(?:e|es|ing)\s+(?:by|under|when|p99|tail|latency|accuracy)|lock\s+contention|serialize|tension|threat\s+model|adversary|bottleneck|counterexample|barrier)\b/i.test(introOrFull);
-    const hasCitationOrNum = /\\cite|\([A-Z][a-z]+[^)]{0,30}(?:19|20)\d{2}\)|\b\d+(?:\.\d+)?%/.test(introSec?.raw || rawFull.slice(0, 3500));
-    if (hasFailure && hasCitationOrNum) {
-      return {
-        beat: beatLabel,
-        status: 'STRONG',
-        anchor: introAnchor,
-        evidenceFound: 'Concrete prior failure mode or threat/barrier diagnosis is anchored to citations or measurements.',
-        coachingAction: 'Verify the failure example leads cleanly into your single core insight.',
-      };
-    }
+function evaluateFailureDiagnosisBeat(beatLabel, context) {
+  const { abstractSec, introSec, fullProse, rawFull } = context;
+  const introOrFull = introSec?.text || abstractSec?.text || fullProse;
+  const introAnchor = introSec?.anchor || abstractSec?.anchor || '[SEC:1]';
+  const hasFailure = /\b(?:fail(?:s|ed|ure)|break(?:s|down)|collapse|diverge|suffer(?:s|ing)?\s+from|cannot\s+handle|degrad(?:e|es|ing)\s+(?:by|under|when|p99|tail|latency|accuracy)|lock\s+contention|serialize|tension|threat\s+model|adversary|bottleneck|counterexample|barrier)\b/i.test(introOrFull);
+  const hasCitationOrNum = /\\cite|\([A-Z][a-z]+[^)]{0,30}(?:19|20)\d{2}\)|\b\d+(?:\.\d+)?%/.test(introSec?.raw || rawFull.slice(0, 3500));
+  if (hasFailure && hasCitationOrNum) {
     return {
       beat: beatLabel,
-      status: hasFailure ? 'PARTIAL' : 'MISSING',
+      status: 'STRONG',
       anchor: introAnchor,
-      evidenceFound: hasFailure
-        ? 'Failure of prior work is mentioned broadly without an explicit baseline failure measurement or concrete counterexample.'
-        : 'No explicit failure-case diagnosis of existing methods found in Introduction.',
-      coachingAction: 'Add one concrete failure case showing specifically where the strongest prior baseline breaks (with a number, trace, code snippet, or theorem barrier).',
+      evidenceFound: 'Concrete prior failure mode or threat/barrier diagnosis is anchored to citations or measurements.',
+      coachingAction: 'Verify the failure example leads cleanly into your single core insight.',
     };
   }
+  return {
+    beat: beatLabel,
+    status: hasFailure ? 'PARTIAL' : 'MISSING',
+    anchor: introAnchor,
+    evidenceFound: hasFailure
+      ? 'Failure of prior work is mentioned broadly without an explicit baseline failure measurement or concrete counterexample.'
+      : 'No explicit failure-case diagnosis of existing methods found in Introduction.',
+    coachingAction: 'Add one concrete failure case showing specifically where the strongest prior baseline breaks (with a number, trace, code snippet, or theorem barrier).',
+  };
+}
 
-  if (/insight|contribution|core\s+idea|mechanism|formulation|technique|overview|design\s+rationale/.test(low) && !/method|eval|limit/.test(low)) {
-    const hasInsight = /\b(?:key\s+insight|core\s+insight|core\s+idea|our\s+key\s+observation|we\s+observe\s+that|central\s+insight|fundamental\s+insight|we\s+design|we\s+propose|we\s+prove|our\s+contributions?)\b/i.test(introOrFull);
-    const hasForwardRefs = /\b(?:Section|Sec\.?)\s+(?:\d|\\ref)/i.test(introSec?.raw || rawFull.slice(0, 4500));
-    if (hasInsight && hasForwardRefs) {
-      return {
-        beat: beatLabel,
-        status: 'STRONG',
-        anchor: introAnchor,
-        evidenceFound: 'Core insight and explicit contributions with forward section references detected.',
-        coachingAction: 'Ensure every contribution bullet is falsifiable (not an abstract adjective).',
-      };
-    }
+function evaluateInsightBeat(beatLabel, context) {
+  const { abstractSec, introSec, fullProse, rawFull } = context;
+  const introOrFull = introSec?.text || abstractSec?.text || fullProse;
+  const introAnchor = introSec?.anchor || abstractSec?.anchor || '[SEC:1]';
+  const hasInsight = /\b(?:key\s+insight|core\s+insight|core\s+idea|our\s+key\s+observation|we\s+observe\s+that|central\s+insight|fundamental\s+insight|we\s+design|we\s+propose|we\s+prove|our\s+contributions?)\b/i.test(introOrFull);
+  const hasForwardRefs = /\b(?:Section|Sec\.?)\s+(?:\d|\\ref)/i.test(introSec?.raw || rawFull.slice(0, 4500));
+  if (hasInsight && hasForwardRefs) {
     return {
       beat: beatLabel,
-      status: hasInsight ? 'PARTIAL' : 'MISSING',
+      status: 'STRONG',
       anchor: introAnchor,
-      evidenceFound: hasInsight
-        ? 'Contribution is stated, but explicit forward-referenced section roadmap ("Section 3 proves...", "Section 5 evaluates...") is weak or missing.'
-        : 'Core unifying technical insight is not foregrounded explicitly in Section 1.',
-      coachingAction: 'Nail 2-3 falsifiable contribution bullets at the end of Section 1 and forward-reference the exact section or theorem that proves each claim (Simon Peyton Jones rule).',
+      evidenceFound: 'Core insight and explicit contributions with forward section references detected.',
+      coachingAction: 'Ensure every contribution bullet is falsifiable (not an abstract adjective).',
     };
   }
+  return {
+    beat: beatLabel,
+    status: hasInsight ? 'PARTIAL' : 'MISSING',
+    anchor: introAnchor,
+    evidenceFound: hasInsight
+      ? 'Contribution is stated, but explicit forward-referenced section roadmap ("Section 3 proves...", "Section 5 evaluates...") is weak or missing.'
+      : 'Core unifying technical insight is not foregrounded explicitly in Section 1.',
+    coachingAction: 'Nail 2-3 falsifiable contribution bullets at the end of Section 1 and forward-reference the exact section or theorem that proves each claim (Simon Peyton Jones rule).',
+  };
+}
 
-  if (/method|formulation|protocol|architecture|design|semantics|algorithm|implementation/.test(low)) {
-    const targetText = methodSec?.text || fullProse;
-    const anchor = methodSec?.anchor || '[SEC:3]';
-    const hasFormalOrAlgo = /\b(?:algorithm|equation|objective|loss|architecture|protocol|semantics|theorem|lemma|pipeline|module|step\s+1|complexity|O\(|partition|queue|scheduler|ring\s+buffer|lock[- ]free|cache|index|layer|component|interface|mechanism|controller|policy|proof|memory\s+hierarchy)\b/i.test(targetText);
+function evaluateMethodBeat(beatLabel, context) {
+  const { methodSec, fullProse } = context;
+  const targetText = methodSec?.text || fullProse;
+  const anchor = methodSec?.anchor || '[SEC:3]';
+  const hasFormalOrAlgo = /\b(?:algorithm|equation|objective|loss|architecture|protocol|semantics|theorem|lemma|pipeline|module|step\s+1|complexity|O\(|partition|queue|scheduler|ring\s+buffer|lock[- ]free|cache|index|layer|component|interface|mechanism|controller|policy|proof|memory\s+hierarchy|defense|routing|remapping)\b/i.test(targetText);
+  return {
+    beat: beatLabel,
+    status: methodSec && hasFormalOrAlgo ? 'STRONG' : hasFormalOrAlgo ? 'PARTIAL' : 'MISSING',
+    anchor,
+    evidenceFound: methodSec
+      ? `Dedicated method/design section (${methodSec.title}) presents technical formulation.`
+      : 'No clearly titled Method/Design/Approach section detected.',
+    coachingAction: 'Motivate every equation or architectural component with intuition or a running example before heavy notation.',
+  };
+}
+
+function evaluateEvalBeat(beatLabel, context) {
+  const { evalSec, fullProse, venueName, baselineSubfield } = context;
+  const targetText = evalSec?.text || fullProse;
+  const anchor = evalSec?.anchor || '[SEC:4]';
+  const hasNums = (targetText.match(/\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|pp|ndcg|f1|map|psnr|iops|gb|mb|cycles?)\b/gi) || []).length >= 2;
+  const hasAblationOrProof = baselineSubfield === 'theory'
+    ? /\b(?:theorem|lemma|proof|lower\s+bound|upper\s+bound)\b/i.test(targetText)
+    : /\b(?:ablation|baseline|outperform|speedup|error\s+analysis|diagnostic|variance|std|seed|real[- ]world|workload|trace|hardware|participant|attack|evasion|overhead|benchmark)\b/i.test(targetText);
+  if (evalSec && hasNums && hasAblationOrProof) {
     return {
       beat: beatLabel,
-      status: methodSec && hasFormalOrAlgo ? 'STRONG' : hasFormalOrAlgo ? 'PARTIAL' : 'MISSING',
+      status: 'STRONG',
       anchor,
-      evidenceFound: methodSec
-        ? `Dedicated method/design section (${methodSec.title}) presents technical formulation.`
-        : 'No clearly titled Method/Design/Approach section detected.',
-      coachingAction: 'Motivate every equation or architectural component with intuition or a running example before heavy notation.',
+      evidenceFound: `Evaluation section (${evalSec.title}) includes quantitative evidence and analytical controls/ablations.`,
+      coachingAction: 'Pair every main table with causal diagnosis explaining WHY gains occur and WHICH slices fail.',
     };
   }
+  return {
+    beat: beatLabel,
+    status: hasNums || hasAblationOrProof ? 'PARTIAL' : 'MISSING',
+    anchor,
+    evidenceFound: 'Evaluation lacks strong quantitative grounding, diagnostic ablations, or subfield-expected validation artifacts.',
+    coachingAction: `Strengthen evaluation to match ${venueName} standards (fair baselines, variance/error bars, ablations, and causal error analysis).`,
+  };
+}
 
-  if (/eval|benchmark|experiment|ablation|result|proof|workload|hardware|user\s+study/.test(low)) {
-    const targetText = evalSec?.text || fullProse;
-    const anchor = evalSec?.anchor || '[SEC:4]';
-    const hasNums = (targetText.match(/\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|pp|ndcg|f1|map|psnr|iops|gb|mb)\b/gi) || []).length >= 3;
-    const hasAblationOrProof = baselineSubfield === 'theory'
-      ? /\b(?:theorem|lemma|proof|lower\s+bound|upper\s+bound)\b/i.test(targetText)
-      : /\b(?:ablation|baseline|outperform|speedup|error\s+analysis|variance|std|seed|real[- ]world|workload|trace|hardware|participant)\b/i.test(targetText);
-    if (evalSec && hasNums && hasAblationOrProof) {
-      return {
-        beat: beatLabel,
-        status: 'STRONG',
-        anchor,
-        evidenceFound: `Evaluation section (${evalSec.title}) includes quantitative evidence and analytical controls/ablations.`,
-        coachingAction: 'Pair every main table with causal diagnosis explaining WHY gains occur and WHICH slices fail.',
-      };
-    }
-    return {
-      beat: beatLabel,
-      status: hasNums || hasAblationOrProof ? 'PARTIAL' : 'MISSING',
-      anchor,
-      evidenceFound: 'Evaluation lacks strong quantitative grounding, diagnostic ablations, or subfield-expected validation artifacts.',
-      coachingAction: `Strengthen evaluation to match ${venueName} standards (fair baselines, variance/error bars, ablations, and causal error analysis).`,
-    };
-  }
+function evaluateRelatedWorkBeat(beatLabel, context) {
+  const { relatedSec, introSec } = context;
+  const anchor = relatedSec?.anchor || introSec?.anchor || '[SEC:2]';
+  return {
+    beat: beatLabel,
+    status: relatedSec ? 'STRONG' : 'MISSING',
+    anchor,
+    evidenceFound: relatedSec
+      ? `Dedicated literature section (${relatedSec.title}) situates prior work.`
+      : 'No dedicated Related Work / Background synthesis section detected.',
+    coachingAction: 'Organize prior work by technical assumptions and end each theme with an explicit contrast sentence.',
+  };
+}
 
-  // Limitations / Threats / Ethics beat
+function evaluateLimitationsBeat(beatLabel, context) {
+  const { limitSec, conclSec, fullProse } = context;
   const limText = limitSec?.text || fullProse;
-  const limAnchor = limitSec?.anchor || '[SEC:5]';
-  const hasMechanisticLim = /\b(?:limitation|limitations|threat(?:s)?\s+to\s+validity|degrades?\s+when|fails?\s+when|overhead|compute\s+cost|out\s+of\s+scope|assumes?\s+that|negative\s+transfer|failure\s+mode)\b/i.test(limText);
+  const limAnchor = limitSec?.anchor || conclSec?.anchor || '[SEC:5]';
+  const hasMechanisticLim = /\b(?:limitation|limitations|threat(?:s)?\s+to\s+validity|degrades?\s+when|fails?\s+when|overhead|compute\s+cost|out\s+of\s+scope|assumes?\s+that|negative\s+transfer|failure\s+mode|disclosure|ethics)\b/i.test(limText);
   const hasApologyOnly = /\b(?:we\s+must\s+admit|somewhat\s+limited|merely\s+an\s+initial\s+step)\b/i.test(limText);
   if (hasMechanisticLim && !hasApologyOnly) {
     return {
@@ -320,6 +340,55 @@ function evaluateBeat(beatLabel, context) {
       : 'No concrete limitations, failure regimes, or threats to validity detected.',
     coachingAction: 'Add an honest Limitations / Scope section naming exact failure regimes, computational/memory trade-offs, and assumptions.',
   };
+}
+
+function evaluateBeat(beatLabel, context, beatIndex = 0, totalBeats = 6) {
+  const low = String(beatLabel || '').toLowerCase();
+
+  // 1. Explicit Limitations / Ethics / Scope / Archival Conclusions
+  if (/\b(?:limitations?|threats?\s+to\s+validity|ethics|ethical|responsible\s+disclosure|broader\s+impact|future\s+work|archival\s+conclusions?|lessons?\s+learned|reproducibility\s+assurance|artifact\s+availability|positionality|generality\s+across|operational\s+limitations?|trade[- ]?offs?\s*&\s*scope|clear\s+scope)\b/.test(low)
+    && !/\b(?:eval(?:uation)?s?|benchmarks?|ablations?|experiments?|validations?|proofs?|security\s+analysis)\b/.test(low)) {
+    return evaluateLimitationsBeat(beatLabel, context);
+  }
+
+  // 2. Explicit Literature / Related Work synthesis
+  if (/\b(?:related\s+work|literature\s+synthesis|literature\s+taxonomy)\b/.test(low)) {
+    return evaluateRelatedWorkBeat(beatLabel, context);
+  }
+
+  // 3. Explicit Evaluation / Benchmarks / Ablations / Diagnostic & Security Analysis / Proofs / Trials / Deployment Overhead
+  if (/\b(?:eval(?:uation)?s?|benchmarks?|microbenchmarks?|experiments?|ablations?|results?|proofs?|workloads?|hardware\s+(?:eval|trials?)|real[- ]hardware|user\s+stud(?:y|ies)|human\s+eval(?:uation)?|human\s+evidence|perceptual\s+(?:study|evidence)|case\s+stud(?:y|ies)|diagnostic\s+analysis|error\s+analysis|error\s+taxonomy|security\s+analysis|adaptive\s+attacker|failure\s+analysis|failure\s+modes?|failure\s+cases?|failure\s+taxonomy|sensitivity|scalability|bottleneck\s+breakdown|empirical\s+(?:verification|validation|evidence|study)|statistical|quantitativ\w*|qualitativ\w*|multi[- ](?:dataset|task|setting|model|trial|environment)|deployment\s+overhead|mitigations?|findings?|comparisons?|validation)\b/.test(low)
+    && !/\b(?:diagnostic\s+observation|why\s+existing|threat\s+model)\b/.test(low)) {
+    return evaluateEvalBeat(beatLabel, context);
+  }
+
+  // 4. Explicit Threat Model / Failure Diagnosis / Tension / Why Existing Fail / Barrier
+  if (/\b(?:threat\s+model|failure\s+cases?|why\s+existing|why\s+single|why\s+idealized|why\s+naive|diagnosis|diagnostic\s+observation|tensions?|existing\s+systems|structural\s+gap|conceptual\s+gap|semantic\s+gap|barriers?|obstructions?|fundamental\s+limitation\s+of\s+prior|root\s+causes?|data\s+challenge)\b/.test(low)) {
+    return evaluateFailureDiagnosisBeat(beatLabel, context);
+  }
+
+  // 5. Explicit Core Insight / Contributions / Hypotheses / Overview
+  if (/\b(?:insights?|contributions?|core\s+idea|unifying\s+principle|clean\s+principle|key\s+techniques?|technical\s+overview|roadmap|hypothes(?:is|es)|research\s+questions?|main\s+theorems?|bounds?\s+comparison|positioning|motivation|delta\s+table)\b/.test(low)
+    && !/\b(?:method\s+derivation|algorithms?|architectures?|implementations?|prototypes?|formulations?)\b/.test(low)) {
+    return evaluateInsightBeat(beatLabel, context);
+  }
+
+  // 6. Explicit Method / Mechanism / Architecture / Formulation / Design / Algorithm / System / Defense
+  if (/\b(?:methods?|methodology|mechanisms?|formulations?|formalisms?|formalizations?|protocols?|architectures?|designs?|semantics|algorithms?|implementations?|frameworks?|prototypes?|interfaces?|co[- ]designed|defenses?|attack\s+discovery|techniques?|visual\s+encoding|preliminaries|definitions?|abstractions?)\b/.test(low)) {
+    return evaluateMethodBeat(beatLabel, context);
+  }
+
+  // 7. Explicit Opening / Problem / Phenomenon / Stakes / Risk / Challenge / Pain / Teaser
+  if (/\b(?:openings?|problems?|phenomen(?:on|a)|stakes|teasers?|bottlenecks?|pains?|gaps?|hooks?|challenges?|risks?|questions?|puzzles?|framing|capabilit(?:y|ies)|takeaways?)\b/.test(low)) {
+    return evaluateOpeningBeat(beatLabel, context);
+  }
+
+  // 8. Positional arc fallback (never blindly dump all unrecognized beats onto Limitations!)
+  const ratio = totalBeats > 1 ? beatIndex / (totalBeats - 1) : 0;
+  if (ratio < 0.34) return evaluateOpeningBeat(beatLabel, context);
+  if (ratio < 0.62) return evaluateMethodBeat(beatLabel, context);
+  if (ratio < 0.88) return evaluateEvalBeat(beatLabel, context);
+  return evaluateLimitationsBeat(beatLabel, context);
 }
 
 function checkTriggerAgainstText(triggerText, fullProse, rawFull, venueSpec) {
@@ -385,7 +454,10 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
   const abstractSec = findSection(sections, /^abstract/i) || sections[0] || null;
   const introSec = findSection(sections, /intro/i) || sections[1] || abstractSec;
   const relatedSec = findSection(sections, /related\s+work|background|prior\s+work/i);
-  const methodSec = findSection(sections, /method|approach|design|architecture|formulation|system|algorithm|threat\s+model|overview|preliminar/i);
+  const methodSec = sections.find(
+    (s) => /method|approach|design|architecture|formulation|system|algorithm|threat\s+model|overview|preliminar/i.test(s.title)
+      && !/related\s+work|background|prior\s+work/i.test(s.title),
+  ) || findSection(sections, /method|approach|design|architecture|formulation|system|algorithm|threat\s+model|overview|preliminar/i);
   const evalSec = findSection(sections, /eval|experiment|result|empirical|user\s+study|proof|benchmark/i);
   const limitSec = findSection(sections, /limitation|threat(?:s)?\s+to\s+validity|discussion|ethics|broader\s+impact/i);
   const conclSec = findSection(sections, /conclu|summary|future\s+work/i);
@@ -400,8 +472,13 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
     ? venueSpec.communityCulture.storytellingArc.requiredNarrativeBeats
     : [...CANONICAL_BEATS];
 
-  const beatAudits = venueBeats.map((beat) =>
-    evaluateBeat(beat, { abstractSec, introSec, methodSec, evalSec, limitSec, fullProse, rawFull, venueName, baselineSubfield })
+  const beatAudits = venueBeats.map((beat, idx) =>
+    evaluateBeat(
+      beat,
+      { abstractSec, introSec, relatedSec, methodSec, evalSec, limitSec, conclSec, fullProse, rawFull, venueName, baselineSubfield },
+      idx,
+      venueBeats.length,
+    ),
   );
 
   // 3. Check venue-specific fatalRejectionTriggers & subfield must-haves
@@ -481,7 +558,7 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
       reframingSteps: [
         `Reframe Section 1 around ${targetProfile.label} stakes rather than ${domLabel} framing.`,
         ...missingTargetMustHaves.map((m) => `Add missing ${venueName} core pillar: ${m.label}.`),
-        `Adopt the expected ${venueName} opening move: ${venueSpec?.communityCulture?.storytellingArc?.openingMove || targetProfile.preferredOpenings.join(' or ')}.`,
+        `Adopt the expected ${venueName} opening move: ${String(venueSpec?.communityCulture?.storytellingArc?.openingMove || targetProfile.preferredOpenings.join(' or ')).replace(/\.+$/, '')}.`,
       ],
     };
   } else if (missingTargetMustHaves.length === targetProfile.mustHaveChecks.length && targetScore <= 2) {
