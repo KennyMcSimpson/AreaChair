@@ -133,6 +133,29 @@ describe('0-LLM Anti-Fluff Kill Cam, QUOTE verification & nonce breakout defense
   });
 });
 
+function makeNonMsixTestDir(prefix) {
+  const localAppData = process.env.LOCALAPPDATA ? path.resolve(process.env.LOCALAPPDATA).toLowerCase() : '';
+  const candidates = [
+    os.tmpdir(),
+    process.env.RUNNER_TEMP,
+    path.join(process.cwd(), '.local-data', 'test-tmp'),
+  ].filter(Boolean);
+  for (const base of candidates) {
+    const resolved = path.resolve(base);
+    const lower = resolved.toLowerCase();
+    const isMsix =
+      /[\\/]appdata[\\/]local(?:[\\/]|$)/i.test(resolved) ||
+      (localAppData && (lower === localAppData || lower.startsWith(`${localAppData}${path.sep}`)));
+    if (!isMsix) {
+      fs.mkdirSync(resolved, { recursive: true });
+      return fs.mkdtempSync(path.join(resolved, prefix));
+    }
+  }
+  const fallback = path.join(process.cwd(), '.local-data', 'test-tmp');
+  fs.mkdirSync(fallback, { recursive: true });
+  return fs.mkdtempSync(path.join(fallback, prefix));
+}
+
 describe('Mode A embedded roundtable, blind masking, Position Flips & thin stdio MCP', () => {
   it('rejects MSIX AppData\\Local room paths during initEmbeddedRoom', () => {
     assert.throws(
@@ -142,7 +165,7 @@ describe('Mode A embedded roundtable, blind masking, Position Flips & thin stdio
   });
 
   it('runs Mode A lifecycle with token auth, blind masking, Position Flip tracking, and server-bound MCP', () => {
-    const roomDir = fs.mkdtempSync(path.join(os.tmpdir(), 'areachair-test-room-'));
+    const roomDir = makeNonMsixTestDir('areachair-test-room-');
     const iclr = getVenue('iclr');
     const init = initEmbeddedRoom({
       roomDir,
@@ -323,7 +346,7 @@ describe('Mode A embedded roundtable, blind masking, Position Flips & thin stdio
   });
 
   it('enforces JSON-RPC error codes for malformed methods and unknown tools in MCP handler', () => {
-    const roomDir = fs.mkdtempSync(path.join(os.tmpdir(), 'areachair-test-mcperr-'));
+    const roomDir = makeNonMsixTestDir('areachair-test-mcperr-');
     initEmbeddedRoom({ roomDir, seats: ['methods-rigor', 'empirical-skeptic'] });
     const handler = createMcpHandler({ roomDir, seatId: 'methods-rigor' });
 
@@ -346,7 +369,7 @@ describe('Mode A embedded roundtable, blind masking, Position Flips & thin stdio
   });
 
   it('blocks prototype-pollution keys in MCP tool arguments', () => {
-    const roomDir = fs.mkdtempSync(path.join(os.tmpdir(), 'areachair-test-mcpproto-'));
+    const roomDir = makeNonMsixTestDir('areachair-test-mcpproto-');
     initEmbeddedRoom({ roomDir, seats: ['methods-rigor', 'empirical-skeptic'] });
     const handler = createMcpHandler({ roomDir, seatId: 'methods-rigor' });
     const args = JSON.parse('{"action":"status","__proto__":{"polluted":true}}');
@@ -360,7 +383,7 @@ describe('Mode A embedded roundtable, blind masking, Position Flips & thin stdio
   });
 
   it('enforces 2-turn ceiling per seat in r2_cross_exam', () => {
-    const roomDir = fs.mkdtempSync(path.join(os.tmpdir(), 'areachair-test-r2cap-'));
+    const roomDir = makeNonMsixTestDir('areachair-test-r2cap-');
     const init = initEmbeddedRoom({ roomDir, seats: ['s1', 's2'] });
     submitSeatTurn({ roomDir, seatId: 's1', token: init.tokens.s1, body: '<<ROOM:VOTE score=-1 confidence=4 flip_if="Provide 5-seed ablation">> [SEC:1] Check.' });
     submitSeatTurn({ roomDir, seatId: 's2', token: init.tokens.s2, body: '<<ROOM:VOTE score=2 confidence=4 flip_if="Disprove Theorem 1">> [SEC:1] Good.' });
@@ -376,7 +399,7 @@ describe('Mode A embedded roundtable, blind masking, Position Flips & thin stdio
   });
 
   it('rejects JSON ballot seatId/round spoofing, strips proto keys, and enforces r2_cross_exam forfeit turn consumption', () => {
-    const roomDir = fs.mkdtempSync(path.join(os.tmpdir(), 'areachair-test-spoof-forfeit-'));
+    const roomDir = makeNonMsixTestDir('areachair-test-spoof-forfeit-');
     const init = initEmbeddedRoom({ roomDir, seats: ['seat-a', 'seat-b'] });
 
     // Spoofed seatId and spoofed round in shape-valid BlindSeatBallot JSON

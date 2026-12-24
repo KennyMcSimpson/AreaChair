@@ -4,7 +4,7 @@
   <p><strong>Empirical CS CORE A/A* peer-review simulator, governed dual-mode roundtable, un-overridable Area Chair math gate, and pre-2023 human-voice coach — in zero-dependency Node.js.</strong></p>
 
   <p>
-    <a href=".github/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-Windows%20%7C%20macOS%20%7C%20Linux-266948?style=flat-square" alt="CI Matrix" /></a>
+    <a href="https://github.com/KennyMcSimpson/AreaChair/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KennyMcSimpson/AreaChair/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
     <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-b85a3a?style=flat-square" alt="Version 0.1.0" /></a>
     <a href="#52-core-aa-venues-across-all-9-cs-subfields"><img src="https://img.shields.io/badge/venues-52%20CORE%20A%2FA*-181715?style=flat-square" alt="52 CORE A/A* Venues" /></a>
     <a href="docs/METHODOLOGY.md"><img src="https://img.shields.io/badge/corpus-656%20Pre--2023%20CS%20Papers-3b5998?style=flat-square" alt="656 Pre-2023 CS Papers" /></a>

@@ -312,8 +312,31 @@ describe('HTML export, SVG readiness/De-AI badges & ANSI TUI renderer', () => {
   });
 });
 
+function makeNonMsixTestDir(prefix) {
+  const localAppData = process.env.LOCALAPPDATA ? path.resolve(process.env.LOCALAPPDATA).toLowerCase() : '';
+  const candidates = [
+    os.tmpdir(),
+    process.env.RUNNER_TEMP,
+    path.join(process.cwd(), '.local-data', 'test-tmp'),
+  ].filter(Boolean);
+  for (const base of candidates) {
+    const resolved = path.resolve(base);
+    const lower = resolved.toLowerCase();
+    const isMsix =
+      /[\\/]appdata[\\/]local(?:[\\/]|$)/i.test(resolved) ||
+      (localAppData && (lower === localAppData || lower.startsWith(`${localAppData}${path.sep}`)));
+    if (!isMsix) {
+      fs.mkdirSync(resolved, { recursive: true });
+      return fs.mkdtempSync(path.join(resolved, prefix));
+    }
+  }
+  const fallback = path.join(process.cwd(), '.local-data', 'test-tmp');
+  fs.mkdirSync(fallback, { recursive: true });
+  return fs.mkdtempSync(path.join(fallback, prefix));
+}
+
 describe('Unified CLI subcommands & standardized exit codes (0 / 1 / 2 / 3)', () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'areachair-test-cli-'));
+  const tmpDir = makeNonMsixTestDir('areachair-test-cli-');
   const cleanPaper = path.join(tmpDir, 'clean.tex');
   const dirtyPaper = path.join(tmpDir, 'dirty.tex');
 
