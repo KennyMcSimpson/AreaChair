@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 
-const DEFAULT_MAX_DOSSIER_CHARS = 120_000;
+const DEFAULT_MAX_DOSSIER_CHARS = 160_000;
+const REFERENCES_TITLE_RE = /^(?:references|bibliography)\b/i;
+const EXPLICIT_APPENDIX_TITLE_RE = /^(?:appendix\b|supplementary\s+material\b)/i;
+const POST_REF_LETTER_APPENDIX_RE = /^[A-H](?:\.\d{1,2})?\.?\s+[A-Z]/;
 
 const ANCHOR_ESCAPE_RE = /<<<\s*DOSSIER\b|END\s*>>>|BEGIN\s*>>>/gi;
 
@@ -96,7 +99,7 @@ function extractFallbackSections(manuscriptText) {
   if (!manuscriptText) return [];
   const headingMatches = [];
   const latexRe = /^\\(?:sub)?section\*?\{([^}]{1,160})\}/gm;
-  const mdRe = /^(#{1,3})\s+(.{1,160})$/gm;
+  const mdRe = /^(#{1,3})[ \t]+(.{1,160})$/gm;
 
   let m;
   while ((m = latexRe.exec(manuscriptText)) !== null) {
@@ -181,29 +184,122 @@ export function sliceManuscriptBlocks(manuscript, tier0Report = null, opts = {})
   const rawText = typeof manuscript === 'string'
     ? normalizeText(manuscript)
     : normalizeText(manuscript?.manuscriptText || manuscript?.text || '');
+  const abstractText = typeof manuscript === 'string'
+    ? ''
+    : normalizeText(manuscript?.abstract || '');
 
   const blocks = [];
 
   if (Array.isArray(manuscript?.sections) && manuscript.sections.length > 0) {
-    for (let i = 0; i < manuscript.sections.length; i += 1) {
-      const sec = manuscript.sections[i];
+    const sortedSections = manuscript.sections.map((sec, i) => ({
+      sec,
+      origIdx: i,
+      startOffset: Number.isInteger(sec.startOffset) ? sec.startOffset : null,
+      endOffset: Number.isInteger(sec.endOffset) ? sec.endOffset : null,
+    }));
+
+    // Defense-in-depth #1: NEVER silently drop leading main-body text before sections[0].startOffset.
+    // If heading detection missed early pages/sections (e.g., first detected heading sits mid-paper
+    // or in the appendix), prepend [SEC:0] with the full uncovered prefix so main body is never lost.
+    const firstWithOffset = sortedSections.find((item) => item.startOffset !== null);
+    if (rawText && firstWithOffset && firstWithOffset.startOffset > 1200) {
+      const prefixRaw = normalizeText(rawText.slice(0, firstWithOffset.startOffset));
+      const prefixWords = countWords(prefixRaw);
+      const absWords = countWords(abstractText);
+      if (prefixWords > absWords + 180) {
+        blocks.push({
+          index: 0,
+          anchor: '[SEC:0]',
+          kind: 'section',
+          title: 'Main Body (Leading Content)',
+          level: 1,
+          isAppendix: false,
+          isReferences: false,
+          text: prefixRaw,
+          wordCount: prefixWords,
+        });
+      }
+    }
+
+    let seenReferences = false;
+    let seenAppendix = false;
+    let prevEndOffset = firstWithOffset ? firstWithOffset.startOffset : 0;
+
+    for (let i = 0; i < sortedSections.length; i += 1) {
+      const { sec, startOffset, endOffset } = sortedSections[i];
       const idx = Number.isInteger(sec.index) ? sec.index : i + 1;
       const anchor = typeof sec.anchor === 'string' && sec.anchor.startsWith('[')
         ? sec.anchor
         : `[SEC:${idx}]`;
-      let secText = normalizeText(sec.text || '');
-      if (!secText && rawText && Number.isInteger(sec.startOffset) && Number.isInteger(sec.endOffset) && sec.endOffset > sec.startOffset) {
-        secText = normalizeText(rawText.slice(sec.startOffset, sec.endOffset));
+      const secTitle = normalizeText(sec.title || `Section ${idx}`);
+
+      // Defense-in-depth #2: recover any large uncovered inter-section gap (> 1500 chars)
+      if (rawText && startOffset !== null && prevEndOffset !== null && startOffset - prevEndOffset > 1500) {
+        const gapText = normalizeText(rawText.slice(prevEndOffset, startOffset));
+        if (countWords(gapText) > 120) {
+          blocks.push({
+            index: idx,
+            anchor: `[SEC:${idx}a]`,
+            kind: 'section',
+            title: 'Uncovered Manuscript Segment',
+            level: 1,
+            isAppendix: seenAppendix,
+            isReferences: false,
+            text: gapText,
+            wordCount: countWords(gapText),
+          });
+        }
       }
+
+      let secText = normalizeText(sec.text || '');
+      if (!secText && rawText && startOffset !== null && endOffset !== null && endOffset > startOffset) {
+        secText = normalizeText(rawText.slice(startOffset, endOffset));
+      }
+
+      const isReferences = REFERENCES_TITLE_RE.test(secTitle);
+      const isAppendix = !isReferences && (
+        Boolean(sec.isAppendix)
+        || EXPLICIT_APPENDIX_TITLE_RE.test(secTitle)
+        || (seenReferences && POST_REF_LETTER_APPENDIX_RE.test(secTitle))
+        || seenAppendix
+      );
+      if (isReferences) seenReferences = true;
+      if (isAppendix) seenAppendix = true;
+
       blocks.push({
         index: idx,
         anchor,
         kind: 'section',
-        title: normalizeText(sec.title || `Section ${idx}`),
+        title: secTitle,
         level: Number.isInteger(sec.level) ? sec.level : 1,
+        isAppendix,
+        isReferences,
         text: secText,
-        wordCount: Number.isFinite(sec.wordCount) ? sec.wordCount : countWords(secText)
+        wordCount: Number.isFinite(sec.wordCount) ? sec.wordCount : countWords(secText),
       });
+
+      if (endOffset !== null && endOffset > (prevEndOffset ?? 0)) {
+        prevEndOffset = endOffset;
+      }
+    }
+
+    // Defense-in-depth #3: recover large trailing text after the final section offset
+    if (rawText && prevEndOffset !== null && rawText.length - prevEndOffset > 1500) {
+      const tailText = normalizeText(rawText.slice(prevEndOffset));
+      if (countWords(tailText) > 120) {
+        const nextIdx = sortedSections.length + 1;
+        blocks.push({
+          index: nextIdx,
+          anchor: `[SEC:${nextIdx}]`,
+          kind: 'section',
+          title: (seenReferences || seenAppendix) ? 'Appendix (Trailing Content)' : 'Main Body (Trailing Content)',
+          level: 1,
+          isAppendix: seenReferences || seenAppendix,
+          isReferences: false,
+          text: tailText,
+          wordCount: countWords(tailText),
+        });
+      }
     }
   } else if (rawText) {
     blocks.push(...extractFallbackSections(rawText));
@@ -331,7 +427,7 @@ function extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manusc
   };
 }
 
-function renderBlocksWithBudget(title, abstract, blocks, maxChars) {
+function renderBlocksWithBudget(title, abstract, blocks, maxChars, rawText = '', manuscript = null) {
   const headerLines = [
     `TITLE: ${title || '(Untitled Manuscript)'}`,
     `ABSTRACT:\n${abstract || '(No abstract provided)'}`,
@@ -339,44 +435,152 @@ function renderBlocksWithBudget(title, abstract, blocks, maxChars) {
   ];
   const headerText = headerLines.join('\n');
 
+  const sectionBlocks = blocks.filter((b) => b.kind === 'section');
+  const mainBodySections = sectionBlocks.filter((b) => !b.isAppendix && !b.isReferences);
+  const appendixSections = sectionBlocks.filter((b) => b.isAppendix && !b.isReferences);
+  const refSections = sectionBlocks.filter((b) => b.isReferences);
+
+  const mainBodyChars = mainBodySections.reduce((acc, b) => acc + b.text.length, 0) + abstract.length;
+  const totalSectionChars = sectionBlocks.reduce((acc, b) => acc + b.text.length, 0);
+  const totalSourceChars = Math.max(rawText.length, totalSectionChars + abstract.length);
+
   const renderedBlocks = blocks.map((b) => {
     const label = b.title ? `${b.anchor} ${b.title}` : b.anchor;
     return `${label}\n${b.text}`;
   });
 
   const fullText = `${headerText}${renderedBlocks.join('\n\n')}`.trim();
+
+  const buildCoverage = (includedMainChars, includedAllSectionChars, truncated, omittedAnchors) => {
+    const mainBodyCoveragePct = mainBodyChars > 0
+      ? Math.min(100, Math.round((includedMainChars / mainBodyChars) * 1000) / 10)
+      : 100;
+    const denomTotal = Math.max(1, totalSourceChars);
+    const totalCoveragePct = Math.min(100, Math.round(((includedAllSectionChars + abstract.length) / denomTotal) * 1000) / 10);
+
+    const exactPdfPages = (manuscript && typeof manuscript === 'object' && Number.isFinite(manuscript?.metrics?.exactPdfPages))
+      ? manuscript.metrics.exactPdfPages
+      : null;
+    const extractionWarnings = [];
+    if (mainBodyCoveragePct < 95) {
+      extractionWarnings.push(`Main body coverage is ${mainBodyCoveragePct}% (< 95%) due to dossier character budget.`);
+    }
+    if (mainBodySections.length === 0 && rawText.length > 500) {
+      extractionWarnings.push('Zero main-body sections were detected; only appendix or backmatter blocks were indexed.');
+    }
+    if (exactPdfPages !== null && exactPdfPages >= 6 && mainBodyChars < 4000) {
+      extractionWarnings.push(`PDF has ${exactPdfPages} pages but only ${mainBodyChars} main-body characters were extracted (possible scanned/image PDF or column-extraction failure).`);
+    }
+    if (!title || title.length <= 3 || title === 'Untitled Manuscript') {
+      if (rawText.length > 500) {
+        extractionWarnings.push(`Suspicious extracted title ("${title || ''}"); verify PDF text layer.`);
+      }
+    }
+
+    return {
+      totalSourceChars,
+      includedChars: includedAllSectionChars + abstract.length,
+      mainBodyChars,
+      includedMainBodyChars: includedMainChars,
+      mainBodyCoveragePct,
+      totalCoveragePct,
+      mainBodySectionCount: mainBodySections.length,
+      appendixSectionCount: appendixSections.length,
+      referencesSectionCount: refSections.length,
+      truncated,
+      omittedAnchors,
+      extractionSuspicious: extractionWarnings.length > 0,
+      extractionWarnings,
+    };
+  };
+
   if (fullText.length <= maxChars) {
-    return { plainText: fullText, truncated: false };
+    return {
+      plainText: fullText,
+      truncated: false,
+      coverage: buildCoverage(mainBodyChars, totalSectionChars, false, []),
+    };
   }
 
+  // Priority-tiered budget allocation:
+  //   Tier 1: ALL Main-Body sections + Figures/Tables/Equations (100% preserved first!)
+  //   Tier 2: Appendix sections (preserved in order while budget lasts)
+  //   Tier 3: References sections (trimmed first so main paper & proofs are never starved)
   const reservedTail = blocks
     .filter((b) => b.kind === 'tier0' || b.kind === 'deai')
     .map((b) => `${b.anchor} ${b.title}\n${b.text}`)
     .join('\n\n');
 
-  const bodyBlocks = blocks.filter((b) => b.kind !== 'tier0' && b.kind !== 'deai');
-  const availableForBody = Math.max(2000, maxChars - headerText.length - reservedTail.length - 400);
-  const perBlockFloor = Math.max(300, Math.floor(availableForBody / Math.max(1, bodyBlocks.length)));
+  const availableForContent = Math.max(2000, maxChars - headerText.length - reservedTail.length - 400);
 
+  const tier1 = blocks.filter((b) =>
+    (b.kind === 'section' && !b.isAppendix && !b.isReferences)
+    || b.kind === 'figure'
+    || b.kind === 'table'
+    || b.kind === 'equation',
+  );
+  const tier2 = blocks.filter((b) => b.kind === 'section' && b.isAppendix && !b.isReferences);
+  const tier3 = blocks.filter((b) => b.kind === 'section' && b.isReferences);
+
+  const orderedTiers = [...tier1, ...tier2, ...tier3];
   const kept = [];
+  const omittedAnchors = [];
   let used = 0;
-  for (const b of bodyBlocks) {
+  let includedMainChars = abstract.length;
+  let includedAllSectionChars = 0;
+
+  // Check if Tier 1 alone exceeds budget; if so, allocate proportional shares across Tier 1 sections
+  const tier1TotalLen = tier1.reduce((acc, b) => acc + b.text.length + (b.title ? b.title.length : 0) + b.anchor.length + 4, 0);
+  const tier1SectionFloor = tier1TotalLen > availableForContent
+    ? Math.max(300, Math.floor(availableForContent / Math.max(1, tier1.length)))
+    : null;
+
+  for (const b of orderedTiers) {
     const label = b.title ? `${b.anchor} ${b.title}` : b.anchor;
     const rawBlock = `${label}\n${b.text}`;
-    if (used + rawBlock.length <= availableForBody) {
+    const remainingBudget = availableForContent - used;
+
+    if (remainingBudget <= label.length + 60) {
+      omittedAnchors.push(b.anchor);
+      continue;
+    }
+
+    const capForThis = (tier1SectionFloor !== null && !b.isAppendix && !b.isReferences && b.kind === 'section')
+      ? Math.min(rawBlock.length, Math.max(tier1SectionFloor, Math.floor(remainingBudget * 0.5)))
+      : rawBlock.length;
+
+    if (rawBlock.length <= remainingBudget && rawBlock.length <= capForThis) {
       kept.push(rawBlock);
       used += rawBlock.length + 2;
+      if (b.kind === 'section') {
+        includedAllSectionChars += b.text.length;
+        if (!b.isAppendix && !b.isReferences) includedMainChars += b.text.length;
+      }
     } else {
-      const remaining = Math.max(200, Math.min(perBlockFloor, availableForBody - used));
-      const trimmedBody = b.text.slice(0, remaining);
-      kept.push(`${label}\n${trimmedBody}\n[TRUNCATED FOR TOKEN BUDGET]`);
-      used += trimmedBody.length + label.length + 32;
+      const sliceLen = Math.max(120, Math.min(remainingBudget, capForThis) - label.length - 48);
+      if (sliceLen <= 0) {
+        omittedAnchors.push(b.anchor);
+        continue;
+      }
+      const trimmedBody = b.text.slice(0, sliceLen);
+      const tag = b.isReferences
+        ? '[REFERENCES TRIMMED FOR TOKEN BUDGET]'
+        : (b.isAppendix ? '[APPENDIX TRIMMED FOR TOKEN BUDGET]' : '[TRUNCATED FOR TOKEN BUDGET]');
+      kept.push(`${label}\n${trimmedBody}\n${tag}`);
+      used += trimmedBody.length + label.length + tag.length + 6;
+      if (b.kind === 'section') {
+        includedAllSectionChars += trimmedBody.length;
+        if (!b.isAppendix && !b.isReferences) includedMainChars += trimmedBody.length;
+      }
     }
-    if (used >= availableForBody) break;
   }
 
   const assembled = [headerText.trim(), ...kept, reservedTail].filter(Boolean).join('\n\n');
-  return { plainText: assembled, truncated: true };
+  return {
+    plainText: assembled,
+    truncated: true,
+    coverage: buildCoverage(includedMainChars, includedAllSectionChars, true, omittedAnchors),
+  };
 }
 
 export function buildDossier(manuscript, venueSpec = null, tier0Report = null, opts = {}) {
@@ -396,7 +600,7 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
     : normalizeText(manuscript?.abstract || '');
 
   const blocks = sliceManuscriptBlocks(manuscript, tier0Report, opts);
-  const { plainText, truncated } = renderBlocksWithBudget(title, abstract, blocks, maxChars);
+  const { plainText, truncated, coverage } = renderBlocksWithBudget(title, abstract, blocks, maxChars, rawText, manuscript);
 
   const canonicalDigestInput = JSON.stringify({
     title,
@@ -409,7 +613,14 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
   const envelopedText = wrapUntrustedEnvelope(plainText, envelopeHash16);
   const estimatedTokens = estimateTokens(envelopedText);
 
-  const { incompletePackage, incompleteReasons } = detectIncompletePackage(title, abstract, rawText, blocks);
+  const baseIncomplete = detectIncompletePackage(title, abstract, rawText, blocks);
+  const incompleteReasons = [...baseIncomplete.incompleteReasons];
+  if (coverage.extractionSuspicious) {
+    for (const w of coverage.extractionWarnings) {
+      if (!incompleteReasons.includes(w)) incompleteReasons.push(w);
+    }
+  }
+  const incompletePackage = incompleteReasons.length > 0;
   const manuscriptSignals = extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manuscript);
 
   const sectionCount = blocks.filter((b) => b.kind === 'section').length;
@@ -428,6 +639,7 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
     incompletePackage,
     incompleteReasons,
     truncated,
+    coverage,
     venueId: venueSpec?.id || null,
     title,
     abstract,
@@ -435,7 +647,13 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
     anchorIndex: blocks.map((b) => b.anchor),
     sectionsSummary: blocks
       .filter((b) => b.kind === 'section')
-      .map((b) => ({ anchor: b.anchor, title: b.title, wordCount: b.wordCount })),
+      .map((b) => ({
+        anchor: b.anchor,
+        title: b.title,
+        wordCount: b.wordCount,
+        isAppendix: Boolean(b.isAppendix),
+        isReferences: Boolean(b.isReferences),
+      })),
     tier0Summary: tier0Report?.summary || null,
     metrics: {
       bodyWords,

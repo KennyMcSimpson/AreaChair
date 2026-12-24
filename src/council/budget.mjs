@@ -1,6 +1,7 @@
 export const MODEL_PRICING_USD_PER_1M = Object.freeze({
   'mock/deterministic': Object.freeze({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, supportsCache: false, isLocal: true }),
   'ollama/*': Object.freeze({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, supportsCache: false, isLocal: true }),
+  'cli/*': Object.freeze({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, supportsCache: false, isLocal: true }),
 
   'openai/gpt-4o': Object.freeze({ input: 2.5, cachedInput: 1.25, cacheWrite: 2.5, output: 10.0, supportsCache: true, isLocal: false }),
   'openai/gpt-4o-mini': Object.freeze({ input: 0.15, cachedInput: 0.075, cacheWrite: 0.15, output: 0.6, supportsCache: true, isLocal: false }),
@@ -33,8 +34,38 @@ export const MODEL_PRICING_USD_PER_1M = Object.freeze({
   'deepseek/deepseek-reasoner': Object.freeze({ input: 0.55, cachedInput: 0.14, cacheWrite: 0.55, output: 2.19, supportsCache: true, isLocal: false }),
   'deepseek/*': Object.freeze({ input: 0.27, cachedInput: 0.07, cacheWrite: 0.27, output: 1.1, supportsCache: true, isLocal: false }),
 
+  'qwen/qwen-max': Object.freeze({ input: 1.6, cachedInput: 0.4, cacheWrite: 1.6, output: 6.4, supportsCache: true, isLocal: false }),
+  'qwen/qwen-plus': Object.freeze({ input: 0.4, cachedInput: 0.1, cacheWrite: 0.4, output: 1.2, supportsCache: true, isLocal: false }),
+  'qwen/qwen-turbo': Object.freeze({ input: 0.05, cachedInput: 0.0125, cacheWrite: 0.05, output: 0.2, supportsCache: true, isLocal: false }),
+  'qwen/qwq-plus': Object.freeze({ input: 0.4, cachedInput: 0.1, cacheWrite: 0.4, output: 1.2, supportsCache: true, isLocal: false }),
+  'qwen/*': Object.freeze({ input: 0.4, cachedInput: 0.1, cacheWrite: 0.4, output: 1.2, supportsCache: true, isLocal: false }),
+
+  'kimi/kimi-k2-0711-preview': Object.freeze({ input: 0.6, cachedInput: 0.15, cacheWrite: 0.6, output: 2.5, supportsCache: true, isLocal: false }),
+  'kimi/moonshot-v1-32k': Object.freeze({ input: 1.65, cachedInput: 0.41, cacheWrite: 1.65, output: 1.65, supportsCache: true, isLocal: false }),
+  'kimi/moonshot-v1-128k': Object.freeze({ input: 4.1, cachedInput: 1.0, cacheWrite: 4.1, output: 4.1, supportsCache: true, isLocal: false }),
+  'kimi/*': Object.freeze({ input: 0.6, cachedInput: 0.15, cacheWrite: 0.6, output: 2.5, supportsCache: true, isLocal: false }),
+
+  'zhipu/glm-4-plus': Object.freeze({ input: 0.7, cachedInput: 0.175, cacheWrite: 0.7, output: 0.7, supportsCache: true, isLocal: false }),
+  'zhipu/glm-4.5': Object.freeze({ input: 0.6, cachedInput: 0.15, cacheWrite: 0.6, output: 2.2, supportsCache: true, isLocal: false }),
+  'zhipu/glm-4-air': Object.freeze({ input: 0.07, cachedInput: 0.0175, cacheWrite: 0.07, output: 0.07, supportsCache: true, isLocal: false }),
+  'zhipu/*': Object.freeze({ input: 0.6, cachedInput: 0.15, cacheWrite: 0.6, output: 1.5, supportsCache: true, isLocal: false }),
+
+  'minimax/minimax-m1': Object.freeze({ input: 0.4, cachedInput: 0.4, cacheWrite: 0.4, output: 2.2, supportsCache: false, isLocal: false }),
+  'minimax/minimax-text-01': Object.freeze({ input: 0.2, cachedInput: 0.2, cacheWrite: 0.2, output: 1.1, supportsCache: false, isLocal: false }),
+  'minimax/*': Object.freeze({ input: 0.3, cachedInput: 0.3, cacheWrite: 0.3, output: 1.6, supportsCache: false, isLocal: false }),
+
+  'doubao/doubao-1-5-pro-32k-250115': Object.freeze({ input: 0.11, cachedInput: 0.03, cacheWrite: 0.11, output: 0.28, supportsCache: true, isLocal: false }),
+  'doubao/doubao-seed-1-6-250615': Object.freeze({ input: 0.15, cachedInput: 0.04, cacheWrite: 0.15, output: 0.6, supportsCache: true, isLocal: false }),
+  'doubao/*': Object.freeze({ input: 0.15, cachedInput: 0.04, cacheWrite: 0.15, output: 0.6, supportsCache: true, isLocal: false }),
+
+  'siliconflow/deepseek-ai/deepseek-v3': Object.freeze({ input: 0.28, cachedInput: 0.28, cacheWrite: 0.28, output: 1.12, supportsCache: false, isLocal: false }),
+  'siliconflow/deepseek-ai/deepseek-r1': Object.freeze({ input: 0.56, cachedInput: 0.56, cacheWrite: 0.56, output: 2.24, supportsCache: false, isLocal: false }),
+  'siliconflow/*': Object.freeze({ input: 0.35, cachedInput: 0.35, cacheWrite: 0.35, output: 1.4, supportsCache: false, isLocal: false }),
+
   'openrouter/*:free': Object.freeze({ input: 0, cachedInput: 0, cacheWrite: 0, output: 0, supportsCache: false, isLocal: false }),
-  'openrouter/*': Object.freeze({ input: 2.5, cachedInput: 0.625, cacheWrite: 2.5, output: 10.0, supportsCache: true, isLocal: false })
+  'openrouter/*': Object.freeze({ input: 2.5, cachedInput: 0.625, cacheWrite: 2.5, output: 10.0, supportsCache: true, isLocal: false }),
+
+  'custom/*': Object.freeze({ input: 1.0, cachedInput: 1.0, cacheWrite: 1.0, output: 4.0, supportsCache: false, isLocal: false })
 });
 
 function roundUsd(value) {
@@ -48,6 +79,9 @@ export function getModelPricing(model = 'mock/deterministic') {
   }
   if (raw.startsWith('ollama/')) {
     return MODEL_PRICING_USD_PER_1M['ollama/*'];
+  }
+  if (raw.startsWith('cli/')) {
+    return MODEL_PRICING_USD_PER_1M['cli/*'];
   }
   if (raw.startsWith('openrouter/') && raw.includes(':free')) {
     return MODEL_PRICING_USD_PER_1M['openrouter/*:free'];
@@ -119,7 +153,8 @@ export function estimateBudget(dossier, seats, model = 'mock/deterministic', opt
   const acOutputTokens = 850;
 
   const includeRoundtableApi = roundtableMode === 'api';
-  const includeAcCall = !pricing.isLocal || String(model).startsWith('ollama/');
+  const modelLower = String(model || '').toLowerCase();
+  const includeAcCall = !pricing.isLocal || modelLower.startsWith('ollama/') || modelLower.startsWith('cli/');
 
   const r1Calls = seatCount;
   const r2Calls = includeRoundtableApi ? seatCount * r2TurnsPerSeat : 0;

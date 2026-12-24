@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,13 +8,19 @@ import { matchVenues } from '../core/venue-matcher.mjs';
 import { diffVenues } from '../core/venue-diff.mjs';
 import { redactObject, redactSecrets } from '../core/redact.mjs';
 import { runTier0Preflight } from '../tier0/preflight.mjs';
-import { listSupportedProviders } from '../council/providers.mjs';
+import { listApiPresets, listSupportedProviders } from '../council/providers.mjs';
+import { detectLocalAgents } from '../council/cli-runners.mjs';
+import { buildDossier } from '../council/dossier.mjs';
+import { DIMENSIONS_10, selectSeats } from '../council/seats.mjs';
+import { evaluateMathGate, evaluateRubberStampHealth, VALID_OVERALL_SCORES } from '../council/math-gate.mjs';
+import { detectVerdictContradiction, synthesizeAcMetaReview } from '../council/ac-synthesizer.mjs';
 import { runApiRoundtable } from '../roundtable/orchestrator.mjs';
 import { auditDeAiMethods, scanDeAi } from '../coach/deai-scanner.mjs';
 import { buildRewritePlan, verifyRewriteFidelity } from '../coach/deai-protocol.mjs';
 import { analyzeStorytelling } from '../coach/story-coach.mjs';
 import { buildRevisionPlan } from '../coach/revision-planner.mjs';
 import { simulateRebuttal } from '../coach/rebuttal-sim.mjs';
+import { getHostPacketLabels, normalizeLang } from '../ui/i18n.js';
 import { renderDeAiBadgeSvg, renderReadinessBadgeSvg } from './badge-svg.mjs';
 import { exportHtmlReport } from './html-export.mjs';
 import { buildSectionExcerpts, listDemoCases, runDemoCase } from './demo-fixtures.mjs';
@@ -21,12 +28,15 @@ import { buildSectionExcerpts, listDemoCases, runDemoCase } from './demo-fixture
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.resolve(MODULE_DIR, '../ui');
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 const STATIC_ASSETS = Object.freeze({
   '/': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/index.html': { file: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/app.css': { file: 'app.css', contentType: 'text/css; charset=utf-8' },
-  '/app.js': { file: 'app.js', contentType: 'application/javascript; charset=utf-8' },
-  '/markdown.js': { file: 'markdown.js', contentType: 'application/javascript; charset=utf-8' },
+  '/i18n.js': { file: 'i18n.js', contentType: 'text/javascript; charset=utf-8' },
+  '/app.js': { file: 'app.js', contentType: 'text/javascript; charset=utf-8' },
+  '/markdown.js': { file: 'markdown.js', contentType: 'text/javascript; charset=utf-8' },
 });
 
 function sendJson(res, statusCode, payload) {
@@ -47,6 +57,51 @@ function sendText(res, statusCode, body, contentType, extraHeaders = {}) {
     res.setHeader(k, v);
   }
   res.end(buf);
+}
+
+function sanitizeStringMap(raw, maxEntries = 24, maxValLen = 512) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = Object.create(null);
+  let count = 0;
+  for (const [k, v] of Object.entries(raw)) {
+    if (count >= maxEntries) break;
+    const key = String(k || '').trim();
+    if (!key || FORBIDDEN_KEYS.has(key) || key.length > 64) continue;
+    if (typeof v !== 'string') continue;
+    const val = v.trim();
+    if (!val || val.length > maxValLen) continue;
+    out[key] = val;
+    count += 1;
+  }
+  return count > 0 ? out : null;
+}
+
+function sanitizeApiConfig(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  if (typeof raw.baseUrl === 'string' && raw.baseUrl.trim()) {
+    out.baseUrl = raw.baseUrl.trim().slice(0, 512);
+  }
+  if (typeof raw.apiKey === 'string' && raw.apiKey.trim()) {
+    out.apiKey = raw.apiKey.trim().slice(0, 512);
+  }
+  const customCliPaths = sanitizeStringMap(raw.customCliPaths);
+  if (customCliPaths) {
+    out.customCliPaths = customCliPaths;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function scrubExplicitSecret(message, rawSecret) {
+  let text = redactSecrets(String(message || ''));
+  if (typeof rawSecret === 'string' && rawSecret.length >= 6) {
+    text = text.split(rawSecret).join('[REDACTED:API_KEY]');
+    const encoded = encodeURIComponent(rawSecret);
+    if (encoded !== rawSecret && encoded.length >= 6) {
+      text = text.split(encoded).join('[REDACTED:API_KEY]');
+    }
+  }
+  return text;
 }
 
 function resolveIngestInput(body) {
@@ -121,11 +176,701 @@ function makeDownloadFilename(prefix, ext) {
   return `${safePrefix}.${ext}`;
 }
 
-export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null, rootDir = undefined } = {}) {
+function resolveRuntimePushCommand({ baseUrl, sessionId, importToken }) {
+  const cliScript = path.resolve(MODULE_DIR, '../../bin/areachair.mjs');
+  const isNodeExe = /(?:^|[\\/])node(?:\.exe)?$/i.test(process.execPath || '');
+  const launcher = isNodeExe
+    ? `node "${cliScript}"`
+    : `"${process.execPath}"`;
+  return `${launcher} push-review --url "${baseUrl}" --session "${sessionId}" --token "${importToken}" --file "<review.json>"`;
+}
+
+function buildHostAgentPacketMarkdown({
+  lang,
+  manuscript,
+  venueSpec,
+  tier0,
+  deai,
+  storyAudit,
+  seats,
+  dossier,
+  sessionId = null,
+  importToken = null,
+  studioBaseUrl = null,
+}) {
+  const L = getHostPacketLabels(lang);
+  const scale = venueSpec?.reviewForm?.primaryRating;
+  const scaleStr = scale
+    ? `${scale.name || 'Rating'} [${(scale.scale || []).join(', ')}]`
+    : '[-3, -2, -1, +1, +2, +3]';
+  const hg = venueSpec?.hardGates || {};
+  const limitStr = hg.maxBodyPages
+    ? `${hg.maxBodyPages} pages (${hg.pageLimitType || 'body_only'})`
+    : hg.maxWords
+      ? `${hg.maxWords} words`
+      : 'Archival';
+  const metrics = manuscript?.metrics || {};
+  const pageDesc = metrics.exactPdfPages && metrics.exactPdfPages > (metrics.estimatedBodyPages || 0) + 0.5
+    ? `~${metrics.estimatedBodyPages} body pages (${metrics.exactPdfPages} total PDF pages incl. refs/appendix)`
+    : `~${metrics.estimatedBodyPages ?? 'n/a'} pages`;
+
+  const culture = venueSpec?.communityCulture || {};
+  const cultureSummary = culture.subfieldReviewCulture || venueSpec?.reviewCulture || '';
+  const unwrittenNorms = (culture.unwrittenNorms || []).slice(0, 4);
+  const fatalTriggers = (culture.fatalRejectionTriggers || venueSpec?.fatalRejectionTriggers || []).slice(0, 5);
+  const championTriggers = (culture.championTriggers || venueSpec?.championTriggers || []).slice(0, 5);
+  const tier0Top = (tier0?.findings || []).slice(0, 8);
+  const deaiTop = (deai?.findings || []).slice(0, 6);
+
+  const seatIdsList = seats.map((s) => s.id);
+  const sampleJson = JSON.stringify({
+    agentModel: 'host-agent',
+    ballots: [
+      {
+        seatId: seatIdsList[0] || 'empirical-skeptic',
+        roleTitle: seats[0]?.roleTitle || 'Empirical & Baseline Skeptic',
+        r1Score: -1,
+        overallScore: -1,
+        confidence: 4,
+        primaryRating: scale?.scale?.[Math.floor((scale.scale.length || 2) / 2)] ?? 3.0,
+        dimensions: Object.fromEntries(DIMENSIONS_10.map((d) => [d, 2])),
+        strengths: ['Concrete strength grounded in [SEC:2]'],
+        weaknesses: ['Concrete technical weakness grounded in [SEC:3]'],
+        findings: [
+          {
+            id: 'F1',
+            severity: 'P1',
+            category: 'empirical_validity',
+            route: 'author-required',
+            evidenceAnchor: '[SEC:3]',
+            summary: 'Concrete defect description',
+            remediation: 'Specific experiment or revision that resolves it',
+          },
+        ],
+        flipIf: 'Falsifiable condition that would raise this seat to +1 or +2',
+      },
+    ],
+    roundtable: [
+      {
+        seatId: seatIdsList[1] || 'methods-rigor',
+        phase: 'r2_cross_exam',
+        body: 'Cross-examination challenge or concession referencing [SEC:3] and another seat.',
+      },
+    ],
+    acMeta: {
+      summary: 'Concise Area Chair synthesis bound strictly to the 6-rule Math Gate.',
+      disagreementResolution: 'How seat disagreements were weighted.',
+      decisiveWeaknesses: ['[P1] ([SEC:3]) Key blocking concern'],
+      whatWouldFlipDecision: ['Exact verifiable fix that flips the decision'],
+    },
+    storyCoaching: {
+      currentStoryArc: [
+        { stage: 'hook_problem', anchor: '[SEC:1]', status: 'CLEAR', extractedSummary: 'One-sentence summary of the paper problem hook in the requested output language.' },
+        { stage: 'gap_paradox', anchor: '[SEC:2]', status: 'CLEAR', extractedSummary: 'One-sentence summary of the core gap or paradox.' },
+        { stage: 'core_mechanism', anchor: '[SEC:3]', status: 'CLEAR', extractedSummary: 'One-sentence summary of the proposed method or insight.' },
+        { stage: 'empirical_proof', anchor: '[SEC:4]', status: 'WEAK', extractedSummary: 'One-sentence summary of the headline empirical proof and gaps.' },
+        { stage: 'scope_boundaries', anchor: '[SEC:5]', status: 'WEAK', extractedSummary: 'One-sentence summary of limitations and trade-offs.' },
+      ],
+      storyRewritePlan: [
+        {
+          priority: 'P1',
+          anchor: '[SEC:1]',
+          stage: 'core_mechanism',
+          currentIssue: 'Concrete storytelling weakness or overclaim.',
+          howToRevise: 'Specific narrative edit showing how to reframe.',
+          whyItMattersForVenue: 'Why target venue reviewers care about this framing.',
+        },
+      ],
+    },
+  }, null, 2);
+
+  const pushCmd = sessionId && importToken && studioBaseUrl
+    ? resolveRuntimePushCommand({ baseUrl: studioBaseUrl, sessionId, importToken })
+    : null;
+
+  const cov = dossier?.coverage || null;
+  const covSummary = cov
+    ? `${cov.mainBodyCoveragePct}% main body (${cov.mainBodySectionCount} main sections, ${cov.appendixSectionCount} appendix sections) | ${cov.totalCoveragePct}% total${cov.truncated ? ' (appendix/references trimmed for budget)' : ''}`
+    : 'n/a';
+
+  const lines = [
+    `# ${L.title}`,
+    '',
+    L.intro.replace('{seatCount}', String(seats.length)),
+    '',
+    `> ${L.outputLangRule}`,
+    '',
+    `## ${L.secMeta}`,
+    `- **${L.metaVenue}**: ${venueSpec.name} — ${venueSpec.fullName} (CORE ${venueSpec.rankings?.core || 'A'}, ${venueSpec.kind})`,
+    `- **${L.metaSubfield}**: ${venueSpec.subfieldDisplayName || venueSpec.subfield}`,
+    `- **${L.metaScale}**: ${scaleStr}`,
+    `- **${L.metaBlinding}**: ${hg.blinding || 'double-blind'} | ${limitStr} | Rebuttal: ${hg.rebuttalModel || 'standard'}`,
+    `- **${L.metaTitle}**: ${manuscript.title || manuscript.rootFile || 'Untitled Manuscript'}`,
+    `- **${L.metaStats}**: ${pageDesc}, ${metrics.bodyWords ?? 0} body words, ${manuscript.sections?.length || 0} sections, ${metrics.bibEntryCount ?? 0} references`,
+    `- **${L.metaCoverage}**: ${covSummary}`,
+  ];
+
+  if (cov && (cov.extractionSuspicious || cov.mainBodyCoveragePct < 95)) {
+    lines.push(
+      '',
+      `> **[INCOMPLETE_EXTRACTION_BLOCKER] ${L.incompleteBannerTitle}**`,
+      `> ${L.incompleteBannerBody}`,
+      ...(cov.extractionWarnings || []).map((w) => `> - ${w}`),
+    );
+  }
+
+  lines.push(
+    '',
+    `## ${L.secPreflight}`,
+    `- **${L.tier0Verdict}**: ${tier0.verdict} (${tier0.summary?.blockers ?? 0} blockers, ${tier0.summary?.warnings ?? 0} warnings)`,
+    `- **${L.deaiVerdict}**: ${deai.overallFlavorIndex ?? 0}/100 (${deai.riskBand})`,
+    `- **${L.storyVerdict}**: ${storyAudit.overallNarrativeScore ?? 0}/100 (${storyAudit.readinessBand})`,
+  );
+
+  if (tier0Top.length > 0) {
+    lines.push('');
+    for (const f of tier0Top) {
+      lines.push(`  - [${f.severity}] \`${f.code}\` ${f.anchor}: ${f.message}`);
+    }
+  }
+  if (deaiTop.length > 0) {
+    lines.push('');
+    for (const f of deaiTop) {
+      lines.push(`  - [De-AI ${f.severity}] \`${f.signalId}\` ${f.anchor}: ${f.whyReviewersNotice}`);
+    }
+  }
+
+  lines.push('', `## ${L.secNorms}`);
+  if (cultureSummary) {
+    lines.push(cultureSummary, '');
+  }
+  if (unwrittenNorms.length > 0) {
+    for (const n of unwrittenNorms) lines.push(`- ${n}`);
+    lines.push('');
+  }
+  if (fatalTriggers.length > 0) {
+    lines.push(`**${L.normsFatal}:**`);
+    for (const t of fatalTriggers) lines.push(`- ${t}`);
+    lines.push('');
+  }
+  if (championTriggers.length > 0) {
+    lines.push(`**${L.normsChampion}:**`);
+    for (const t of championTriggers) lines.push(`- ${t}`);
+    lines.push('');
+  }
+
+  lines.push(`## ${L.secSeats}`);
+  for (let i = 0; i < seats.length; i += 1) {
+    const s = seats[i];
+    lines.push(`${i + 1}. **${s.roleTitle}** (\`${s.id}\`, focus: ${(s.focusDimensions || []).join(', ')}) — ${s.epistemology}`);
+  }
+  lines.push(
+    '',
+    L.seatRule0,
+    L.seatRule1,
+    L.seatRule2,
+    L.seatRule3,
+    L.seatRule4,
+    '',
+    `## ${L.secSyncBack}`,
+    L.syncIntro,
+    '',
+  );
+
+  if (pushCmd) {
+    lines.push(
+      `**${L.syncAutoTitle}**`,
+      '```bash',
+      pushCmd,
+      '```',
+      '',
+    );
+  }
+
+  lines.push(
+    `**${L.syncPasteTitle}**`,
+    '```json',
+    '<<<AREACHAIR_REVIEW_JSON_BEGIN>>>',
+    sampleJson,
+    '<<<AREACHAIR_REVIEW_JSON_END>>>',
+    '```',
+    '',
+    `## ${L.secManuscript}`,
+    '',
+    dossier.envelopedText || dossier.text || manuscript.manuscriptText || '',
+    '',
+  );
+
+  return lines.join('\n');
+}
+
+function stripProtoRecursive(value) {
+  if (Array.isArray(value)) {
+    return value.map(stripProtoRecursive);
+  }
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (FORBIDDEN_KEYS.has(k)) continue;
+      out[k] = stripProtoRecursive(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+function extractReviewJsonPayload(rawInput) {
+  if (rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput)) {
+    return stripProtoRecursive(rawInput);
+  }
+  const text = String(rawInput || '').trim();
+  if (!text) {
+    const err = new Error('Empty review import payload. Paste the Agent JSON block or pass a review JSON object.');
+    err.statusCode = 400;
+    err.code = 'EMPTY_IMPORT_PAYLOAD';
+    throw err;
+  }
+
+  const candidates = [];
+  const markerMatch = /<<<AREACHAIR_REVIEW_JSON_BEGIN>>>([\s\S]*?)<<<AREACHAIR_REVIEW_JSON_END>>>/.exec(text);
+  if (markerMatch && markerMatch[1]) {
+    candidates.push(markerMatch[1].trim());
+  }
+
+  const fenceRe = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let fm;
+  while ((fm = fenceRe.exec(text)) !== null) {
+    const inside = fm[1].trim()
+      .replace(/^<<<AREACHAIR_REVIEW_JSON_BEGIN>>>\s*/, '')
+      .replace(/\s*<<<AREACHAIR_REVIEW_JSON_END>>>$/, '')
+      .trim();
+    if (inside.startsWith('{')) candidates.push(inside);
+  }
+
+  const firstBrace = text.indexOf('{');
+  const lastBrace = text.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    candidates.push(text.slice(firstBrace, lastBrace + 1));
+  }
+
+  for (const raw of candidates) {
+    const cleaned = raw
+      .replace(/^\uFEFF/, '')
+      .replace(/,\s*([}\]])/g, '$1')
+      .trim();
+    try {
+      const parsed = JSON.parse(cleaned);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return stripProtoRecursive(parsed);
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  const err = new Error('Could not parse a valid JSON review object. Ensure your Agent output includes a JSON block with "ballots".');
+  err.statusCode = 400;
+  err.code = 'INVALID_IMPORT_JSON';
+  throw err;
+}
+
+function normalizeImportedScore(rawScore) {
+  const n = Number(rawScore);
+  if (Number.isInteger(n) && VALID_OVERALL_SCORES.includes(n)) return n;
+  return rawScore;
+}
+
+function normalizeImportedBallot(raw, idx, expectedSeats, venueSpec, agentModel) {
+  const seatMeta = expectedSeats.find((s) => s.id === raw?.seatId) || expectedSeats[idx] || null;
+  const seatId = String(raw?.seatId || seatMeta?.id || `seat-${idx + 1}`).trim();
+  const roleTitle = String(raw?.roleTitle || seatMeta?.roleTitle || seatId).trim();
+  const mb = (raw?.mathGateBallot && typeof raw.mathGateBallot === 'object') ? raw.mathGateBallot : raw;
+
+  const overallScore = normalizeImportedScore(mb?.overallScore);
+  const r1ScoreRaw = raw?.r1Score !== undefined ? normalizeImportedScore(raw.r1Score) : overallScore;
+  const confidence = Number.isFinite(Number(mb?.confidence))
+    ? Math.max(1, Math.min(5, Math.round(Number(mb.confidence))))
+    : 3;
+
+  const rawDims = (mb?.dimensions && typeof mb.dimensions === 'object') ? mb.dimensions : {};
+  const dimensions = {};
+  for (const dim of DIMENSIONS_10) {
+    const val = rawDims[dim];
+    dimensions[dim] = Number.isFinite(Number(val)) ? Math.max(0, Math.min(3, Math.round(Number(val)))) : 2;
+  }
+
+  const rawFindings = Array.isArray(mb?.findings) ? mb.findings : [];
+  const findings = rawFindings.map((f, fIdx) => {
+    const sev = String(f?.severity || 'P2').trim().toUpperCase();
+    const safeSev = ['P0', 'P1', 'P2'].includes(sev) ? sev : 'P2';
+    const anchor = typeof f?.evidenceAnchor === 'string' && f.evidenceAnchor.trim()
+      ? f.evidenceAnchor.trim()
+      : (typeof f?.anchor === 'string' && f.anchor.trim() ? f.anchor.trim() : '[SEC:1]');
+    const route = ['author-required', 'valid-fixable', 'storytelling-upgrade', 'deai-calibration'].includes(String(f?.route || ''))
+      ? String(f.route)
+      : (safeSev === 'P0' || safeSev === 'P1' ? 'author-required' : 'valid-fixable');
+    return {
+      id: String(f?.id || `${seatId}-F${fIdx + 1}`),
+      severity: safeSev,
+      category: String(f?.category || 'soundness'),
+      route,
+      evidenceAnchor: anchor,
+      summary: String(f?.summary || f?.issue || f?.message || 'Technical concern raised by host-agent reviewer.'),
+      remediation: String(f?.remediation || f?.howToFix || 'Address this concern with concrete evidence or text revision.'),
+      resolved: Boolean(f?.resolved),
+    };
+  });
+
+  const strengths = Array.isArray(raw?.venueNative?.sections?.Strengths)
+    ? raw.venueNative.sections.Strengths.map(String)
+    : Array.isArray(raw?.strengths)
+      ? raw.strengths.map(String)
+      : [];
+  const weaknesses = Array.isArray(raw?.venueNative?.sections?.Weaknesses)
+    ? raw.venueNative.sections.Weaknesses.map(String)
+    : Array.isArray(raw?.weaknesses)
+      ? raw.weaknesses.map(String)
+      : findings.map((f) => `[${f.severity}] (${f.evidenceAnchor}) ${f.summary}`);
+  const summaryText = String(raw?.venueNative?.sections?.Summary || raw?.summary || '');
+
+  const scaleArr = venueSpec?.reviewForm?.primaryRating?.scale;
+  let primaryRating = raw?.venueNative?.primaryRating ?? raw?.primaryRating ?? null;
+  if (primaryRating === null && Array.isArray(scaleArr) && scaleArr.length > 0 && Number.isInteger(overallScore)) {
+    const normIdx = Math.max(0, Math.min(scaleArr.length - 1, Math.round(((overallScore + 3) / 6) * (scaleArr.length - 1))));
+    primaryRating = scaleArr[normIdx];
+  }
+
+  const baseBallot = {
+    seatId,
+    roleTitle,
+    model: String(raw?.model || agentModel || 'host-agent'),
+    venueNative: {
+      primaryRating,
+      confidence,
+      sections: {
+        Summary: summaryText,
+        Strengths: strengths,
+        Weaknesses: weaknesses,
+      },
+    },
+    mathGateBallot: {
+      overallScore,
+      confidence,
+      dimensions,
+      findings,
+      flipIf: String(mb?.flipIf || raw?.flipIf || 'Provide concrete experimental or analytical resolution for the cited defects.'),
+    },
+  };
+
+  let r1PrimaryRating = raw?.r1PrimaryRating ?? primaryRating;
+  if (raw?.r1PrimaryRating === undefined && r1ScoreRaw !== overallScore && Array.isArray(scaleArr) && scaleArr.length > 0 && Number.isInteger(r1ScoreRaw)) {
+    const r1Idx = Math.max(0, Math.min(scaleArr.length - 1, Math.round(((r1ScoreRaw + 3) / 6) * (scaleArr.length - 1))));
+    r1PrimaryRating = scaleArr[r1Idx];
+  }
+
+  const r1Ballot = {
+    ...baseBallot,
+    venueNative: {
+      ...baseBallot.venueNative,
+      primaryRating: r1PrimaryRating,
+    },
+    mathGateBallot: {
+      ...baseBallot.mathGateBallot,
+      overallScore: r1ScoreRaw,
+    },
+  };
+
+  return { r1Ballot, r3Ballot: baseBallot, flipped: Number.isInteger(r1ScoreRaw) && Number.isInteger(overallScore) && r1ScoreRaw !== overallScore, flipReason: String(raw?.flipReason || '') };
+}
+
+function buildImportedReport({
+  parsedPayload,
+  session,
+  manuscript,
+  venueSpec,
+  venueMatches,
+  tier0,
+  deai,
+  deaiRewritePlan,
+  storyAudit,
+  dossier,
+}) {
+  const rawBallots = Array.isArray(parsedPayload.ballots)
+    ? parsedPayload.ballots
+    : (Array.isArray(parsedPayload.r3FinalBallots)
+      ? parsedPayload.r3FinalBallots
+      : (Array.isArray(parsedPayload.r1BlindBallots) ? parsedPayload.r1BlindBallots : []));
+
+  if (rawBallots.length === 0) {
+    const err = new Error('Imported review JSON must contain a non-empty "ballots" array.');
+    err.statusCode = 400;
+    err.code = 'MISSING_BALLOTS';
+    throw err;
+  }
+
+  const expectedSeats = session?.seats || selectSeats(venueSpec, 'standard');
+  const agentModel = String(parsedPayload.agentModel || parsedPayload.model || 'host-agent').trim();
+  const normalized = rawBallots.map((b, idx) => normalizeImportedBallot(b, idx, expectedSeats, venueSpec, agentModel));
+  const r1BlindBallots = normalized.map((n) => n.r1Ballot);
+  const r3FinalBallots = normalized.map((n) => n.r3Ballot);
+
+  // Run AreaChair's REAL un-overridable deterministic Mathematical Gate!
+  const mathGate = evaluateMathGate(r3FinalBallots, venueSpec);
+
+  // Build transparent Roundtable Trace + cryptographic R1 seal
+  const events = [];
+  let seq = 0;
+  for (const b1 of r1BlindBallots) {
+    seq += 1;
+    events.push({
+      seq,
+      type: 'submission',
+      phase: 'r1_blind',
+      seatId: b1.seatId,
+      ballot: structuredClone(b1),
+      ts: new Date().toISOString(),
+    });
+  }
+
+  const sealSha256 = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(r1BlindBallots), 'utf8')
+    .digest('hex');
+
+  seq += 1;
+  events.push({
+    seq,
+    type: 'r1_sealed',
+    phase: 'r1_blind',
+    seatCount: r1BlindBallots.length,
+    sealSha256,
+    ts: new Date().toISOString(),
+  });
+
+  const rawRoundtable = Array.isArray(parsedPayload.roundtable) ? parsedPayload.roundtable : [];
+  for (const turn of rawRoundtable.slice(0, 32)) {
+    if (!turn || typeof turn !== 'object') continue;
+    seq += 1;
+    events.push({
+      seq,
+      type: 'submission',
+      phase: String(turn.phase || 'r2_cross_exam'),
+      seatId: String(turn.seatId || 'panel'),
+      body: String(turn.body || turn.message || ''),
+      verifiedQuotes: [],
+      ts: new Date().toISOString(),
+    });
+  }
+
+  const positionFlips = [];
+  for (const item of normalized) {
+    if (!item.flipped) continue;
+    seq += 1;
+    const flip = {
+      seatId: item.r3Ballot.seatId,
+      fromScore: item.r1Ballot.mathGateBallot.overallScore,
+      toScore: item.r3Ballot.mathGateBallot.overallScore,
+      triggerSeq: Math.max(1, seq - 1),
+      triggerReason: item.flipReason || 'Updated stance after roundtable evidence check.',
+    };
+    positionFlips.push(flip);
+    events.push({
+      seq,
+      type: 'position_flipped',
+      phase: 'r3_verdict',
+      seatId: flip.seatId,
+      positionFlip: { ...flip },
+      ts: new Date().toISOString(),
+    });
+  }
+
+  const roundtableTrace = {
+    mode: 'host-agent-import',
+    eventsCount: events.length,
+    killCamStrikes: 0,
+    positionFlips,
+    events,
+  };
+
+  // Build deterministic AC baseline, then carefully merge Agent's acMeta WITH anti-override guard!
+  const deterministicAc = synthesizeAcMetaReview({
+    ballots: r3FinalBallots,
+    mathGate,
+    roundtableTrace,
+    venueSpec,
+    dossier,
+    model: 'mock/deterministic',
+    dryRun: true,
+  });
+
+  return Promise.resolve(deterministicAc).then((baseAc) => {
+    const incomingAc = parsedPayload.acMeta && typeof parsedPayload.acMeta === 'object' ? parsedPayload.acMeta : null;
+    let acMetaReview = { ...baseAc };
+    if (incomingAc) {
+      const combinedProse = [incomingAc.summary, incomingAc.disagreementResolution]
+        .filter((s) => typeof s === 'string' && s.trim().length > 0)
+        .join('\n');
+      const contradiction = detectVerdictContradiction(incomingAc.proposedVerdict, combinedProse, mathGate.verdict);
+      if (contradiction.contradicted) {
+        acMetaReview = {
+          ...baseAc,
+          summary: `[MATH-GATE OVERRIDE BLOCKED] Binding verdict remains ${mathGate.verdict} (${mathGate.venueNativeDecision}). ${baseAc.summary}`,
+          acOverrideAttemptBlocked: true,
+          blockedOverrideDetail: contradiction.reason,
+          synthesisMode: 'host_import_override_blocked',
+        };
+      } else {
+        acMetaReview = {
+          ...baseAc,
+          summary: typeof incomingAc.summary === 'string' && incomingAc.summary.trim() ? incomingAc.summary.trim() : baseAc.summary,
+          disagreementResolution: typeof incomingAc.disagreementResolution === 'string' && incomingAc.disagreementResolution.trim()
+            ? incomingAc.disagreementResolution.trim()
+            : baseAc.disagreementResolution,
+          decisiveWeaknesses: Array.isArray(incomingAc.decisiveWeaknesses) && incomingAc.decisiveWeaknesses.length > 0
+            ? incomingAc.decisiveWeaknesses.map(String)
+            : baseAc.decisiveWeaknesses,
+          whatWouldFlipDecision: Array.isArray(incomingAc.whatWouldFlipDecision) && incomingAc.whatWouldFlipDecision.length > 0
+            ? incomingAc.whatWouldFlipDecision.map(String)
+            : baseAc.whatWouldFlipDecision,
+          synthesisMode: 'host_agent_bound',
+        };
+      }
+    }
+
+    const baseStoryAudit = analyzeStorytelling(manuscript, venueSpec, { ballots: r3FinalBallots });
+    const incomingStory = parsedPayload.storyCoaching && typeof parsedPayload.storyCoaching === 'object'
+      ? parsedPayload.storyCoaching
+      : null;
+    const validStages = new Set(['hook_problem', 'gap_paradox', 'core_mechanism', 'empirical_proof', 'scope_boundaries']);
+    const validArcStatuses = new Set(['CLEAR', 'WEAK', 'MISSING']);
+    let updatedStoryAudit = baseStoryAudit;
+    if (incomingStory) {
+      const mergedArc = Array.isArray(incomingStory.currentStoryArc) && incomingStory.currentStoryArc.length >= 3
+        ? incomingStory.currentStoryArc
+            .filter((s) => s && typeof s === 'object' && validStages.has(String(s.stage || '')))
+            .map((s) => ({
+              stage: String(s.stage),
+              anchor: String(s.anchor || '[SEC:1]').trim() || '[SEC:1]',
+              extractedSummary: String(s.extractedSummary || s.summary || '').trim(),
+              status: validArcStatuses.has(String(s.status || '').toUpperCase()) ? String(s.status).toUpperCase() : 'CLEAR',
+            }))
+            .filter((s) => s.extractedSummary.length > 0)
+        : null;
+      const mergedPlan = Array.isArray(incomingStory.storyRewritePlan) && incomingStory.storyRewritePlan.length > 0
+        ? incomingStory.storyRewritePlan
+            .filter((p) => p && typeof p === 'object')
+            .map((p) => ({
+              priority: String(p.priority || 'P1').toUpperCase() === 'P2' ? 'P2' : 'P1',
+              anchor: String(p.anchor || '[SEC:1]').trim() || '[SEC:1]',
+              stage: validStages.has(String(p.stage || '')) ? String(p.stage) : 'core_mechanism',
+              currentIssue: String(p.currentIssue || '').trim(),
+              howToRevise: String(p.howToRevise || '').trim(),
+              whyItMattersForVenue: String(p.whyItMattersForVenue || '').trim(),
+            }))
+            .filter((p) => p.currentIssue && p.howToRevise)
+        : null;
+      updatedStoryAudit = {
+        ...baseStoryAudit,
+        ...(mergedArc && mergedArc.length >= 3 ? { currentStoryArc: mergedArc } : {}),
+        ...(mergedPlan && mergedPlan.length > 0 ? { storyRewritePlan: mergedPlan } : {}),
+        storyCoachingSource: 'host_agent',
+      };
+    }
+
+    const revisionPlan = buildRevisionPlan({
+      venueSpec,
+      tier0,
+      deai,
+      ballots: r3FinalBallots,
+      mathGate,
+      roundtableTrace,
+      storyAudit: updatedStoryAudit,
+    });
+
+    const rubberStampHealth = evaluateRubberStampHealth([{ verdict: mathGate.verdict }]);
+
+    return {
+      schemaVersion: '1.0.0',
+      runId: `host-${crypto.randomBytes(6).toString('hex')}`,
+      status: 'COMPLETED',
+      source: 'host-agent-import',
+      model: agentModel,
+      venue: {
+        id: venueSpec.id,
+        name: venueSpec.name,
+        fullName: venueSpec.fullName,
+        subfield: venueSpec.subfield,
+        kind: venueSpec.kind,
+      },
+      venueSpec,
+      venueMatches,
+      manuscript,
+      dossier,
+      tier0,
+      deai,
+      deaiRewritePlan,
+      storyAudit: updatedStoryAudit,
+      r1BlindBallots,
+      r3FinalBallots,
+      mathGate,
+      acMetaReview,
+      roundtableTrace,
+      revisionPlan,
+      rubberStampHealth,
+      seal: {
+        r1Sealed: true,
+        sealSha256,
+        seatCount: r1BlindBallots.length,
+      },
+      budget: {
+        totalInputTokens: 0,
+        totalOutputTokens: 0,
+        actualCostUsd: 0,
+        mode: 'host-agent-zero-key',
+      },
+      completedAt: new Date().toISOString(),
+    };
+  });
+}
+
+function formatApiPresetsForStudio() {
+  return (listApiPresets() || []).map((preset) => ({
+    ...preset,
+    name: preset.name || preset.label || preset.id,
+    label: preset.label || preset.name || preset.id,
+    kind: preset.kind || preset.protocol || 'openai-compatible',
+  }));
+}
+
+export function createStudioRouter({
+  defaultDemoCase = 'ml-iclr',
+  sseHub = null,
+  rootDir = undefined,
+  getBaseUrl = null,
+} = {}) {
   const sessionState = {
     lastReport: null,
     lastManuscript: null,
+    pendingHostSessions: new Map(),
   };
+
+  const MAX_PENDING_SESSIONS = 16;
+
+  function timingSafeEqualStr(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string') return false;
+    const ba = Buffer.from(a, 'utf8');
+    const bb = Buffer.from(b, 'utf8');
+    if (ba.length !== bb.length) return false;
+    return crypto.timingSafeEqual(ba, bb);
+  }
+
+  function hasImportToken(supplied) {
+    if (typeof supplied !== 'string' || !supplied) return false;
+    for (const sess of sessionState.pendingHostSessions.values()) {
+      if (timingSafeEqualStr(sess.importToken, supplied)) return true;
+    }
+    return false;
+  }
 
   const broadcast = (event, data) => {
     if (sseHub && typeof sseHub.broadcast === 'function') {
@@ -133,7 +878,7 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
     }
   };
 
-  return async function handleStudioRoute(req, res, { pathname, searchParams, jsonBody }) {
+  async function handleStudioRoute(req, res, { pathname, searchParams, jsonBody, authMode = 'master', suppliedImportToken = null }) {
     const method = String(req.method || 'GET').toUpperCase();
 
     // Static UI assets (strict allowlist)
@@ -142,7 +887,10 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
       const fullPath = path.join(UI_DIR, asset.file);
       try {
         const content = fs.readFileSync(fullPath);
-        sendText(res, 200, content, asset.contentType);
+        sendText(res, 200, content, asset.contentType, {
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          Pragma: 'no-cache',
+        });
       } catch {
         sendJson(res, 404, { error: `UI asset not found: ${asset.file}`, code: 'ASSET_NOT_FOUND' });
       }
@@ -159,6 +907,16 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
       return;
     }
 
+    // GET /api/report/latest (allows open Studio window to pull latest pushed/imported review on SSE ping)
+    if (method === 'GET' && pathname === '/api/report/latest') {
+      sendJson(res, 200, {
+        schemaVersion: '1.0.0',
+        hasReport: Boolean(sessionState.lastReport),
+        report: sessionState.lastReport || null,
+      });
+      return;
+    }
+
     // GET /api/health
     if (method === 'GET' && pathname === '/api/health') {
       const reg = loadRegistry(rootDir);
@@ -166,7 +924,7 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
         ok: true,
         schemaVersion: '1.0.0',
         name: 'AreaChair Editorial Review Studio',
-        version: '1.0.0',
+        version: '0.2.0',
         nodeVersion: process.version,
         venueCount: reg.venueList.length,
         subfieldCount: reg.souls.size,
@@ -175,6 +933,54 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
         demoCases: listDemoCases(),
         providers: listSupportedProviders(),
       });
+      return;
+    }
+
+    // GET /api/agents
+    if (method === 'GET' && pathname === '/api/agents') {
+      try {
+        const detected = await detectLocalAgents();
+        sendJson(res, 200, {
+          schemaVersion: '1.0.0',
+          agents: detected?.agents || [],
+          ollamaModels: detected?.ollamaModels || [],
+          availableCount: detected?.availableCount ?? 0,
+          detectedAt: detected?.detectedAt || new Date().toISOString(),
+          apiPresets: formatApiPresetsForStudio(),
+        });
+      } catch (err) {
+        sendJson(res, 500, {
+          error: redactSecrets(err?.message || 'Failed to detect local agents'),
+          code: 'AGENT_DETECT_FAILED',
+        });
+      }
+      return;
+    }
+
+    // POST /api/agents/probe (token-protected)
+    if (method === 'POST' && pathname === '/api/agents/probe') {
+      try {
+        const customPaths = sanitizeStringMap(jsonBody?.customPaths) || {};
+        const detected = await detectLocalAgents({ customPaths });
+        broadcast('agents_probed', {
+          availableCount: detected?.availableCount ?? 0,
+          ollamaCount: (detected?.ollamaModels || []).length,
+        });
+        sendJson(res, 200, {
+          schemaVersion: '1.0.0',
+          agents: detected?.agents || [],
+          ollamaModels: detected?.ollamaModels || [],
+          availableCount: detected?.availableCount ?? 0,
+          detectedAt: detected?.detectedAt || new Date().toISOString(),
+          apiPresets: formatApiPresetsForStudio(),
+        });
+      } catch (err) {
+        const isPathErr = /PATH|UNSAFE|INVALID/i.test(String(err?.code || ''));
+        sendJson(res, err?.statusCode || (isPathErr ? 400 : 500), {
+          error: redactSecrets(err?.message || 'Failed to probe local agents'),
+          code: err?.code || 'AGENT_PROBE_FAILED',
+        });
+      }
       return;
     }
 
@@ -321,8 +1127,211 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
       return;
     }
 
+    // POST /api/host-packet (token-protected $0 zero-key prompt packet generator)
+    if (method === 'POST' && pathname === '/api/host-packet') {
+      try {
+        const { manuscript } = resolveIngestInput(jsonBody);
+        const venueMatches = matchVenues(manuscript, { top: 8, rootDir });
+        const requestedVenueId = jsonBody.venueId || venueMatches.matches[0]?.venueId || 'iclr';
+        const venueSpec = getVenue(requestedVenueId, rootDir);
+        if (!venueSpec) {
+          sendJson(res, 404, { error: `Unknown venue "${requestedVenueId}"`, code: 'VENUE_NOT_FOUND' });
+          return;
+        }
+        const tier = String(jsonBody.tier || 'standard').trim();
+        const lang = normalizeLang(jsonBody.lang || 'en');
+
+        const tier0 = await runTier0Preflight(manuscript, venueSpec, {
+          verifyCitations: Boolean(jsonBody.verifyCitations),
+          extension: Boolean(jsonBody.extension),
+        });
+        const deai = scanDeAi(manuscript, {
+          subfield: jsonBody.subfield || venueSpec.subfield,
+          venueSpec,
+        });
+        const deaiRewritePlan = buildRewritePlan(deai, venueSpec);
+        const storyAudit = analyzeStorytelling(manuscript, venueSpec);
+        const seats = selectSeats(venueSpec, tier);
+        const dossier = buildDossier(manuscript, venueSpec, tier0, {
+          maxChars: 160_000,
+          deaiReport: deai,
+        });
+        const uiManuscript = enrichManuscriptForUi(manuscript);
+        sessionState.lastManuscript = uiManuscript;
+
+        const sessionId = crypto.randomBytes(6).toString('hex');
+        const importToken = crypto.randomBytes(18).toString('hex');
+        const studioBaseUrl = typeof getBaseUrl === 'function' ? getBaseUrl() : null;
+
+        if (sessionState.pendingHostSessions.size >= MAX_PENDING_SESSIONS) {
+          const oldestKey = sessionState.pendingHostSessions.keys().next().value;
+          if (oldestKey) sessionState.pendingHostSessions.delete(oldestKey);
+        }
+        sessionState.pendingHostSessions.set(sessionId, {
+          sessionId,
+          importToken,
+          lang,
+          manuscript: uiManuscript,
+          venueSpec,
+          venueMatches,
+          tier0,
+          deai,
+          deaiRewritePlan,
+          storyAudit,
+          seats,
+          dossier,
+          createdAt: new Date().toISOString(),
+        });
+
+        const markdown = buildHostAgentPacketMarkdown({
+          lang,
+          manuscript: uiManuscript,
+          venueSpec,
+          tier0,
+          deai,
+          storyAudit,
+          seats,
+          dossier,
+          sessionId,
+          importToken,
+          studioBaseUrl,
+        });
+
+        broadcast('host_packet_ready', {
+          sessionId,
+          venueId: venueSpec.id,
+          lang,
+          seatCount: seats.length,
+          chars: markdown.length,
+        });
+
+        sendJson(res, 200, {
+          schemaVersion: '1.0.0',
+          sessionId,
+          lang,
+          venueId: venueSpec.id,
+          venueSpec,
+          manuscript: uiManuscript,
+          venueMatches,
+          tier0,
+          deai,
+          deaiRewritePlan,
+          storyAudit,
+          seats: seats.map((s) => ({
+            id: s.id,
+            roleTitle: s.roleTitle,
+            focusDimensions: s.focusDimensions,
+          })),
+          markdown,
+          charCount: markdown.length,
+          coverage: dossier.coverage,
+          incompletePackage: Boolean(dossier.incompletePackage),
+          incompleteReasons: dossier.incompleteReasons || [],
+          filename: makeDownloadFilename(`areachair-host-packet-${venueSpec.id}`, 'md'),
+        });
+      } catch (err) {
+        sendJson(res, err?.statusCode || 400, {
+          error: redactSecrets(err?.message || 'Host packet generation failed'),
+          code: err?.code || 'HOST_PACKET_FAILED',
+        });
+      }
+      return;
+    }
+
+    // POST /api/host-import (accepts host-agent JSON review from UI paste/upload OR live CLI push-review)
+    if (method === 'POST' && pathname === '/api/host-import') {
+      try {
+        const requestedSessionId = typeof jsonBody?.sessionId === 'string' ? jsonBody.sessionId.trim() : '';
+        let session = requestedSessionId ? sessionState.pendingHostSessions.get(requestedSessionId) || null : null;
+
+        if (authMode === 'scoped-import') {
+          if (!session || !timingSafeEqualStr(session.importToken, suppliedImportToken)) {
+            sendJson(res, 401, { error: 'Unauthorized: import token does not match sessionId.', code: 'UNAUTHORIZED' });
+            return;
+          }
+        } else if (!session && sessionState.pendingHostSessions.size > 0 && !jsonBody?.manuscript && !jsonBody?.text) {
+          // Use most recent host session if user pasted directly in UI
+          const keys = [...sessionState.pendingHostSessions.keys()];
+          session = sessionState.pendingHostSessions.get(keys[keys.length - 1]) || null;
+        }
+
+        const parsedPayload = extractReviewJsonPayload(
+          jsonBody?.review !== undefined ? jsonBody.review : jsonBody?.rawText,
+        );
+
+        let manuscript = session?.manuscript || sessionState.lastManuscript || null;
+        if (!manuscript && (jsonBody?.manuscript || jsonBody?.text || jsonBody?.files || jsonBody?.contentBase64)) {
+          manuscript = enrichManuscriptForUi(resolveIngestInput(jsonBody).manuscript);
+        }
+        if (!manuscript) {
+          manuscript = enrichManuscriptForUi(ingestManuscript({
+            filename: 'imported-review.md',
+            text: `# ${parsedPayload.title || 'Imported Manuscript Review'}\n\n## Introduction\nImported from external host-agent review.`,
+          }));
+        }
+
+        const venueMatches = session?.venueMatches || matchVenues(manuscript, { top: 8, rootDir });
+        const requestedVenueId = jsonBody?.venueId || parsedPayload.venueId || session?.venueSpec?.id || venueMatches.matches[0]?.venueId || 'iclr';
+        const venueSpec = (session && session.venueSpec?.id === requestedVenueId)
+          ? session.venueSpec
+          : getVenue(requestedVenueId, rootDir);
+        if (!venueSpec) {
+          sendJson(res, 404, { error: `Unknown venue "${requestedVenueId}"`, code: 'VENUE_NOT_FOUND' });
+          return;
+        }
+
+        const tier0 = session?.tier0 || await runTier0Preflight(manuscript, venueSpec);
+        const deai = session?.deai || scanDeAi(manuscript, { subfield: venueSpec.subfield, venueSpec });
+        const deaiRewritePlan = session?.deaiRewritePlan || buildRewritePlan(deai, venueSpec);
+        const storyAudit = session?.storyAudit || analyzeStorytelling(manuscript, venueSpec);
+        const dossier = session?.dossier || buildDossier(manuscript, venueSpec, tier0, {
+          maxChars: 160_000,
+          deaiReport: deai,
+        });
+
+        const fullResult = await buildImportedReport({
+          parsedPayload,
+          session,
+          manuscript,
+          venueSpec,
+          venueMatches,
+          tier0,
+          deai,
+          deaiRewritePlan,
+          storyAudit,
+          dossier,
+        });
+
+        sessionState.lastReport = fullResult;
+        sessionState.lastManuscript = manuscript;
+
+        broadcast('host_review_imported', {
+          runId: fullResult.runId,
+          sessionId: session?.sessionId || null,
+          venueId: venueSpec.id,
+          venueName: venueSpec.name,
+          verdict: fullResult.mathGate?.verdict || fullResult.status,
+          venueNativeDecision: fullResult.mathGate?.venueNativeDecision || fullResult.status,
+          seatsCount: (fullResult.r3FinalBallots || []).length,
+          agentModel: fullResult.model,
+        });
+
+        sendJson(res, 200, fullResult);
+      } catch (err) {
+        sendJson(res, err?.statusCode || 400, {
+          error: redactSecrets(err?.message || 'Failed to import host-agent review'),
+          code: err?.code || 'HOST_IMPORT_FAILED',
+        });
+      }
+      return;
+    }
+
     // POST /api/review
     if (method === 'POST' && pathname === '/api/review') {
+      const apiConfig = sanitizeApiConfig(jsonBody?.apiConfig);
+      const seatModels = sanitizeStringMap(jsonBody?.seatModels);
+      const rawSessionApiKey = apiConfig?.apiKey || null;
+
       try {
         const { manuscript } = resolveIngestInput(jsonBody);
         const venueMatches = matchVenues(manuscript, { top: 8, rootDir });
@@ -343,6 +1352,7 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
           model,
           tier,
           roundtableMode,
+          seatOverridesCount: seatModels ? Object.keys(seatModels).length : 0,
         });
 
         const tier0 = await runTier0Preflight(manuscript, venueSpec, {
@@ -379,6 +1389,8 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
           dryRun: Boolean(jsonBody.dryRun),
           forcePastTier0: Boolean(jsonBody.forcePastTier0),
           confirmNonConfidential: Boolean(jsonBody.confirmNonConfidential),
+          apiConfig: apiConfig || undefined,
+          seatModels: seatModels || undefined,
           revisionPlanBuilder: (ctx) => buildRevisionPlan({ ...ctx, storyAudit }),
         });
 
@@ -404,8 +1416,10 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
           deaiRewritePlan,
         };
 
-        sessionState.lastReport = fullResult;
-        sessionState.lastManuscript = fullResult.manuscript;
+        if (!jsonBody.dryRun) {
+          sessionState.lastReport = fullResult;
+          sessionState.lastManuscript = fullResult.manuscript;
+        }
 
         broadcast('review_complete', {
           runId: report.runId,
@@ -424,7 +1438,7 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
             ? 400
             : (err?.statusCode || 500);
         sendJson(res, status, {
-          error: redactSecrets(err?.message || 'Review execution failed'),
+          error: scrubExplicitSecret(err?.message || 'Review execution failed', rawSessionApiKey),
           code: err?.code || 'REVIEW_FAILED',
         });
       }
@@ -434,17 +1448,20 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
     // POST /api/rebuttal
     if (method === 'POST' && pathname === '/api/rebuttal') {
       try {
-        const reviewReport = jsonBody.reviewReport || sessionState.lastReport;
+        const reviewReport = jsonBody.reviewReport || jsonBody.report || sessionState.lastReport;
         if (!reviewReport) {
           sendJson(res, 400, { error: 'Provide reviewReport or run a review/demo first.', code: 'MISSING_REVIEW_REPORT' });
           return;
         }
         const venueId = jsonBody.venueId || reviewReport.venue?.id || reviewReport.venueSpec?.id;
         const venueSpec = venueId ? getVenue(venueId, rootDir) : reviewReport.venueSpec || null;
+        const perSeatDrafts = sanitizeStringMap(jsonBody.perSeatDrafts, 16, 16000);
         const sim = simulateRebuttal({
           manuscript: jsonBody.manuscript || sessionState.lastManuscript || null,
           reviewReport,
           rebuttalDraft: String(jsonBody.rebuttalDraft || ''),
+          globalResponse: typeof jsonBody.globalResponse === 'string' ? jsonBody.globalResponse : '',
+          perSeatDrafts,
           venueSpec,
           model: String(jsonBody.model || 'mock/deterministic'),
           maxBudgetUsd: Number.isFinite(Number(jsonBody.maxBudgetUsd)) ? Number(jsonBody.maxBudgetUsd) : 0.2,
@@ -487,7 +1504,7 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
       return;
     }
 
-    // POST /api/deai/verify (live scientific-fidelity lock check for Surgical De-AI workbench)
+    // POST /api/deai/verify
     if (method === 'POST' && pathname === '/api/deai/verify') {
       try {
         const orig = String(jsonBody.originalText || '');
@@ -541,5 +1558,8 @@ export function createStudioRouter({ defaultDemoCase = 'ml-iclr', sseHub = null,
     }
 
     sendJson(res, 404, { error: `Route not found: ${method} ${pathname}`, code: 'NOT_FOUND' });
-  };
+  }
+
+  handleStudioRoute.hasImportToken = hasImportToken;
+  return handleStudioRoute;
 }

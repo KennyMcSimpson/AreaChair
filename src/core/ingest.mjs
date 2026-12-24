@@ -852,6 +852,197 @@ function countPdfPagesLinear(latin1) {
   return count;
 }
 
+function stripSequentialMarginLineNumbers(text) {
+  const lines = String(text || '').split('\n');
+  const numVals = lines.map((l) => {
+    const t = l.trim();
+    if (/^0\d{2,3}$/.test(t)) return parseInt(t, 10);
+    if (/^\d{3,4}$/.test(t)) return parseInt(t, 10);
+    return null;
+  });
+
+  // Mark standalone 3-4 digit lines that belong to sequential margin line-number runs
+  // (e.g. ACL/ARR/ICML review PDFs: 001, 002, ..., 1615) without touching table numbers.
+  const toStrip = new Uint8Array(lines.length);
+  let sequentialHits = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    const v = numVals[i];
+    if (v === null) continue;
+    const raw = lines[i].trim();
+    const isZeroPadded = /^0\d{2,3}$/.test(raw);
+    let hasSeqNeighbor = false;
+    for (let d = -6; d <= 6; d += 1) {
+      if (d === 0) continue;
+      const j = i + d;
+      if (j < 0 || j >= lines.length) continue;
+      const nv = numVals[j];
+      if (nv !== null && Math.abs(nv - v) >= 1 && Math.abs(nv - v) <= 6) {
+        hasSeqNeighbor = true;
+        break;
+      }
+    }
+    if (isZeroPadded || hasSeqNeighbor) {
+      toStrip[i] = 1;
+      sequentialHits += 1;
+    }
+  }
+
+  if (sequentialHits < 12) return text;
+
+  const kept = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!toStrip[i]) kept.push(lines[i]);
+  }
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function countPlainTextReferences(manuscriptText, sections) {
+  if (!manuscriptText) return 0;
+  let slice = '';
+  if (Array.isArray(sections)) {
+    const refSec = sections.find((s) => /^(?:references|bibliography)\b/i.test(String(s.title || '').trim()));
+    if (refSec) {
+      const start = Number.isInteger(refSec.startOffset) ? refSec.startOffset : 0;
+      const end = Number.isInteger(refSec.endOffset) && refSec.endOffset > start ? refSec.endOffset : manuscriptText.length;
+      slice = manuscriptText.slice(start, end);
+    }
+  }
+  if (!slice) {
+    const refHead = /^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:References|Bibliography))[ \t]*$/im.exec(manuscriptText);
+    if (!refHead) return 0;
+    const start = refHead.index + refHead[0].length;
+    const tail = manuscriptText.slice(start);
+    const appStop = /\n[ \t]*(?:Appendix(?:\s+[A-Z0-9][^\n]{0,60})?|[A-H]\.\s+[A-Z][^\n]{2,80}|Supplementary\s+Material)[ \t]*$/im.exec(tail);
+    slice = appStop ? tail.slice(0, appStop.index) : tail.slice(0, 90_000);
+  }
+  slice = slice.replace(/^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:References|Bibliography))[ \t]*\n?/i, '').trim();
+  if (slice.length < 30) return 0;
+
+  // 1. Bracketed numeric references: [1] Author...
+  const bracketed = slice.match(/^\[\d+\]\s+\S/gm);
+  if (bracketed && bracketed.length >= 3) return bracketed.length;
+
+  // 2. Blank-line separated reference paragraphs containing a year
+  const blocks = slice
+    .split(/\n{2,}/)
+    .map((b) => b.trim())
+    .filter((b) => b.length >= 30 && !/^(?:references|bibliography)\b/i.test(b) && /\b(?:19\d{2}|20[0-3]\d)\b/.test(b));
+  if (blocks.length >= 4) return blocks.length;
+
+  // 3. Single-newline pdftotext reference lists (ICML / NeurIPS / ACL formats)
+  const surnameInitial = slice.match(/^[A-Z][A-Za-z'\u00C0-\u024F-]+,\s+[A-Z]\./gm);
+  const aclYearStyle = slice.match(/\.\s+(?:19\d{2}|20[0-3]\d)[a-z]?\.\s+[A-Z]/g);
+  const parenYearStyle = slice.match(/\((?:19\d{2}|20[0-3]\d)[a-z]?\)\.?/g);
+  const commaYearEnd = slice.match(/,\s+(?:19\d{2}|20[0-3]\d)[a-z]?\.[ \t]*$/gm);
+
+  const candidates = [
+    surnameInitial ? surnameInitial.length : 0,
+    aclYearStyle ? aclYearStyle.length : 0,
+    parenYearStyle ? parenYearStyle.length : 0,
+    commaYearEnd ? commaYearEnd.length : 0,
+  ];
+  const bestSingleLine = Math.max(...candidates);
+  if (bestSingleLine >= 3) return bestSingleLine;
+
+  return blocks.length;
+}
+
+const REFERENCES_HEADING_LINE_RE = /^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:References|Bibliography))[ \t]*$/im;
+const POST_BODY_BOUNDARY_LINE_RE = /^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:Limitations|Ethical\s+Considerations|Ethics\s+Statement|Impact\s+Statement|Broader\s+Impact|Societal\s+Impact|Reproducibility\s+Statement|Acknowledgments?|Acknowledgements?|References|Bibliography))[ \t]*$/gim;
+const CONCLUSION_HEADING_LINE_RE = /^[ \t]*(?:(?:\d{1,2}(?:\.\d{1,2})?\.?\s+)?Conclusions?(?:\s+and\s+(?:Future\s+Work|Discussion))?)[ \t]*$/im;
+const APPENDIX_HEADING_LINE_RE = /^[ \t]*(?:Appendix(?:\s+[A-Z0-9][^\n]{0,60})?|Supplementary\s+Material)[ \t]*$/im;
+
+function computePagePosition(pageIdx, matchIndex, cleanedPage) {
+  const beforeHeading = cleanedPage.slice(0, matchIndex).trim();
+  const ratio = beforeHeading.length / Math.max(1, cleanedPage.length);
+  if (ratio < 0.15) return pageIdx;
+  if (ratio > 0.85) return pageIdx + 1;
+  return Math.round((pageIdx + ratio) * 10) / 10;
+}
+
+function detectPdfBodyPagesFromFormFeeds(ffParts) {
+  if (!Array.isArray(ffParts) || ffParts.length <= 1) return null;
+  const pages = ffParts[ffParts.length - 1].trim() === '' ? ffParts.slice(0, -1) : ffParts;
+  if (pages.length <= 1) return pages.length || null;
+
+  const cleanedPages = pages.map((raw) => stripSequentialMarginLineNumbers(raw.replace(/\r\n/g, '\n')).trim());
+
+  // Pass 1: Anchor on the first real References / Bibliography heading page (verified by nearby citation years).
+  let refPage = null;
+  let refOffset = 0;
+  let fallbackRefPage = null;
+  let fallbackRefOffset = 0;
+
+  for (let p = 1; p < cleanedPages.length; p += 1) {
+    const pg = cleanedPages[p];
+    if (!pg) continue;
+    const m = REFERENCES_HEADING_LINE_RE.exec(pg);
+    if (!m) continue;
+    if (fallbackRefPage === null) {
+      fallbackRefPage = p;
+      fallbackRefOffset = m.index;
+    }
+    const lookahead = `${pg.slice(m.index)}\n${cleanedPages[p + 1] || ''}`;
+    const yearHits = lookahead.match(/\b(?:19\d{2}|20[0-3]\d)\b/g);
+    const bracketHits = lookahead.match(/^\[\d+\]\s+\S/gm);
+    if ((yearHits && yearHits.length >= 2) || (bracketHits && bracketHits.length >= 2)) {
+      refPage = p;
+      refOffset = m.index;
+      break;
+    }
+  }
+  if (refPage === null && fallbackRefPage !== null) {
+    refPage = fallbackRefPage;
+    refOffset = fallbackRefOffset;
+  }
+
+  // Helper: detect if a Conclusion heading appears between (pA, offA) and (pB, offB).
+  // If so, an earlier "Limitations" line belongs to the main body, not post-body backmatter.
+  function hasConclusionBetween(pA, offA, pB, offB) {
+    for (let p = pA; p <= pB; p += 1) {
+      const pg = cleanedPages[p];
+      if (!pg) continue;
+      const start = p === pA ? offA : 0;
+      const end = p === pB ? offB : pg.length;
+      if (end <= start) continue;
+      if (CONCLUSION_HEADING_LINE_RE.test(pg.slice(start, end))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Pass 2: Look only inside the narrow window [refPage - 2 .. refPage] for post-body boundaries.
+  if (refPage !== null) {
+    const winStart = Math.max(1, refPage - 2);
+    for (let p = winStart; p <= refPage; p += 1) {
+      const pg = cleanedPages[p];
+      if (!pg) continue;
+      POST_BODY_BOUNDARY_LINE_RE.lastIndex = 0;
+      let m;
+      while ((m = POST_BODY_BOUNDARY_LINE_RE.exec(pg)) !== null) {
+        if (p === refPage && m.index > refOffset) break;
+        const matchEnd = m.index + m[0].length;
+        if (hasConclusionBetween(p, matchEnd, refPage, refOffset)) {
+          continue;
+        }
+        return computePagePosition(p, m.index, pg);
+      }
+    }
+    return computePagePosition(refPage, refOffset, cleanedPages[refPage]);
+  }
+
+  // Fallback when PDF has no References section: check for explicit Appendix/Supplementary after the first quarter.
+  const minAppPage = Math.max(1, Math.floor(cleanedPages.length * 0.25));
+  for (let p = minAppPage; p < cleanedPages.length; p += 1) {
+    const pg = cleanedPages[p];
+    if (!pg) continue;
+    const m = APPENDIX_HEADING_LINE_RE.exec(pg);
+    if (m) return computePagePosition(p, m.index, pg);
+  }
+  return null;
+}
+
 /**
  * Pure-JS linear O(n) PDF page counter + /FlateDecode + ToUnicode CMap text extractor,
  * with safe optional pdftotext fallback (shell: false).
@@ -863,12 +1054,14 @@ function parsePdfBuffer(buf, opts = {}) {
 
   const latin1 = buf.toString('latin1');
   let exactPdfPages = countPdfPagesLinear(latin1);
+  let bodyPdfPages = null;
 
   // Extract and decompress streams linearly
   const streams = [];
   const cmap = new Map();
   let totalInflated = 0;
   let pos = 0;
+  let objStmPages = 0;
 
   while (pos < latin1.length) {
     const sIdx = latin1.indexOf('stream', pos);
@@ -918,18 +1111,23 @@ function parsePdfBuffer(buf, opts = {}) {
     if (decodedText.includes('beginbfchar') || decodedText.includes('beginbfrange')) {
       parseToUnicodeCMap(decodedText, cmap);
     } else {
-      if (exactPdfPages === 0 && dictLookback.includes('/ObjStm')) {
-        exactPdfPages += countPdfPagesLinear(decodedText);
+      if (dictLookback.includes('/ObjStm')) {
+        objStmPages += countPdfPagesLinear(decodedText);
       }
       streams.push(decodedText);
     }
   }
 
-  // Fallback to /Pages /Count N if pages were inside non-standard compressed streams
-  if (exactPdfPages === 0) {
-    const pagesCountRe = /\/Type\s*\/Pages\b[\s\S]{0,200}?\/Count\s+(\d+)/;
-    const m = pagesCountRe.exec(latin1);
-    if (m) exactPdfPages = parseInt(m[1], 10);
+  if (objStmPages > 0) {
+    exactPdfPages += objStmPages;
+  }
+
+  // Fallback to /Pages /Count N (also scan decoded ObjStm streams for modern PDF 1.5+ xref streams)
+  const pagesCountRe = /\/Type\s*\/Pages\b[\s\S]{0,200}?\/Count\s+(\d+)/g;
+  let pm;
+  while ((pm = pagesCountRe.exec(latin1)) !== null) {
+    const cnt = parseInt(pm[1], 10);
+    if (cnt > exactPdfPages) exactPdfPages = cnt;
   }
 
   // Optional pdftotext fast path (shell: false, windowsHide: true, timeout 8000ms)
@@ -945,7 +1143,15 @@ function parsePdfBuffer(buf, opts = {}) {
         maxBuffer: maxTotalBytes,
       });
       if (typeof stdout === 'string' && stdout.trim().length > 20) {
-        extractedText = stdout.replace(/\r\n/g, '\n').replace(/\f/g, '\n\n').trim();
+        const ffParts = stdout.split('\f');
+        const ffPages = ffParts.length > 1
+          ? (ffParts[ffParts.length - 1].trim() === '' ? ffParts.length - 1 : ffParts.length)
+          : 1;
+        if (ffPages > exactPdfPages) exactPdfPages = ffPages;
+        bodyPdfPages = detectPdfBodyPagesFromFormFeeds(ffParts);
+        extractedText = stripSequentialMarginLineNumbers(
+          stdout.replace(/\r\n/g, '\n').replace(/\f/g, '\n\n').trim(),
+        );
       }
     } catch {
       // pdftotext unavailable or failed — fall back to pure-JS extraction cleanly.
@@ -969,6 +1175,7 @@ function parsePdfBuffer(buf, opts = {}) {
   return {
     text: extractedText,
     exactPdfPages: exactPdfPages > 0 ? exactPdfPages : null,
+    bodyPdfPages,
     warnings,
   };
 }
@@ -1065,6 +1272,7 @@ function buildTextFromFileMap(fileMap, sourceFormat, opts = {}) {
   let nonTexRoot = null;
   let nonTexText = '';
   let exactPdfPages = null;
+  let bodyPdfPages = null;
 
   for (const [relPath, bufOrStr] of fileMap.entries()) {
     const ext = getExtLower(relPath);
@@ -1105,6 +1313,7 @@ function buildTextFromFileMap(fileMap, sourceFormat, opts = {}) {
       nonTexRoot = relPath;
       nonTexText = pdfRes.text;
       exactPdfPages = pdfRes.exactPdfPages;
+      bodyPdfPages = pdfRes.bodyPdfPages;
       warnings.push(...pdfRes.warnings);
     } else if (!nonTexRoot && ext === '.docx') {
       const docxEntries = extractZipBuffer(buf, {
@@ -1137,6 +1346,7 @@ function buildTextFromFileMap(fileMap, sourceFormat, opts = {}) {
     logContent: logParts.join('\n\n'),
     codeFiles,
     exactPdfPages,
+    bodyPdfPages,
     warnings,
   };
 }
@@ -1265,6 +1475,7 @@ export function ingestManuscript(input, opts = {}) {
         logContent: auxMap ? auxMap.logContent : '',
         codeFiles: auxMap ? auxMap.codeFiles : [],
         exactPdfPages: pdfRes.exactPdfPages,
+        bodyPdfPages: pdfRes.bodyPdfPages,
         warnings: [...pdfRes.warnings, ...(auxMap ? auxMap.warnings : [])],
       };
     } else if (ext === '.docx') {
@@ -1354,9 +1565,24 @@ export function ingestManuscript(input, opts = {}) {
   }
   manuscriptText = manuscriptText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
-  const parsed = parseLatexStructure(manuscriptText, { logContent });
+  const parsed = parseLatexStructure(manuscriptText, {
+    logContent,
+    sourceFormat: state.sourceFormat,
+  });
   const exactPdfPages = state.exactPdfPages ?? parsed.metrics.compiledLogPages ?? null;
-  const estimatedBodyPages = exactPdfPages !== null ? exactPdfPages : parsed.metrics.estimatedBodyPages;
+  const bodyPdfPages = state.bodyPdfPages ?? null;
+  // For PDFs containing References/Appendix, never conflate total PDF pages with main-body pages.
+  const hasPostBodySection = parsed.sections.some((s) => s.isAppendix || /^(?:references|bibliography|limitations|ethical\s+considerations|impact\s+statement|broader\s+impact)\b/i.test(s.title));
+  let estimatedBodyPages;
+  if (bodyPdfPages !== null) {
+    estimatedBodyPages = bodyPdfPages;
+  } else if (exactPdfPages !== null && !hasPostBodySection) {
+    estimatedBodyPages = exactPdfPages;
+  } else if (exactPdfPages !== null) {
+    estimatedBodyPages = Math.min(exactPdfPages, parsed.metrics.estimatedBodyPages);
+  } else {
+    estimatedBodyPages = parsed.metrics.estimatedBodyPages;
+  }
 
   const sections = parsed.sections.map((s) => ({
     index: s.index,
@@ -1366,6 +1592,7 @@ export function ingestManuscript(input, opts = {}) {
     startOffset: s.startOffset,
     endOffset: s.endOffset,
     wordCount: s.wordCount,
+    isAppendix: Boolean(s.isAppendix),
   }));
 
   const captions = parsed.captions.map((c) => ({
@@ -1376,6 +1603,8 @@ export function ingestManuscript(input, opts = {}) {
   }));
 
   const contentSha256 = crypto.createHash('sha256').update(manuscriptText, 'utf8').digest('hex');
+
+  const bibEntries = countBibEntriesQuick(bibContent) || countPlainTextReferences(manuscriptText, sections);
 
   return {
     schemaVersion: '1.0.0',
@@ -1393,7 +1622,7 @@ export function ingestManuscript(input, opts = {}) {
       estimatedBodyPages,
       exactPdfPages,
       bodyWords: parsed.metrics.bodyWords,
-      bibEntryCount: countBibEntriesQuick(bibContent),
+      bibEntryCount: bibEntries,
       equationCount: parsed.equations.count,
     },
     warnings,

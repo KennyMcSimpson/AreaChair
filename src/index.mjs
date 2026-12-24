@@ -114,12 +114,21 @@ export {
 } from './council/budget.mjs';
 
 export {
+  API_PRESETS,
+  listApiPresets,
   listSupportedProviders,
   parseModelSpec,
   checkOllamaReachable,
   repairJsonLocally,
   callProvider,
 } from './council/providers.mjs';
+
+export {
+  LOCAL_CLI_SPECS,
+  parseNpmCmdShim,
+  detectLocalAgents,
+  callLocalCli,
+} from './council/cli-runners.mjs';
 
 export {
   VALID_OVERALL_SCORES,

@@ -310,34 +310,171 @@ function extractSectionsLatex(stripped, original) {
   return { sections, appendixOffset, bibOffset };
 }
 
-function extractSectionsPlainOrMarkdown(text) {
+function collectRepeatedRunningHeaders(text) {
+  const counts = new Map();
+  const lines = String(text || '').split('\n');
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (line.length < 10 || line.length > 140) continue;
+    counts.set(line, (counts.get(line) || 0) + 1);
+  }
+  const repeated = new Set();
+  for (const [line, cnt] of counts.entries()) {
+    if (cnt >= 3) repeated.add(line);
+  }
+  return repeated;
+}
+
+function isBoilerplateTitleLine(line) {
+  if (!line || line.length <= 4) return true;
+  if (!/[A-Za-z]{3,}/.test(line)) return true;
+  if (/^\d+(?:\.\d+)?$/.test(line)) return true;
+  return /^(?:preliminary\s+work\b|under\s+review\b|published\s+as\b|preprint\b|paper\s+under\b|anonymous\s+author|do\s+not\s+distribute\b|proceedings\s+of\b|accepted\s+(?:at|to|by)\b|submitted\s+to\b|camera[- ]ready\b|copyright\b|arXiv:\d|running\s+head\b|icml\s+\d{4}|neurips\s+\d{4}|iclr\s+\d{4}|acl\s+\d{4}|cvpr\s+\d{4})/i.test(line);
+}
+
+function looksLikeAuthorOrMetaLine(line) {
+  if (/^(?:anonymous\b|abstract\b|keywords\b|index\s+terms\b|1\.?\s+introduction\b|introduction\b|[\w.+-]+@|university\b|department\b|school\s+of\b|institute\b|\*?\s*equal\s+contribution|correspondence\s+to\b|preprint\b|under\s+review\b)/i.test(line)) {
+    return true;
+  }
+  if (/[†‡∗]/.test(line) && line.length < 110) return true;
+  // Two or more comma-separated person names without a colon (e.g., "Alice Smith, Bob Jones, Carol Lee")
+  if (!line.includes(':') && /^[A-Z][a-z]+\s+[A-Z][a-z]+(?:\s*,\s*[A-Z][a-z]+\s+[A-Z][a-z]+){1,}/.test(line)) {
+    return true;
+  }
+  return false;
+}
+
+function extractSectionsPlainOrMarkdown(text, opts = {}) {
+  const isPdf = Boolean(opts.isPdf);
   const rawHeadings = [];
-  const mdRe = /^(#{1,4})\s+(.+?)\s*#*$/gm;
-  let m;
-  while ((m = mdRe.exec(text)) !== null) {
-    rawHeadings.push({
-      title: m[2].trim(),
-      level: Math.min(3, m[1].length),
-      startOffset: m.index,
-      contentStart: m.index + m[0].length,
-      isAppendix: /^appendix\b/i.test(m[2].trim()),
-    });
+
+  // Never run Markdown '#' heading matching on PDF-extracted text (LaTeX summation/bracket glyphs
+  // frequently extract as standalone '#' followed by math symbols like 'X'). Even in Markdown,
+  // restrict whitespace after '#' to horizontal spaces/tabs so '#' never matches across newlines.
+  if (!isPdf) {
+    const mdRe = /^(#{1,4})[ \t]+(.+?)[ \t]*#*$/gm;
+    let m;
+    while ((m = mdRe.exec(text)) !== null) {
+      const headingTitle = m[2].trim();
+      if (!headingTitle) continue;
+      rawHeadings.push({
+        title: headingTitle,
+        level: Math.min(3, m[1].length),
+        startOffset: m.index,
+        contentStart: m.index + m[0].length,
+        isAppendix: /^appendix\b/i.test(headingTitle),
+      });
+    }
   }
 
   if (rawHeadings.length === 0) {
-    const plainHeadingRe = /^(?:(\d+(?:\.\d+)*)\.?[ \t]+([A-Z][^\n]{2,90})|(Abstract|Introduction|Background|Related Work|Methodology|Method|Methods|Approach|System Design|Design|Implementation|Evaluation|Experiments|Experimental Setup|Results|Discussion|Limitations|Ethics|Ethical Considerations|Broader Impact|Conclusion|Conclusions|References|Appendix[^\n]{0,60}))[ \t]*$/gm;
+    const repeatedHeaders = isPdf ? collectRepeatedRunningHeaders(text) : new Set();
+    const firstRefMatch = /^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:References|Bibliography))[ \t]*$/im.exec(text);
+    const refOffset = firstRefMatch ? firstRefMatch.index : Number.POSITIVE_INFINITY;
+
+    const plainHeadingRe = /^(?:(\d{1,2}(?:\.\d{1,2})*)\.?[ \t]+([A-Z][^\n]{2,115})|([A-H](?:\.\d{1,2})?)\.?[ \t]+([A-Z][^\n]{2,115})|(Abstract|Introduction|Background|Related Works?|Preliminaries|Problem Formulation|Problem Statement|Methodology|Method|Methods|Approach|Theoretical Analysis|Theory|System Design|Design|Implementation|Evaluation|Experiments|Experiments and Results|Experimental Setup|Experimental Setup and Protocol|Ablation Study|Results|Discussion|Discussion and Limitations|Limitations|Ethics|Ethical Considerations|Ethics Statement|Broader Impact|Impact Statement|Societal Impact|Reproducibility Statement|Acknowledgments?|Acknowledgements?|Conclusion|Conclusions|Conclusions? and Future Work|References|Bibliography|Appendix(?:\s+[A-Z0-9][^\n]{0,60})?|Supplementary Material))[ \t]*$/gm;
+    let m;
     while ((m = plainHeadingRe.exec(text)) !== null) {
       const num = m[1];
-      const title = (m[2] || m[3] || '').trim();
-      if (!title || title.endsWith('.') && title.split(/\s+/).length > 8) continue;
-      const level = num ? Math.min(3, num.split('.').length) : 1;
+      const appCode = m[3];
+      const title = (m[2] || m[4] || m[5] || '').trim();
+      if (!title) continue;
+      if (isPdf && repeatedHeaders.has(title)) continue;
+
+      const afterReferences = m.index > refOffset;
+
+      // Filter out sentence fragments, prompt lists, and mid-sentence numbers
+      if (num) {
+        const major = parseInt(num.split('.')[0], 10);
+        if (!Number.isFinite(major) || major < 1 || major > 20) continue;
+        // After References, plain 1./2./3. numbered lines are almost always enumerated prompt/list items, not top-level sections
+        if (afterReferences && !num.includes('.')) continue;
+        const wordCnt = title.split(/\s+/).length;
+        if (wordCnt > 14) continue;
+        if (/^(?:Table|Figure|Fig\.|Tab\.|Eq\.|Equation)\s+\d/i.test(title)) continue;
+        if (/[=≤≥±]/.test(title) && wordCnt > 8) continue;
+        if (/[.!]$/.test(title)) continue;
+        if (/\?$/.test(title) && wordCnt > 10 && !/^RQ\d/i.test(title)) continue;
+        if (/^(?:List|Who|Name|Write|Which|What|Give|Tell|Explain|Describe|Excluding|Including|With|For|The|This|These|Each|All|Both|When|After|Before|Once)\s+/i.test(title) && wordCnt >= 4 && !/^RQ\d/i.test(title)) {
+          continue;
+        }
+      }
+      if (appCode) {
+        // Only treat "A. Proofs" / "A.1. Gradient..." / "B. Complete..." as appendix headings after References
+        if (!afterReferences) continue;
+        const wordCnt = title.split(/\s+/).length;
+        if (wordCnt > 16 || /[!]$/.test(title)) continue;
+        if (/[.]$/.test(title) && !/\b(?:Proof|Theorem|Lemma|Proposition|Corollary|Audit|Ablation)\b/i.test(title)) continue;
+        // Skip author bibliography entries like "A. Smith, B. Jones (2024)"
+        if (/\b(?:19\d{2}|20[0-3]\d)\b/.test(title) && /,\s+[A-Z]\./.test(title)) continue;
+      }
+
+      const isApp = Boolean(appCode) || /^(?:appendix|supplementary\s+material)\b/i.test(title);
+      const level = num ? Math.min(3, num.split('.').length) : (appCode && appCode.includes('.') ? 2 : 1);
       rawHeadings.push({
-        title,
+        title: appCode ? `${appCode} ${title}` : title,
         level,
         startOffset: m.index,
         contentStart: m.index + m[0].length,
-        isAppendix: /^appendix\b/i.test(title),
+        isAppendix: isApp,
       });
+    }
+
+    // In PDFs (especially ACL / NeurIPS pdftotext output), section numbers often sit on their own
+    // line followed by 1-2 newlines and the heading title (e.g., "3\n\nRQ1: What Survives...").
+    if (isPdf) {
+      const splitNumRe = /^[ \t]*(\d{1,2}(?:\.\d{1,2})?)\.?[ \t]*\n{1,2}[ \t]*([A-Z][^\n]{2,95})[ \t]*$/gm;
+      const existingOffsets = new Set(rawHeadings.map((h) => h.startOffset));
+      const existingEnds = rawHeadings.map((h) => [h.startOffset, h.contentStart]);
+      let lastMajor = 0;
+      while ((m = splitNumRe.exec(text)) !== null) {
+        if (m.index >= refOffset) break;
+        const num = m[1];
+        const title = m[2].trim();
+        if (!title || repeatedHeaders.has(title) || isBoilerplateTitleLine(title)) continue;
+        if (existingOffsets.has(m.index)) continue;
+        const overlaps = existingEnds.some(([s, e]) => m.index >= s - 4 && m.index <= e + 4);
+        if (overlaps) continue;
+
+        const major = parseInt(num.split('.')[0], 10);
+        const isDotted = num.includes('.');
+        if (!Number.isFinite(major) || major < 1 || major > 12) continue;
+        // Guard against page numbers ("2\nRunning Header") by requiring monotonic small integers for top-level split headings
+        if (!isDotted) {
+          if (major > lastMajor + 2) continue;
+          if (major <= lastMajor) continue;
+        }
+
+        const wordCnt = title.split(/\s+/).length;
+        if (wordCnt > 12) continue;
+        if (/^(?:Table|Figure|Fig\.|Tab\.|Eq\.|Equation)\s+\d/i.test(title)) continue;
+        if (/[,;.!]$/.test(title)) continue;
+        if (/[=≤≥±]/.test(title)) continue;
+        // Reject wrapped body sentences: internal sentence breaks (". A" / "? A"), dangling function words, or sentence-case prose
+        if (/[.!?]\s+[A-Z]/.test(title)) continue;
+        if (/\b(?:a|an|the|in|on|of|to|for|with|and|or|can|may|will|would|could|should|still|never|that|which|from|by|as|at|is|are|was|were|be|have|has|had|its|their|our)$/i.test(title)) {
+          continue;
+        }
+        const words = title.split(/\s+/);
+        const contentWords = words.filter((w) => w.replace(/[^A-Za-z]/g, '').length >= 4);
+        if (contentWords.length >= 2) {
+          const capCount = contentWords.filter((w) => /^[A-Z]/.test(w.replace(/^[^A-Za-z]+/, ''))).length;
+          if (capCount / contentWords.length < 0.5) continue;
+        }
+        if (/^(?:The|This|These|We|In|For|However|Because|Although|While|Since|Each|All|Both|When|After|Before|Once)\s+/i.test(title) && wordCnt >= 5) {
+          continue;
+        }
+
+        if (!isDotted) lastMajor = major;
+        rawHeadings.push({
+          title,
+          level: isDotted ? 2 : 1,
+          startOffset: m.index,
+          contentStart: m.index + m[0].length,
+          isAppendix: false,
+        });
+      }
+      rawHeadings.sort((a, b) => a.startOffset - b.startOffset);
     }
   }
 
@@ -675,12 +812,15 @@ function detectBlindingSignals(stripped, original, packages, sections) {
     });
   }
 
-  // 5. Author email addresses
+  // 5. Author email addresses (exempt standard anonymous submission template placeholders)
   const emailRe = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
   let em;
   while ((em = emailRe.exec(stripped)) !== null) {
     const addr = em[0];
-    if (/^(?:anonymous|anon|author|user|placeholder|noreply|test)@|@(?:example\.(?:com|org|edu)|anonymous\.)/i.test(addr)) {
+    if (
+      /^(?:anonymous|anon|author|authors|user|placeholder|noreply|no-reply|test|first\.last|your\.?name)(?:[._-][a-z0-9]+)*@/i.test(addr)
+      || /@(?:example\.(?:com|org|edu)|domain\.(?:com|org|edu)|institution\.(?:edu|org|com)|university\.(?:edu|org)|anonymous\.|anon\.)/i.test(addr)
+    ) {
       continue;
     }
     signals.push({
@@ -718,7 +858,9 @@ function detectBlindingSignals(stripped, original, packages, sections) {
  */
 export function parseLatexStructure(text, opts = {}) {
   const original = typeof text === 'string' ? text : '';
-  const isLatex = /\\(?:documentclass|begin\{document\}|section\*?\{|usepackage|begin\{abstract\})/.test(original);
+  const sourceFormat = String(opts.sourceFormat || '').toLowerCase();
+  const isPdf = sourceFormat === 'pdf';
+  const isLatex = !isPdf && /\\(?:documentclass|begin\{document\}|section\*?\{|usepackage|begin\{abstract\})/.test(original);
   const stripped = isLatex ? stripLatexCommentsPreserveOffsets(original) : original;
 
   // Document class
@@ -754,14 +896,48 @@ export function parseLatexStructure(text, opts = {}) {
     const titleCmd = findCommandArg(stripped, original, 'title');
     if (titleCmd) title = titleCmd.cleaned;
   }
-  if (!title) {
-    const mdTitle = /^#\s+(.+)$/m.exec(original);
-    if (mdTitle) {
+  if (!title && !isPdf) {
+    // Use horizontal whitespace [ \t]+ so a stray '#' followed by newline never steals a title
+    const mdTitle = /^#[ \t]+(.+)$/m.exec(original);
+    if (mdTitle && mdTitle[1].trim().length > 2) {
       title = mdTitle[1].trim();
-    } else {
-      const firstLine = original.split(/\r?\n/).map((l) => l.trim()).find((l) => l.length > 4 && !l.startsWith('%') && !l.startsWith('\\'));
-      title = firstLine ? firstLine.slice(0, 180) : 'Untitled Manuscript';
     }
+  }
+  if (!title) {
+    const rawLines = original.split(/\r?\n/);
+    const titleLines = [];
+    let started = false;
+    for (let i = 0; i < Math.min(rawLines.length, 60); i += 1) {
+      const line = rawLines[i].trim();
+      if (!line) {
+        if (started) {
+          // Allow joining a subtitle separated by a single blank line when line 1 ends with ":"
+          const nextNonEmpty = rawLines.slice(i + 1, i + 4).map((l) => l.trim()).find(Boolean) || '';
+          if (titleLines.length === 1 && titleLines[0].endsWith(':') && nextNonEmpty && !isBoilerplateTitleLine(nextNonEmpty) && !looksLikeAuthorOrMetaLine(nextNonEmpty) && nextNonEmpty.length <= 100) {
+            continue;
+          }
+          break;
+        }
+        continue;
+      }
+      if (line.startsWith('%') || line.startsWith('\\')) continue;
+      if (!started) {
+        if (isBoilerplateTitleLine(line)) continue;
+        if (/^abstract\b/i.test(line)) break;
+        titleLines.push(line);
+        started = true;
+        continue;
+      }
+      if (looksLikeAuthorOrMetaLine(line) || isBoilerplateTitleLine(line)) {
+        break;
+      }
+      if (titleLines.length < 3 && (titleLines[titleLines.length - 1].endsWith(':') || line.length <= 95)) {
+        titleLines.push(line);
+      } else {
+        break;
+      }
+    }
+    title = titleLines.length > 0 ? titleLines.join(' ').replace(/\s+/g, ' ').trim().slice(0, 220) : 'Untitled Manuscript';
   }
 
   // Abstract
@@ -773,9 +949,23 @@ export function parseLatexStructure(text, opts = {}) {
     }
   }
   if (!abstract) {
-    const plainAbs = /(?:^|\n)(?:#{1,3}\s*)?Abstract\s*\n+([\s\S]{30,3000}?)(?=\n(?:#{1,3}\s+|\d+\.?\s+[A-Z]|Introduction\b|Keywords\b|Index Terms\b)|$)/i.exec(original);
+    const plainAbs = /(?:^|\n)(?:#{1,3}[ \t]*)?Abstract[ \t]*\n+([\s\S]{30,3500}?)(?=\n(?:(?:#{1,3}[ \t]+)?(?:1\.?[ \t]+Introduction\b|Introduction\b|Keywords\b|Index Terms\b)|1\.?[ \t]*\n+[ \t]*Introduction\b)|$)/i.exec(original);
     if (plainAbs) {
-      abstract = plainAbs[1].replace(/\s+/g, ' ').trim();
+      let rawAbs = plainAbs[1].trim();
+      // Recover two-column PDF abstract column-wrap inversion (e.g., ICML pdftotext emitting
+      // column-2 tail starting lowercase before column-1 opening sentence ending mid-sentence).
+      if (isPdf && /^[a-z]/.test(rawAbs) && !/[.!?)"']$/.test(rawAbs)) {
+        const splitMatch = /([.!?])[ \t]*\n+([A-Z])/.exec(rawAbs);
+        if (splitMatch) {
+          const splitAt = splitMatch.index + splitMatch[1].length;
+          const tailPart = rawAbs.slice(0, splitAt).trim();
+          const headPart = rawAbs.slice(splitAt).trim();
+          if (headPart.length >= 60 && tailPart.length >= 30) {
+            rawAbs = `${headPart} ${tailPart}`;
+          }
+        }
+      }
+      abstract = rawAbs.replace(/\s+/g, ' ').trim();
     }
   }
 
@@ -789,13 +979,13 @@ export function parseLatexStructure(text, opts = {}) {
     appendixOffset = res.appendixOffset;
     bibOffset = res.bibOffset;
     if (sections.length === 0 && original.trim().length > 0) {
-      sections = extractSectionsPlainOrMarkdown(original);
+      sections = extractSectionsPlainOrMarkdown(original, { isPdf });
     }
   } else {
-    sections = extractSectionsPlainOrMarkdown(original);
+    sections = extractSectionsPlainOrMarkdown(original, { isPdf });
     const appSec = sections.find((s) => s.isAppendix);
     if (appSec) appendixOffset = appSec.startOffset;
-    const refSec = sections.find((s) => /^references\b|^bibliography\b/i.test(s.title));
+    const refSec = sections.find((s) => /^(?:references|bibliography)\b/i.test(s.title));
     if (refSec) bibOffset = refSec.startOffset;
   }
 
@@ -849,8 +1039,23 @@ export function parseLatexStructure(text, opts = {}) {
   // Equations
   const equations = extractEquations(stripped);
 
-  // Word and page estimates
-  const bodyEnd = Math.min(appendixOffset, bibOffset);
+  // Word and page estimates (exclude Appendix, References, and post-body mandatory Ethics/Limitations/Impact statements)
+  const conclusionSec = sections.findLast((s) =>
+    !s.isAppendix && s.startOffset < bibOffset && /^(?:conclusions?(?:\s+and\s+(?:future\s+work|discussion))?)\b/i.test(String(s.title || '').trim()),
+  );
+  const conclusionEnd = conclusionSec ? conclusionSec.startOffset : -1;
+  const postBodySec = sections.find((s) => {
+    if (s.isAppendix) return true;
+    const t = String(s.title || '').trim();
+    if (/^(?:references|bibliography)\b/i.test(t)) return true;
+    if (/^(?:limitations|ethical\s+considerations|ethics\s+statement|impact\s+statement|broader\s+impact|societal\s+impact|reproducibility\s+statement|acknowledgments?|acknowledgements?)\b/i.test(t)) {
+      // Only treat Limitations/Impact as post-body if no Conclusion follows it
+      return conclusionEnd < 0 || s.startOffset > conclusionEnd;
+    }
+    return false;
+  });
+  const postBodyOffset = postBodySec ? postBodySec.startOffset : Number.POSITIVE_INFINITY;
+  const bodyEnd = Math.min(appendixOffset, bibOffset, postBodyOffset);
   const docStartMatch = isLatex ? /\\begin\{document\}/.exec(stripped) : null;
   const bodyStart = docStartMatch ? docStartMatch.index + docStartMatch[0].length : 0;
   const bodySlice = stripped.slice(bodyStart, Math.max(bodyStart, bodyEnd));

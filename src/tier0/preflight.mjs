@@ -107,7 +107,10 @@ export function runTier0Preflight(manuscript, venueSpec = null, opts = {}) {
     ? manuscript.codeFiles
     : [];
 
-  const parsed = parseLatexStructure(text, { logContent });
+  const parsed = parseLatexStructure(text, {
+    logContent,
+    sourceFormat: typeof manuscript === 'object' && manuscript !== null ? manuscript.sourceFormat : undefined,
+  });
   const sections = (manuscript && Array.isArray(manuscript.sections) && manuscript.sections.length > 0)
     ? manuscript.sections
     : parsed.sections;
@@ -126,13 +129,16 @@ export function runTier0Preflight(manuscript, venueSpec = null, opts = {}) {
 
   if (maxBodyPages !== null) {
     const measuredPages = (exactPdfPages !== null && pageLimitType === 'all_inclusive') ? exactPdfPages : estPages;
+    const appendixSuffix = (exactPdfPages !== null && pageLimitType === 'body_only' && exactPdfPages > measuredPages + 0.5)
+      ? `, excluding ~${Math.round((exactPdfPages - measuredPages) * 10) / 10} pages of refs/appendix out of ${exactPdfPages} total PDF pages`
+      : '';
     if (measuredPages > maxBodyPages + 0.5 || (exactPdfPages !== null && pageLimitType === 'all_inclusive' && exactPdfPages > maxBodyPages)) {
       findings.push({
         family: 'length',
         severity: 'BLOCKER',
         code: 'LENGTH_PAGE_LIMIT_EXCEEDED',
         anchor: '[SEC:1]',
-        message: `Estimated/measured length (${measuredPages} pages, limit type: ${pageLimitType}) exceeds ${venueId} hard limit of ${maxBodyPages} pages.`,
+        message: `Estimated/measured length (${measuredPages} pages, limit type: ${pageLimitType}${appendixSuffix}) exceeds ${venueId} hard limit of ${maxBodyPages} pages.`,
         remediation: `Trim main-body content or move non-essential proofs/tables to the appendix to fit within ${maxBodyPages} pages.`,
       });
     } else if (measuredPages > maxBodyPages - 0.1) {
@@ -141,7 +147,7 @@ export function runTier0Preflight(manuscript, venueSpec = null, opts = {}) {
         severity: 'WARNING',
         code: 'LENGTH_NEAR_PAGE_LIMIT',
         anchor: '[SEC:1]',
-        message: `Estimated length (${measuredPages} pages) is right at the ${venueId} ceiling (${maxBodyPages} pages).`,
+        message: `Estimated main-body length (${measuredPages} pages${appendixSuffix}) is right at the ${venueId} ceiling (${maxBodyPages} pages).`,
         remediation: 'Compile the final venue template PDF and verify zero overflow past the last allowed main-body page.',
       });
     } else if (maxBodyPages >= 6 && measuredPages < maxBodyPages * 0.35 && bodyWords < 1500) {

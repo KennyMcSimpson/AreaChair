@@ -19,9 +19,21 @@ const AUTHOR_REQUIRED_PATTERNS = Object.freeze([
   /\b(?:retracted\s+dataset|replace\s+dataset|duke\s*mtmc|ms-celeb-1m|tinyimages)\b/i,
 ]);
 
+const VALID_ROUTES = new Set([
+  'author-required',
+  'valid-fixable',
+  'storytelling-upgrade',
+  'deai-calibration',
+]);
 const STORYTELLING_CATEGORIES = new Set(['storytelling', 'positioning', 'narrative', 'framing', 'venue_fit']);
+const AUTHOR_REQUIRED_CATEGORIES = new Set(['baseline_fairness', 'empirical_validity', 'baseline', 'ablation']);
 
 function classifyReviewerFindingRoute(finding) {
+  const explicitRoute = String(finding?.route || '').trim();
+  if (VALID_ROUTES.has(explicitRoute)) {
+    return explicitRoute;
+  }
+
   const category = String(finding?.category || '').toLowerCase();
   const text = `${finding?.summary || ''} ${finding?.remediation || ''}`;
 
@@ -29,13 +41,16 @@ function classifyReviewerFindingRoute(finding) {
     return 'storytelling-upgrade';
   }
   // Categories that inherently point to missing experiments/baselines/ablations unless remediation is purely prose clarification
-  const pureProseFix = /\b(?:clarify\s+in\s+prose|reword|soften\s+claim|add\s+citation|fix\s+typo|move\s+to\s+appendix|define\s+notation|state\s+assumption|report\s+existing|include\s+already[- ]computed)\b/i.test(text);
+  const pureProseFix = /\b(?:clarify\s+in\s+prose|reword|soften\s+claim|add\s+citation|fix\s+typo|move\s+to\s+appendix|define\s+notation|state\s+assumption|report\s+existing|include\s+already[- ]computed|rename\s+symbol)\b/i.test(text);
   const hitsAuthorRequired = AUTHOR_REQUIRED_PATTERNS.some((re) => re.test(text));
 
   if (hitsAuthorRequired) {
     return 'author-required';
   }
-  if ((category === 'baseline' || category === 'ablation') && !pureProseFix) {
+  if (AUTHOR_REQUIRED_CATEGORIES.has(category) && !pureProseFix) {
+    return 'author-required';
+  }
+  if (/\b(?:ablation|baseline|grid|m_lr|drop_path|re-?run|5-?seed|proof|theorem|experiment|control|benchmark)\b/i.test(text) && !pureProseFix) {
     return 'author-required';
   }
   if (category === 'soundness' && /\b(?:proof|theorem|experiment|empirical|leakage|workload|attack|invalid\s+split)\b/i.test(text) && !pureProseFix) {
@@ -96,24 +111,27 @@ function mapTier0Severity(sev) {
 function normalizeSentencePunctuation(text) {
   const s = String(text ?? '').trim();
   if (!s) return s;
-  // Collapse accidental double periods (e.g., "models..") while preserving genuine "..." ellipses
-  return s.replace(/(?<!\.)\.\.(?!\.)/g, '.').replace(/([^.])\.{2}$/g, '$1.');
+  // Collapse accidental double periods (e.g., "models.." or ". .") while preserving genuine "..." ellipses
+  return s
+    .replace(/\.\s+\./g, '.')
+    .replace(/(?<!\.)\.\.(?!\.)/g, '.')
+    .replace(/([^.])\.{2}$/g, '$1.');
 }
 
-function buildCloseCriterion(route, issue, anchor, howToFix) {
+function buildCloseCriterion(route, issue, anchor) {
   if (route === 'author-required') {
-    return `Author runs and documents the required empirical/formal evidence at ${anchor}, reports exact numbers/variance or proof steps, and updates main tables/text without fabricating results.`;
+    return `Empirical or formal evidence added at ${anchor} with exact numbers/variance or proof steps updated in the main tables and text.`;
   }
   if (route === 'deai-calibration') {
-    return `Rewrite target prose at ${anchor} passes verifyRewriteFidelity() with 0 violations (all numbers, citations, equations, and claim bounds preserved) and clears the flagged AI signal.`;
+    return `Revised prose at ${anchor} passes verifyRewriteFidelity() with 0 violations and clears the flagged AI signal.`;
   }
   if (route === 'storytelling-upgrade') {
-    return `Section at ${anchor} explicitly incorporates the target venue narrative beat and passes analyzeStorytelling() without mismatch warnings.`;
+    return `Section at ${anchor} incorporates the target venue narrative beat and clears analyzeStorytelling() warnings.`;
   }
-  if (howToFix && howToFix.length >= 16) {
-    return `Verified directly in manuscript at ${anchor}: ${normalizeSentencePunctuation(howToFix).replace(/\.+$/, '')}.`;
-  }
-  return `Issue "${String(issue).slice(0, 90)}" is resolved and verified cleanly at ${anchor}.`;
+  const shortIssue = normalizeSentencePunctuation(String(issue || '').slice(0, 72)).replace(/\.+$/, '');
+  return shortIssue
+    ? `Verified resolved at ${anchor}: "${shortIssue}" no longer appears in updated draft.`
+    : `Verified resolved directly in the manuscript at ${anchor}.`;
 }
 
 /**
@@ -198,6 +216,10 @@ export function buildRevisionPlan({
           ? `Run the missing experiment, baseline, ablation, or proof requested for "${f.summary}" and incorporate verified results at ${anchor}.`
           : `Revise prose, notation, or framing at ${anchor} to resolve "${f.summary}".`);
 
+      const flipCondition = mg.flipIf && (priority === 'P0' || priority === 'P1')
+        ? normalizeSentencePunctuation(mg.flipIf)
+        : null;
+
       candidates.push({
         priority,
         route,
@@ -206,9 +228,8 @@ export function buildRevisionPlan({
         issue: f.summary || 'Unresolved reviewer weakness.',
         whyItMatteredToAC: whyAC,
         howToFix,
-        closeCriterion: mg.flipIf && (priority === 'P0' || priority === 'P1')
-          ? `${buildCloseCriterion(route, f.summary, anchor, howToFix)} Seat flip condition: ${mg.flipIf}`
-          : buildCloseCriterion(route, f.summary, anchor, howToFix),
+        closeCriterion: buildCloseCriterion(route, f.summary, anchor),
+        flipCondition,
         blocksAcceptance,
         fidelityLocks: null,
       });
@@ -395,6 +416,9 @@ export function buildRevisionPlan({
       if (!matchedExisting.whyItMatteredToAC.includes(cand.whyItMatteredToAC.slice(0, 40))) {
         matchedExisting.whyItMatteredToAC = `${matchedExisting.whyItMatteredToAC} ${cand.whyItMatteredToAC}`.slice(0, 420);
       }
+      if (!matchedExisting.flipCondition && cand.flipCondition) {
+        matchedExisting.flipCondition = cand.flipCondition;
+      }
       if (cand.howToFix.length > matchedExisting.howToFix.length) {
         matchedExisting.howToFix = cand.howToFix;
       }
@@ -424,6 +448,7 @@ export function buildRevisionPlan({
     whyItMatteredToAC: normalizeSentencePunctuation(entry.whyItMatteredToAC),
     howToFix: normalizeSentencePunctuation(entry.howToFix),
     closeCriterion: normalizeSentencePunctuation(entry.closeCriterion),
+    ...(entry.flipCondition ? { flipCondition: normalizeSentencePunctuation(entry.flipCondition) } : {}),
     blocksAcceptance: entry.blocksAcceptance,
     ...(entry.fidelityLocks ? { fidelityLocks: entry.fidelityLocks } : {}),
   }));

@@ -10,10 +10,12 @@ function escapeXml(raw) {
 function estimateTextPx(text) {
   let width = 0;
   for (const ch of String(text || '')) {
-    if ('ilIjtfr1|.,:;! '.includes(ch)) width += 4.3;
-    else if ('MWQO@#%&'.includes(ch)) width += 8.4;
-    else if (ch >= 'A' && ch <= 'Z') width += 7.2;
-    else width += 6.2;
+    if ('ilIjtfr1|.,:;! '.includes(ch)) width += 4.6;
+    else if (ch === '·') width += 5.4;
+    else if ('MWQO@#%&'.includes(ch)) width += 9.2;
+    else if (ch >= 'A' && ch <= 'Z') width += 8.2;
+    else if (ch >= '0' && ch <= '9') width += 7.2;
+    else width += 6.8;
   }
   return Math.ceil(width);
 }
@@ -21,8 +23,8 @@ function estimateTextPx(text) {
 function buildFlatSquareBadge({ leftText, rightText, leftBg = '#2c2925', rightBg = '#266948', ariaLabel }) {
   const cleanLeft = String(leftText || 'AreaChair').trim();
   const cleanRight = String(rightText || 'READY').trim();
-  const leftW = Math.max(64, estimateTextPx(cleanLeft) + 20);
-  const rightW = Math.max(76, estimateTextPx(cleanRight) + 22);
+  const leftW = Math.max(68, estimateTextPx(cleanLeft) + 24);
+  const rightW = Math.max(84, estimateTextPx(cleanRight) + 30);
   const totalW = leftW + rightW;
   const height = 22;
 

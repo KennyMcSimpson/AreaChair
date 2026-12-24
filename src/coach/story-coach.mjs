@@ -235,9 +235,14 @@ function evaluateFailureDiagnosisBeat(beatLabel, context) {
 function evaluateInsightBeat(beatLabel, context) {
   const { abstractSec, introSec, fullProse, rawFull } = context;
   const introOrFull = introSec?.text || abstractSec?.text || fullProse;
+  const introRaw = introSec?.raw || rawFull.slice(0, 6500);
   const introAnchor = introSec?.anchor || abstractSec?.anchor || '[SEC:1]';
-  const hasInsight = /\b(?:key\s+insight|core\s+insight|core\s+idea|our\s+key\s+observation|we\s+observe\s+that|central\s+insight|fundamental\s+insight|we\s+design|we\s+propose|we\s+prove|our\s+contributions?)\b/i.test(introOrFull);
-  const hasForwardRefs = /\b(?:Section|Sec\.?)\s+(?:\d|\\ref)/i.test(introSec?.raw || rawFull.slice(0, 4500));
+  const hasBulletContribution = /(?:^|\n)[ \t]*(?:\u2022|[-*]|\\item)\s+[^\n]{12,}/m.test(introRaw)
+    && /\b(?:contribut|introduce|propose|design|formulate|derive|show|prove|validate|evaluate|present|establish|characterize)\w*/i.test(introOrFull);
+  const hasInsight = hasBulletContribution
+    || /\b(?:key\s+insight|core\s+insight|core\s+idea|our\s+key\s+observation|we\s+observe\s+that|central\s+insight|fundamental\s+insight|we\s+design|we\s+propose|we\s+prove|our\s+contributions?|in\s+summary,\s+we)\b/i.test(introOrFull);
+  const hasForwardRefs = /(?:\b(?:Section|Sections|Sec\.?|Secs\.?)\s+(?:\d|\\ref)|\u00A7\s*\d+)/i.test(introRaw)
+    || /(?:\b(?:Section|Sections|Sec\.?|Secs\.?)\s+\d+|\u00A7\s*\d+)/i.test(introOrFull);
   if (hasInsight && hasForwardRefs) {
     return {
       beat: beatLabel,
@@ -315,18 +320,27 @@ function evaluateRelatedWorkBeat(beatLabel, context) {
 }
 
 function evaluateLimitationsBeat(beatLabel, context) {
-  const { limitSec, conclSec, fullProse } = context;
-  const limText = limitSec?.text || fullProse;
-  const limAnchor = limitSec?.anchor || conclSec?.anchor || '[SEC:5]';
-  const hasMechanisticLim = /\b(?:limitation|limitations|threat(?:s)?\s+to\s+validity|degrades?\s+when|fails?\s+when|overhead|compute\s+cost|out\s+of\s+scope|assumes?\s+that|negative\s+transfer|failure\s+mode|disclosure|ethics)\b/i.test(limText);
+  const { limitSec, boundarySecs = [], conclSec, fullProse } = context;
+  const matchedBoundarySec = limitSec || boundarySecs[0] || null;
+  const combinedBoundaryText = boundarySecs.length > 0
+    ? boundarySecs.map((s) => `${s.title}. ${s.text}`).join('\n')
+    : '';
+  const limText = matchedBoundarySec
+    ? `${matchedBoundarySec.title}. ${matchedBoundarySec.text}${conclSec && conclSec !== matchedBoundarySec ? `\n${conclSec.text}` : ''}`
+    : (combinedBoundaryText || conclSec?.text || fullProse);
+  const limAnchor = matchedBoundarySec?.anchor || conclSec?.anchor || '[SEC:5]';
+  const hasMechanisticLim = /\b(?:limitation|limitations|threat(?:s)?\s+to\s+validity|boundar(?:y|ies)|analytical\s+boundar|degrades?\s+when|fails?\s+when|trade[- ]?off|calibration.{0,12}ranking|overhead|compute\s+cost|out\s+of\s+scope|assumes?\s+that|negative\s+transfer|failure\s+mode|impact\s+statement|disclosure|ethics|future\s+work)\b/i.test(limText);
+  const hasDedicatedBoundaryHeading = Boolean(
+    matchedBoundarySec && /limitation|threat(?:s)?\s+to\s+validity|boundar|analytical\s+boundar|calibration.{0,12}ranking|trade[- ]?off|impact\s+statement|ethics|broader\s+impact|discussion/i.test(matchedBoundarySec.title),
+  );
   const hasApologyOnly = /\b(?:we\s+must\s+admit|somewhat\s+limited|merely\s+an\s+initial\s+step)\b/i.test(limText);
   if (hasMechanisticLim && !hasApologyOnly) {
     return {
       beat: beatLabel,
-      status: limitSec ? 'STRONG' : 'PARTIAL',
+      status: hasDedicatedBoundaryHeading ? 'STRONG' : 'PARTIAL',
       anchor: limAnchor,
-      evidenceFound: limitSec
-        ? `Dedicated ${limitSec.title} section states concrete mechanistic boundaries.`
+      evidenceFound: hasDedicatedBoundaryHeading
+        ? `Dedicated ${matchedBoundarySec.title} section states concrete mechanistic boundaries or trade-offs.`
         : 'Mechanistic limitations appear in prose, though a clearly signposted Limitations / Threats to Validity subsection helps Area Chairs verify honesty quickly.',
       coachingAction: 'Keep limitations concrete and quantified (failure regimes, overhead, assumptions) rather than apologetic.',
     };
@@ -403,8 +417,8 @@ function checkTriggerAgainstText(triggerText, fullProse, rawFull, venueSpec) {
     return { triggered: !ok, reason: ok ? 'Ablation analysis signals present.' : 'No ablation study isolating component contributions detected.' };
   }
   if (/limitation|ethics|disclosure|checklist|threats?\s+to\s+validity/.test(t)) {
-    const ok = /\b(?:limitations?|threats?\s+to\s+validity|ethical\s+considerations?|ethics|responsible\s+disclosure|irb)\b/i.test(fullProse);
-    return { triggered: !ok, reason: ok ? 'Limitations/Ethics/Threats signals present.' : 'Missing explicit Limitations, Ethics, or Threats to Validity discussion.' };
+    const ok = /\b(?:limitations?|threats?\s+to\s+validity|analytical\s+boundar|boundaries\s*(?:&|and)\s*future\s+work|impact\s+statement|ethical\s+considerations?|ethics|responsible\s+disclosure|irb)\b/i.test(fullProse);
+    return { triggered: !ok, reason: ok ? 'Limitations/Ethics/Threats/Boundary signals present.' : 'Missing explicit Limitations, Ethics, or Threats to Validity discussion.' };
   }
   if (/synthetic[- ]only|microbenchmark|real[- ]world\s+workload|production\s+trace/.test(t)) {
     const ok = /\b(?:production\s+trace|real[- ]world\s+(?:workload|application|trace|deployment)|end[- ]to[- ]end|ycsb|spec|redis|rocksdb|nginx|linux\s+kernel|datacenter)\b/i.test(fullProse);
@@ -438,12 +452,351 @@ function checkTriggerAgainstText(triggerText, fullProse, rawFull, venueSpec) {
   return { triggered: false, reason: 'Requires reviewer domain check during blind panel.' };
 }
 
+function isCleanProseSentence(s) {
+  if (!s || s.length < 36) return false;
+  // Reject figure-diagram labels, bullet dumps, table fragments, and unmatched parens
+  if (/[•⇒|←→]{1,}/.test(s) && (s.match(/[•⇒|←→]/g) || []).length >= 2) return false;
+  if (/^\s*(?:\d+\)|\([a-z]\)|[a-z]\)|Table\s+\d|Figure\s+\d|Algorithm\s+\d)/i.test(s)) return false;
+  if (!/^[A-Z]/.test(s)) return false;
+  if (!/[.!?]$/.test(s)) return false;
+  const openParens = (s.match(/\(/g) || []).length;
+  const closeParens = (s.match(/\)/g) || []).length;
+  if (Math.abs(openParens - closeParens) > 1) return false;
+  const alphaWords = (s.match(/\b[A-Za-z]{3,}\b/g) || []).length;
+  if (alphaWords < 6) return false;
+  // Require at least one real prose verb/auxiliary so bare headings like "Analytical Boundaries & Cross-Modality ExG" are skipped
+  if (!/\b(?:is|are|was|were|be|has|have|had|can|may|fail\w*|show\w*|reveal\w*|lift\w*|win\w*|beat\w*|repair\w*|yield\w*|improv\w*|reduc\w*|drop\w*|degrad\w*|caus\w*|propos\w*|introduc\w*|present\w*|evaluat\w*|confirm\w*|demonstrat\w*|trade\w*|remain\w*|requir\w*|exhibit\w*|trace\w*|factor\w*|saturat\w*|prevent\w*|preserve\w*|transfer\w*)\b/i.test(s)) {
+    return false;
+  }
+  return true;
+}
+
+function splitStorySentences(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  return clean
+    .split(/(?<=[.!?])\s+(?=[A-Z])/)
+    .map((s) => s.trim())
+    .filter(isCleanProseSentence);
+}
+
+function clipExcerpt(text, maxLen = 260) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).trim()}...`;
+}
+
+function pickBestSentence(sectionsList, scoreFn) {
+  let best = null;
+  for (const sec of sectionsList) {
+    if (!sec || !sec.text) continue;
+    const sents = splitStorySentences(sec.text);
+    for (let idx = 0; idx < sents.length; idx += 1) {
+      const s = sents[idx];
+      const sc = scoreFn(s, sec, idx);
+      if (!best || sc > best.score) {
+        best = { score: sc, text: s, anchor: sec.anchor, title: sec.title };
+      }
+    }
+  }
+  return best;
+}
+
+function extractCurrentStoryArc({
+  abstractSec,
+  introSec,
+  relatedSec,
+  methodSec,
+  evalSec,
+  limitSec,
+  boundarySecs,
+  conclSec,
+}) {
+  const hookPick = pickBestSentence([introSec, abstractSec].filter(Boolean), (s, _sec, idx) => {
+    let sc = idx === 0 ? 1.5 : 0;
+    if (/\b(?:bottleneck\w*|problem\w*|challenge\w*|spike\w*|degrad\w*|fail\w*|costly|risk\w*|latency|error\w*|noise|shift\w*|uncertainty|calibration|overhead|leakage|limit\w*)\b/i.test(s)) sc += 3;
+    if (/\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|pp|gb|mb|points?)\b/i.test(s)) sc += 2;
+    return sc;
+  });
+
+  const gapPick = pickBestSentence([introSec, relatedSec, abstractSec].filter(Boolean), (s) => {
+    let sc = 0;
+    if (/\b(?:however|despite|yet|whereas|unlike|fail(?:s|ed|ure)?|break(?:s|down)?|trade[- ]?offs?|paradox\w*|tension\w*|suffer\w*|serializ\w*|degrad\w*|collaps\w*|cannot|struggl\w*|gaps?|limitation\w*|prior|existing)\b/i.test(s)) sc += 3.5;
+    if (/\b(?:but|still|only|overfit\w*|overconfiden\w*|underperform\w*|mismatch\w*|variance)\b/i.test(s)) sc += 1.5;
+    if (/\b\d+(?:\.\d+)?\s*(?:%|x|pp|ms|points?)\b/i.test(s)) sc += 1;
+    return sc;
+  });
+
+  const mechPick = pickBestSentence([methodSec, introSec, abstractSec].filter(Boolean), (s, sec) => {
+    let sc = sec === methodSec ? 1.5 : 0;
+    if (/\b(?:we\s+(?:propose|design|introduce|present|formulate|derive|define|develop)|key\s+insight|core\s+idea|our\s+(?:method|approach|framework|layer|model|objective|algorithm|system))\b/i.test(s)) sc += 3.5;
+    if (/\b(?:equation|theorem|lemma|proposition|architecture|module|queue|partition\w*|regulariz\w*|align\w*|loss|estimator|adapter|router|kernel|bound\w*|objective|calibrat\w*)\b/i.test(s)) sc += 2;
+    return sc;
+  });
+
+  const proofPick = pickBestSentence([evalSec, abstractSec, introSec].filter(Boolean), (s, sec) => {
+    let sc = sec === evalSec ? 2 : 0;
+    const nums = (s.match(/\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|pp|points?|db|f1|auc|ece|nll|ndcg|map|psnr|iops|gb|mb|seeds?|runs?|subjects?|datasets?|benchmarks?)\b/gi) || []).length;
+    sc += Math.min(3, nums) * 1.8;
+    if (/\b(?:outperform\w*|improv\w*|reduc\w*|cuts?|rais\w*|lower\w*|achiev\w*|baselines?|ablations?|tables?|figures?|statistically|significant|bootstrap|ci|p\s*[<>=])\b/i.test(s)) sc += 2;
+    return sc;
+  });
+
+  const boundarySources = [limitSec, ...boundarySecs, conclSec].filter(Boolean).filter((s, i, arr) => arr.indexOf(s) === i);
+  const boundaryPick = pickBestSentence(boundarySources, (s, sec) => {
+    let sc = sec === limitSec ? 1.5 : 0;
+    if (/\b(?:limitation\w*|boundar\w*|trade[- ]?offs?|assum\w*|overhead|degrad\w*|fail\w*|costs?|negative|constraint\w*|regime\w*|scope|open\s+problem|future\s+work|threats?|validity|when\s+fewer|calibration.{0,12}ranking)\b/i.test(s)) sc += 3.5;
+    if (/\b\d+(?:\.\d+)?\s*(?:%|x|ms|s|pp|tokens?|kb|mb|gb|subjects?|trials?)\b/i.test(s)) sc += 1.5;
+    return sc;
+  });
+
+  const toStage = (stage, pick, strongThreshold, weakThreshold, fallbackAnchor, fallbackText) => {
+    if (!pick || pick.score < weakThreshold) {
+      return {
+        stage,
+        anchor: fallbackAnchor,
+        extractedSummary: fallbackText,
+        status: 'MISSING',
+      };
+    }
+    return {
+      stage,
+      anchor: pick.anchor,
+      extractedSummary: clipExcerpt(pick.text),
+      status: pick.score >= strongThreshold ? 'CLEAR' : 'WEAK',
+    };
+  };
+
+  return [
+    toStage(
+      'hook_problem',
+      hookPick,
+      3.5,
+      1.5,
+      introSec?.anchor || abstractSec?.anchor || '[SEC:0]',
+      'No concrete problem stakes sentence detected in Abstract or Introduction.',
+    ),
+    toStage(
+      'gap_paradox',
+      gapPick,
+      3.5,
+      1.5,
+      introSec?.anchor || relatedSec?.anchor || '[SEC:1]',
+      'No explicit prior-work failure mode, gap, or paradox detected.',
+    ),
+    toStage(
+      'core_mechanism',
+      mechPick,
+      3.5,
+      2.0,
+      methodSec?.anchor || introSec?.anchor || '[SEC:3]',
+      'No crisp core mechanism or key-insight sentence detected.',
+    ),
+    toStage(
+      'empirical_proof',
+      proofPick,
+      4.0,
+      1.8,
+      evalSec?.anchor || abstractSec?.anchor || '[SEC:4]',
+      'No decisive quantitative evaluation sentence detected.',
+    ),
+    toStage(
+      'scope_boundaries',
+      boundaryPick,
+      3.5,
+      1.5,
+      limitSec?.anchor || conclSec?.anchor || '[SEC:5]',
+      'No explicit limitation, trade-off, or scope-boundary sentence detected.',
+    ),
+  ];
+}
+
+function mapFindingToStoryStage(finding) {
+  const txt = `${finding?.category || ''} ${finding?.summary || ''}`.toLowerCase();
+  if (/limitation|scope|trade[- ]?off|overclaim|boundary|ethics/.test(txt)) return 'scope_boundaries';
+  if (/novel|insight|theory|proof|theorem|formulat|mechanism|method/.test(txt)) return 'core_mechanism';
+  if (/baseline|ablation|empirical|stat|variance|seed|eval|benchmark|experiment|result/.test(txt)) return 'empirical_proof';
+  if (/related|prior|gap|motivat|problem|framing|story|position/.test(txt)) return 'gap_paradox';
+  return 'empirical_proof';
+}
+
+function buildStoryRewritePlan({
+  venueName,
+  targetProfile,
+  currentStoryArc,
+  subfieldMismatch,
+  openingFitsVenue,
+  detectedOpeningMove,
+  venueSpec,
+  fatalTriggerAudit,
+  championTriggerAudit,
+  ballots = [],
+}) {
+  const items = [];
+  const seenKeys = new Set();
+  const addItem = (item) => {
+    const key = `${item.stage}|${String(item.currentIssue || '').toLowerCase().slice(0, 48)}`;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    items.push(item);
+  };
+
+  if (subfieldMismatch?.detected) {
+    addItem({
+      priority: 'P1',
+      anchor: '[SEC:1]',
+      stage: 'gap_paradox',
+      currentIssue: subfieldMismatch.diagnosis,
+      howToRevise: (subfieldMismatch.reframingSteps || []).join(' ') || `Reframe motivation and evaluation around ${targetProfile.label} stakes.`,
+      whyItMattersForVenue: `${venueName} PC reviewers expect ${targetProfile.label} framing and core community artifacts before trusting headline metrics.`,
+    });
+  }
+
+  // Incorporate P0/P1 findings from blind-review ballots when supplied
+  if (Array.isArray(ballots) && ballots.length > 0) {
+    const ballotFindings = [];
+    for (const b of ballots) {
+      const seatLabel = b?.roleTitle || b?.seatId || 'Reviewer';
+      const findings = Array.isArray(b?.mathGateBallot?.findings) ? b.mathGateBallot.findings : [];
+      for (const f of findings) {
+        if (f?.resolved === true) continue;
+        const sev = String(f?.severity || 'P2').toUpperCase();
+        if (sev === 'P0' || sev === 'P1') {
+          ballotFindings.push({ seatLabel, finding: f, sev });
+        }
+      }
+    }
+    ballotFindings.sort((a, b) => (a.sev === 'P0' ? -1 : b.sev === 'P0' ? 1 : 0));
+    for (const entry of ballotFindings.slice(0, 3)) {
+      const f = entry.finding;
+      const stage = mapFindingToStoryStage(f);
+      const anc = f.evidenceAnchor || f.anchor || (stage === 'scope_boundaries' ? '[SEC:5]' : '[SEC:4]');
+      addItem({
+        priority: 'P1',
+        anchor: anc,
+        stage,
+        currentIssue: `[${entry.seatLabel} ${f.id || entry.sev}] ${String(f.summary || '').trim()}`,
+        howToRevise: `${String(f.remediation || 'Resolve this concern directly in the text and evidence tables.').trim()} State the exact claim boundary clearly without inflating unsupported gains.`,
+        whyItMattersForVenue: `Directly cited as a blocking ${entry.sev} objection by ${entry.seatLabel}; resolving it in the narrative removes the primary reason ${venueName} reviewers hold back support.`,
+      });
+    }
+  }
+
+  // Convert WEAK / MISSING currentStoryArc stages into concrete rewrite steps
+  const stageMeta = {
+    hook_problem: {
+      issue: 'Opening stakes lack a crisp quantified bottleneck before diving into terminology.',
+      revise: 'Lead Paragraph 1 with the exact failure cost or regime constraint (1 number + 1 concrete workload/setting) before introducing your method name.',
+      why: `${venueName} reviewers skim Page 1 first; concrete stakes win attention faster than broad scene-setting.`,
+    },
+    gap_paradox: {
+      issue: 'The failure mode or paradox separating prior work from your insight is understated.',
+      revise: 'Pin down one sharp technical trade-off or failure case showing why the strongest prior baseline breaks under your target condition.',
+      why: `Making the gap falsifiable lets ${venueName} PC Champions defend your novelty in one sentence during rebuttal.`,
+    },
+    core_mechanism: {
+      issue: 'The unifying mechanism is not distilled into an immediately memorable principle.',
+      revise: 'Add a 2-sentence conceptual preview linking your core insight to the exact equation/module and forward-referencing the proving section or proposition.',
+      why: `Clear conceptual hierarchy prevents ${venueName} readers from dismissing the work as incremental engineering.`,
+    },
+    empirical_proof: {
+      issue: 'Headline results read without enough causal diagnosis or controlled baseline symmetry.',
+      revise: 'Pair main metrics with variance/CI, matched-compute controls, and one sentence diagnosing why gains occur and on which slices they vanish.',
+      why: `${venueName} reviewers scrutinize statistical rigor and fairness of baselines before endorsing claims.`,
+    },
+    scope_boundaries: {
+      issue: 'Boundary conditions, negative results, or trade-offs are absent or buried.',
+      revise: 'Surface concrete failure regimes, calibration-vs-ranking or overhead costs, and explicit assumptions in a clearly titled Limitations or Boundaries section.',
+      why: `Candid, mechanistic boundaries boost reviewer trust and neutralize defensive-tone objections at ${venueName}.`,
+    },
+  };
+
+  for (const arc of currentStoryArc) {
+    if (arc.status === 'CLEAR') continue;
+    const meta = stageMeta[arc.stage];
+    if (!meta) continue;
+    addItem({
+      priority: arc.status === 'MISSING' ? 'P1' : 'P2',
+      anchor: arc.anchor,
+      stage: arc.stage,
+      currentIssue: `${arc.stage.replace(/_/g, ' ')} (${arc.status}): ${meta.issue}`,
+      howToRevise: meta.revise,
+      whyItMattersForVenue: meta.why,
+    });
+  }
+
+  if (!openingFitsVenue) {
+    addItem({
+      priority: 'P2',
+      anchor: '[SEC:0]',
+      stage: 'hook_problem',
+      currentIssue: `Abstract opens with "${detectedOpeningMove}", outside ${venueName}'s preferred openings (${targetProfile.preferredOpenings.join(', ')}).`,
+      howToRevise: venueSpec?.communityCulture?.storytellingArc?.openingMove
+        || `Rewrite Sentence 1 to open directly with a concrete ${targetProfile.label} problem or direct contribution.`,
+      whyItMattersForVenue: `Matching ${venueName}'s native opening move aligns first-impression expectations for busy area reviewers.`,
+    });
+  }
+
+  for (const trig of fatalTriggerAudit.filter((f) => f.riskTriggered).slice(0, 2)) {
+    addItem({
+      priority: 'P1',
+      anchor: '[SEC:4]',
+      stage: 'empirical_proof',
+      currentIssue: `Fatal ${venueName} rejection trigger risk: ${trig.trigger}.`,
+      howToRevise: `Neutralize this risk explicitly in Experiments/Discussion (${trig.diagnostic}).`,
+      whyItMattersForVenue: `Documented high-frequency desk or committee rejection cause at ${venueName}.`,
+    });
+  }
+
+  // Ensure at least 3 high-signal concrete items even on polished drafts (champion polish)
+  if (items.length < 3) {
+    const oppTriggers = championTriggerAudit.filter((c) => c.status !== 'EVIDENCED');
+    const extras = [
+      {
+        priority: 'P2',
+        anchor: '[SEC:0]',
+        stage: 'hook_problem',
+        currentIssue: 'Abstract-to-Introduction handoff can sharpen championable takeaway.',
+        howToRevise: 'Mirror your exact headline trade-off (main gain + honest caveat) across the final sentence of the Abstract and the opening paragraph of Section 1.',
+        whyItMattersForVenue: `Gives ${venueName} Area Chairs a ready-to-quote summary sentence for meta-review.`,
+      },
+      {
+        priority: 'P2',
+        anchor: '[SEC:1]',
+        stage: 'core_mechanism',
+        currentIssue: oppTriggers[0] ? `Champion opportunity: ${oppTriggers[0].trigger}.` : 'Contribution bullets can be tightened to falsifiable claims.',
+        howToRevise: oppTriggers[0]
+          ? oppTriggers[0].suggestion
+          : 'Bind every contribution bullet in Section 1 directly to a theorem, table, or ablation pointer.',
+        whyItMattersForVenue: `Strengthens PC Champion advocacy during ${venueName} reviewer discussion.`,
+      },
+      {
+        priority: 'P2',
+        anchor: '[SEC:5]',
+        stage: 'scope_boundaries',
+        currentIssue: 'Closing boundary framing can pre-empt camera-ready skepticism.',
+        howToRevise: 'End Discussion with one falsifiable failure regime and one concrete follow-up technical question instead of generic future-work phrasing.',
+        whyItMattersForVenue: `Signals scientific maturity aligned with ${venueName} reviewing culture.`,
+      },
+    ];
+    for (const ex of extras) {
+      if (items.length >= 3) break;
+      addItem(ex);
+    }
+  }
+
+  items.sort((a, b) => (a.priority === b.priority ? 0 : (a.priority === 'P1' ? -1 : 1)));
+  return items.slice(0, 6);
+}
+
 /**
  * Evaluate how well a manuscript matches a target venue's storytelling arc,
  * fatal rejection triggers, champion triggers, and subfield rhetorical culture,
  * producing an actionable "How to Tell a Winning Story at <Venue>" blueprint.
  */
-export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
+export function analyzeStorytelling(manuscript, venueSpec = null, opts = {}) {
   const { rawFull, sections, fullProse } = extractSectionsMap(manuscript);
   const venueId = venueSpec?.id || 'generic-cs';
   const venueName = venueSpec?.name || 'Target CS Venue';
@@ -459,7 +812,9 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
       && !/related\s+work|background|prior\s+work/i.test(s.title),
   ) || findSection(sections, /method|approach|design|architecture|formulation|system|algorithm|threat\s+model|overview|preliminar/i);
   const evalSec = findSection(sections, /eval|experiment|result|empirical|user\s+study|proof|benchmark/i);
-  const limitSec = findSection(sections, /limitation|threat(?:s)?\s+to\s+validity|discussion|ethics|broader\s+impact/i);
+  const boundaryTitleRe = /limitation|threat(?:s)?\s+to\s+validity|boundar|analytical\s+boundar|calibration.{0,12}ranking|trade[- ]?off|impact\s+statement|discussion|ethics|broader\s+impact|future\s+work/i;
+  const boundarySecs = sections.filter((s) => boundaryTitleRe.test(s.title));
+  const limitSec = boundarySecs[0] || null;
   const conclSec = findSection(sections, /conclu|summary|future\s+work/i);
 
   // 1. Opening move analysis
@@ -475,7 +830,7 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
   const beatAudits = venueBeats.map((beat, idx) =>
     evaluateBeat(
       beat,
-      { abstractSec, introSec, relatedSec, methodSec, evalSec, limitSec, conclSec, fullProse, rawFull, venueName, baselineSubfield },
+      { abstractSec, introSec, relatedSec, methodSec, evalSec, limitSec, boundarySecs, conclSec, fullProse, rawFull, venueName, baselineSubfield },
       idx,
       venueBeats.length,
     ),
@@ -661,6 +1016,30 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
         ? 'SOLID_NEEDS_SHARPENING'
         : 'BORDERLINE_NARRATIVE';
 
+  const currentStoryArc = extractCurrentStoryArc({
+    abstractSec,
+    introSec,
+    relatedSec,
+    methodSec,
+    evalSec,
+    limitSec,
+    boundarySecs,
+    conclSec,
+  });
+
+  const storyRewritePlan = buildStoryRewritePlan({
+    venueName,
+    targetProfile,
+    currentStoryArc,
+    subfieldMismatch,
+    openingFitsVenue,
+    detectedOpeningMove,
+    venueSpec,
+    fatalTriggerAudit,
+    championTriggerAudit,
+    ballots: opts?.ballots || [],
+  });
+
   return {
     schemaVersion: '1.0.0',
     venueId,
@@ -669,6 +1048,8 @@ export function analyzeStorytelling(manuscript, venueSpec = null, _opts = {}) {
     baselineSubfield,
     overallNarrativeScore,
     readinessBand,
+    currentStoryArc,
+    storyRewritePlan,
     openingMoveAudit: {
       detectedMove: detectedOpeningMove,
       preferredMoves: targetProfile.preferredOpenings,

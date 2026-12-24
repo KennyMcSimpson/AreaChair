@@ -3,451 +3,619 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AreaChair — CS CORE A/A* Editorial Review Studio</title>
-  <link rel="stylesheet" href="/app.css">
-  <script type="module" src="/app.js"></script>
+  <title>AreaChair</title>
+  <link rel="stylesheet" href="/app.css?v=0.2.2">
+  <script type="module" src="/app.js?v=0.2.2"></script>
 </head>
 <body>
-  <header class="masthead">
-    <div class="masthead-inner">
+  <header class="studio-header">
+    <div class="header-inner">
       <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
-          <rect x="2" y="2" width="32" height="32" rx="8" class="mark-frame"/>
-          <path d="M9 26 L18 8 L27 26" class="mark-stroke" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <line x1="12.5" y1="20" x2="23.5" y2="20" class="mark-accent" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="18" cy="26" r="2.2" class="mark-dot"/>
+        <svg class="brand-mark" viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="6" class="mark-frame"/>
+          <path d="M10 25.5 L18 9.5 L26 25.5" class="mark-stroke" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="13" y1="20" x2="23" y2="20" class="mark-accent" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="18" cy="25.5" r="2" class="mark-dot"/>
         </svg>
-        <div class="brand-copy">
-          <div class="brand-title">AreaChair <span class="brand-tag">Editorial Review Studio</span></div>
-          <div class="brand-sub" id="health-subtitle">127.0.0.1 Localhost · Zero-Telemetry · 52 CS CORE A/A* Venues</div>
-        </div>
+        <span class="brand-name" data-i18n="meta.brandName">AreaChair</span>
       </div>
+      <span class="brand-divider" aria-hidden="true"></span>
 
-      <div class="masthead-controls">
-        <button type="button" class="sse-pill" id="sse-toggle" aria-expanded="false" title="Live SSE Deliberation Feed">
-          <span class="sse-dot" id="sse-dot"></span>
-          <span id="sse-label">Stream Connecting</span>
+      <nav class="nav-steps" role="tablist" aria-label="Workspace Steps">
+        <button type="button" class="nav-btn is-active" role="tab" aria-selected="true" data-tab="start" data-i18n="nav.start">Start</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="preflight" data-i18n="nav.preflight">Preflight &amp; De-AI</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="review" data-i18n="nav.review">Review &amp; Verdict</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="revise" data-i18n="nav.revise">Revise &amp; Retarget</button>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" class="engine-status-btn" id="engine-status-btn" aria-expanded="false">
+          <span class="status-dot" id="engine-status-dot"></span>
+          <span id="engine-status-label">Local CLI</span>
         </button>
-        <div class="active-run-pill" id="active-run-pill">No active review</div>
-        <button type="button" class="btn btn-ghost" id="theme-toggle" aria-label="Toggle Light and Dark Theme">Dark Theme</button>
+        <button type="button" class="ctrl-btn" id="lang-toggle" data-i18n="header.langBtn">EN / ZH</button>
+        <button type="button" class="ctrl-btn" id="theme-toggle" data-i18n="header.themeToDark">Dark</button>
       </div>
     </div>
 
-    <div class="sse-drawer is-hidden" id="sse-drawer" aria-live="polite">
-      <div class="sse-drawer-head">
-        <strong>Live SSE Deliberation Feed (/api/stream)</strong>
-        <button type="button" class="btn btn-xs btn-ghost" id="sse-clear">Clear Feed</button>
+    <div class="activity-drawer is-hidden" id="activity-drawer" aria-live="polite">
+      <div class="activity-drawer-inner">
+        <div class="activity-head">
+          <span class="activity-title" data-i18n="header.activityTitle">Live Activity Stream</span>
+          <div class="activity-actions">
+            <span class="subtle-tag" id="sse-state-tag">Connected</span>
+            <button type="button" class="btn-link" id="activity-clear-btn" data-i18n="header.activityClear">Clear</button>
+          </div>
+        </div>
+        <div class="activity-feed" id="activity-feed"></div>
       </div>
-      <div class="sse-feed" id="sse-feed"></div>
     </div>
-
-    <nav class="tab-bar" role="tablist" aria-label="AreaChair Studio Sections">
-      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="intake">
-        <span class="tab-num">01</span>
-        <span class="tab-label">Intake &amp; Auto-Match</span>
-        <span class="tab-cost">$0</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="preflight">
-        <span class="tab-num">02</span>
-        <span class="tab-label">Tier-0 &amp; Pre-2023 De-AI</span>
-        <span class="tab-cost" id="tab-badge-preflight">$0</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="glassbox">
-        <span class="tab-num">03</span>
-        <span class="tab-label">Deliberation Glass Box</span>
-        <span class="tab-cost" id="tab-badge-glassbox">R1·R2·AC</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="coach">
-        <span class="tab-num">04</span>
-        <span class="tab-label">Revision, Story &amp; Rebuttal</span>
-        <span class="tab-cost" id="tab-badge-coach">Coach</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="diff">
-        <span class="tab-num">05</span>
-        <span class="tab-label">Retarget Diff &amp; Export</span>
-        <span class="tab-cost">52 Venues</span>
-      </button>
-    </nav>
   </header>
 
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
 
   <main class="studio-main">
-    <!-- TAB 1: INTAKE & AUTO-MATCH -->
-    <section class="tab-panel is-active" id="panel-intake" role="tabpanel">
-      <div class="hero-strip">
-        <div>
-          <div class="eyebrow">10-Second Offline Showcase · Zero API Keys · Zero Disk Writes</div>
-          <h1 class="hero-heading">Experience the Full CS Peer-Review Glass Box Live</h1>
-          <p class="hero-desc">Launch any real multi-subfield showcase manuscript through the live Tier-0 preflight, Pre-2023 De-AI radar, Blind R1 seal, Anti-Fluff Kill Cam, Position Flips, and AC Mathematical Gate — or drop your own manuscript below.</p>
+    <!-- TAB 1: START -->
+    <section class="tab-panel is-active" id="panel-start" role="tabpanel">
+      <article class="card intake-card">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop manuscript files or browse">
+          <svg class="dropzone-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <path d="M16 21V9M11 13.5L16 8.5L21 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M7 22.5v1.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div class="dropzone-title" data-i18n="start.dropTitle">Drop your manuscript here, or browse files</div>
+          <div class="dropzone-sub" data-i18n="start.dropSub">Supports .zip, .tar.gz, .pdf, .docx, .tex, .md, .ipynb</div>
+          <input type="file" id="file-input" class="visually-hidden" multiple accept=".zip,.gz,.tgz,.tar,.pdf,.docx,.tex,.ltx,.md,.markdown,.txt,.ipynb,.bib,.log,.py,.r">
+          <div class="dropzone-actions">
+            <button type="button" class="btn btn-secondary" id="browse-btn" data-i18n="start.chooseFiles">Choose Files</button>
+            <button type="button" class="btn btn-ghost" id="toggle-paste-btn" data-i18n="start.pasteToggle">Paste Text</button>
+          </div>
         </div>
-      </div>
 
-      <div class="demo-grid" id="demo-cards"></div>
-
-      <div class="split-2">
-        <article class="card">
-          <div class="card-head">
-            <h2>Drop or Paste Your Manuscript (In-Memory Only)</h2>
-            <span class="pill pill-info">$0 Local Parse</span>
+        <div class="loaded-paper-bar is-hidden" id="loaded-paper-bar">
+          <div class="loaded-paper-info">
+            <div class="loaded-paper-title" id="loaded-paper-title"></div>
+            <div class="loaded-paper-meta" id="loaded-paper-meta"></div>
           </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="change-paper-btn" data-i18n="start.changePaper">Replace Paper</button>
+        </div>
 
-          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop manuscript files or click to browse">
-            <div class="dropzone-title">Drop Overleaf .zip, arXiv .tar.gz, .pdf, .docx, .tex, .md, .ipynb, or .bib</div>
-            <div class="dropzone-sub">Multi-file drop supported · 10 MiB cap · Parsed strictly in memory on 127.0.0.1</div>
-            <input type="file" id="file-input" class="visually-hidden" multiple accept=".zip,.gz,.tgz,.tar,.pdf,.docx,.tex,.ltx,.md,.markdown,.txt,.ipynb,.bib,.log,.py,.r">
-            <div class="dropzone-actions">
-              <button type="button" class="btn btn-secondary" id="browse-btn">Choose Files</button>
-              <button type="button" class="btn btn-ghost" id="toggle-paste-btn">Paste LaTeX / Markdown</button>
-            </div>
+        <div class="paste-box is-hidden" id="paste-box">
+          <div class="paste-row">
+            <label class="field-label" for="paste-filename" data-i18n="start.pasteFilenameLabel">Virtual Filename</label>
+            <input type="text" id="paste-filename" class="input input-sm" value="draft.tex" placeholder="main.tex">
           </div>
-
-          <div class="paste-box is-hidden" id="paste-box">
-            <label class="field-label" for="paste-filename">Virtual Filename</label>
-            <input type="text" id="paste-filename" class="input" value="draft.tex" placeholder="main.tex or draft.md">
-            <label class="field-label" for="paste-text">Manuscript Source</label>
-            <textarea id="paste-text" class="textarea" rows="7" placeholder="Paste LaTeX or Markdown manuscript text here..."></textarea>
-            <div class="row-actions">
-              <button type="button" class="btn btn-primary" id="ingest-paste-btn">Ingest &amp; Auto-Match ($0)</button>
-            </div>
-          </div>
-
-          <div class="ingest-summary is-hidden" id="ingest-summary"></div>
-        </article>
-
-        <article class="card">
-          <div class="card-head">
-            <h2>Review Panel &amp; Execution Controls</h2>
-            <span class="pill pill-good" id="cost-mode-pill">$0 Offline Mock</span>
-          </div>
-
-          <div class="form-grid">
-            <div>
-              <label class="field-label" for="venue-select">Target CS CORE A/A* Venue (52 Registered)</label>
-              <select id="venue-select" class="select"></select>
-            </div>
-            <div>
-              <label class="field-label" for="tier-select">Panel Tier</label>
-              <select id="tier-select" class="select">
-                <option value="fast">Fast (3 Blind Seats)</option>
-                <option value="standard" selected>Standard (4 Blind Seats)</option>
-                <option value="deep">Deep (5 Blind Seats)</option>
-              </select>
-            </div>
-            <div>
-              <label class="field-label" for="roundtable-select">Deliberation Mode</label>
-              <select id="roundtable-select" class="select">
-                <option value="api" selected>Blind R1 + Mini-Roundtable Kill Cam + R3 + AC Gate</option>
-                <option value="none">Blind R1 + AC Gate Only (No R2 Cross-Exam)</option>
-              </select>
-            </div>
-            <div>
-              <label class="field-label" for="model-select">Reviewer Model Backend</label>
-              <select id="model-select" class="select">
-                <option value="mock/deterministic" selected>mock/deterministic ($0 Offline Calibrated)</option>
-                <option value="ollama/qwen2.5:14b">ollama/qwen2.5:14b ($0 Local Ollama)</option>
-                <option value="anthropic/claude-sonnet-4.6">anthropic/claude-sonnet-4.6 (Env BYOK)</option>
-                <option value="openai/gpt-4.1-mini">openai/gpt-4.1-mini (Env BYOK)</option>
-                <option value="gemini/gemini-2.5-flash">gemini/gemini-2.5-flash (Env BYOK)</option>
-                <option value="deepseek/deepseek-chat">deepseek/deepseek-chat (Env BYOK)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="checkbox-row">
-            <label class="check-label">
-              <input type="checkbox" id="force-past-tier0">
-              <span>Continue to Blind Panel even if Tier-0 finds a desk-reject blocker</span>
-            </label>
-          </div>
-
+          <label class="field-label" for="paste-text" data-i18n="start.pasteSourceLabel">Manuscript Source</label>
+          <textarea id="paste-text" class="textarea" rows="6" data-i18n-placeholder="start.pastePlaceholder" placeholder="Paste LaTeX or Markdown here..."></textarea>
           <div class="row-actions">
-            <button type="button" class="btn btn-secondary" id="run-check-btn">Run $0 Tier-0 + De-AI + Story</button>
-            <button type="button" class="btn btn-primary" id="run-review-btn">Run Full Glass-Box Review</button>
+            <button type="button" class="btn btn-secondary" id="ingest-paste-btn" data-i18n="start.pasteIngestBtn">Parse &amp; Auto-Match</button>
           </div>
-
-          <div class="venue-preview-box" id="venue-preview-box"></div>
-        </article>
-      </div>
-
-      <article class="card">
-        <div class="card-head">
-          <div>
-            <h2>Live 9-Subfield Venue Auto-Matcher ($0)</h2>
-            <p class="card-sub">Multi-signal domain, length, structural evidence, and hard-gate fit across all 52 CORE A/A* venues.</p>
-          </div>
-          <div class="chip-row" id="detected-subfields"></div>
         </div>
-        <div class="matcher-grid" id="matcher-grid">
-          <div class="empty-state">Load one of the 3 live Demo Cases above or ingest a manuscript to rank matching CS CORE A/A* venues.</div>
+
+        <div class="demo-strip" id="demo-strip">
+          <span class="demo-prefix" data-i18n="start.demoPrefix">Quick showcase:</span>
+          <button type="button" class="demo-pill" data-demo="ml-iclr" data-i18n="start.demoMl">ICLR ML</button>
+          <span class="demo-sep" aria-hidden="true">&middot;</span>
+          <button type="button" class="demo-pill" data-demo="sys-osdi" data-i18n="start.demoSys">OSDI Systems</button>
+          <span class="demo-sep" aria-hidden="true">&middot;</span>
+          <button type="button" class="demo-pill" data-demo="sec-sp" data-i18n="start.demoSec">IEEE S&amp;P Security</button>
         </div>
       </article>
+
+      <div class="setup-grid">
+        <!-- Left Column: Target Venue -->
+        <article class="card">
+          <div class="card-head">
+            <h2 data-i18n="start.step2VenueTitle">Target Venue</h2>
+            <span class="subtle-tag" data-i18n="start.venueCountBadge">52 CORE A/A*</span>
+          </div>
+
+          <div class="match-suggestions is-hidden" id="venue-suggestions"></div>
+
+          <div class="field-group">
+            <input type="search" id="venue-search" class="input" data-i18n-placeholder="start.venueSearchPlaceholder" placeholder="Search venues...">
+          </div>
+
+          <div class="field-group">
+            <label class="visually-hidden" for="venue-select" data-i18n="start.venueSelectLabel">Select target venue</label>
+            <select id="venue-select" class="select"></select>
+          </div>
+
+          <div class="venue-preview" id="venue-preview"></div>
+
+          <details class="quiet-details">
+            <summary data-i18n="start.venueOptionsToggle">Panel size &amp; options</summary>
+            <div class="details-inner stack-sm">
+              <div class="field-group">
+                <label class="field-label" for="tier-select" data-i18n="start.tierLabel">Blind panel size</label>
+                <select id="tier-select" class="select">
+                  <option value="fast" data-i18n="start.tierFast">Fast (3 blind seats)</option>
+                  <option value="standard" selected data-i18n="start.tierStandard">Standard (4 blind seats)</option>
+                  <option value="deep" data-i18n="start.tierDeep">Deep (5 blind seats)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="roundtable-select" data-i18n="start.roundtableLabel">Deliberation mode</label>
+                <select id="roundtable-select" class="select">
+                  <option value="api" selected data-i18n="start.roundtableFull">Blind R1 + Mini-Roundtable + R3 + Math Gate</option>
+                  <option value="none" data-i18n="start.roundtableNone">Blind R1 + AC Math Gate only</option>
+                </select>
+              </div>
+              <label class="check-label">
+                <input type="checkbox" id="force-past-tier0">
+                <span data-i18n="start.forcePastTier0">Continue even if Tier-0 finds a blocker</span>
+              </label>
+            </div>
+          </details>
+        </article>
+
+        <!-- Right Column: Review Engine -->
+        <article class="card">
+          <div class="card-head">
+            <h2 data-i18n="start.step2EngineTitle">Review Engine</h2>
+            <span class="subtle-tag" id="engine-active-tag">Local CLI</span>
+          </div>
+
+          <div class="segmented-tabs" role="tablist" aria-label="Review Engine Mode">
+            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-engine-tab="cli" data-i18n="start.engineTabCli">Local Agent CLI</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="api" data-i18n="start.engineTabApi">API / Providers</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="none" data-i18n="start.engineTabNone">No External LLM</button>
+          </div>
+
+          <!-- Engine Tab 1: Local Agent CLI -->
+          <div class="engine-panel" id="engine-panel-cli">
+            <div class="engine-bar">
+              <span class="txt-muted" id="cli-summary-text" data-i18n="start.cliSubtitle">Detect local coding agent CLIs</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="cli-rescan-btn" data-i18n="start.cliRescan">Rescan</button>
+            </div>
+
+            <div class="agent-grid" id="cli-agent-grid"></div>
+
+            <div class="ollama-wrap is-hidden" id="cli-ollama-wrap">
+              <div class="field-label" data-i18n="start.cliOllamaTitle">Local Ollama Models</div>
+              <div class="pill-wrap" id="cli-ollama-pills"></div>
+            </div>
+
+            <details class="quiet-details" id="cli-advanced-drawer">
+              <summary data-i18n="start.cliAdvancedToggle">Advanced: Custom CLI path &amp; multi-seat mix</summary>
+              <div class="details-inner stack-md">
+                <div>
+                  <div class="field-label" data-i18n="start.cliCustomPathsTitle">Custom CLI Path</div>
+                  <div class="stack-xs" id="cli-custom-paths-list"></div>
+                  <div class="kv-row custom-other-row">
+                    <input type="text" id="cli-other-id" class="input input-sm" data-i18n-placeholder="start.cliOtherIdPlaceholder" placeholder="CLI id (e.g. iflow)">
+                    <input type="text" id="cli-other-path" class="input input-sm" data-i18n-placeholder="start.cliOtherPathPlaceholder" placeholder="Absolute path to CLI executable">
+                  </div>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="cli-apply-paths-btn" data-i18n="start.cliSaveRescanBtn">Apply &amp; Rescan</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label" data-i18n="start.cliSeatMixTitle">Per-seat model mix</div>
+                  <div class="stack-xs" id="cli-seat-mix-list"></div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Engine Tab 2: API / Providers -->
+          <div class="engine-panel is-hidden" id="engine-panel-api">
+            <div class="txt-muted engine-sub" data-i18n="start.apiSubtitle">1-click presets for global &amp; compatible endpoints</div>
+            <div class="preset-pills" id="api-preset-pills"></div>
+
+            <div class="stack-sm api-form">
+              <div class="field-group">
+                <label class="field-label" for="api-model-input" data-i18n="start.apiModelLabel">Model Name</label>
+                <input type="text" id="api-model-input" class="input" data-i18n-placeholder="start.apiModelPlaceholder" placeholder="deepseek-chat">
+                <div class="model-chips" id="api-model-chips"></div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="api-base-url-input" data-i18n="start.apiBaseUrlLabel">Base URL</label>
+                <input type="url" id="api-base-url-input" class="input" data-i18n-placeholder="start.apiBaseUrlPlaceholder" placeholder="https://api.deepseek.com/v1">
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="api-key-input" data-i18n="start.apiKeyLabel">Session API Key</label>
+                <input type="password" id="api-key-input" class="input" autocomplete="off" data-i18n-placeholder="start.apiKeyPlaceholder" placeholder="sk-...">
+                <div class="env-status-note" id="api-env-note"></div>
+              </div>
+
+              <div class="budget-row">
+                <div class="field-group budget-field">
+                  <label class="field-label" for="api-budget-input" data-i18n="start.apiBudgetLabel">Max Budget (USD)</label>
+                  <input type="number" id="api-budget-input" class="input" value="0.50" min="0.05" max="20" step="0.05">
+                </div>
+                <button type="button" class="btn btn-secondary budget-btn" id="api-estimate-btn" data-i18n="start.apiEstimateBtn">Estimate Cost</button>
+              </div>
+
+              <div class="estimate-note is-hidden" id="api-estimate-output"></div>
+
+              <label class="check-label is-hidden" id="api-free-privacy-row">
+                <input type="checkbox" id="api-free-privacy-check">
+                <span data-i18n="start.apiFreeConfirm">Confirm manuscript is non-confidential</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Engine Tab 3: No External LLM -->
+          <div class="engine-panel is-hidden" id="engine-panel-none">
+            <div class="choice-stack" role="radiogroup" aria-label="Zero External LLM Options">
+              <div class="choice-card is-selected" id="none-choice-host" role="radio" aria-checked="true" tabindex="0" data-none-mode="host">
+                <div class="choice-head">
+                  <span class="choice-radio"></span>
+                  <strong data-i18n="start.noneHostTitle">Generate Host-Agent Blind Review Packet</strong>
+                </div>
+                <p class="choice-desc" data-i18n="start.noneHostDesc">Generate a 1-click Markdown prompt pack for your active coding agent.</p>
+              </div>
+
+              <div class="choice-card" id="none-choice-offline" role="radio" aria-checked="false" tabindex="0" data-none-mode="offline">
+                <div class="choice-head">
+                  <span class="choice-radio"></span>
+                  <strong data-i18n="start.noneOfflineTitle">$0 Offline Calibrated Preview</strong>
+                </div>
+                <p class="choice-desc" data-i18n="start.noneOfflineDesc">Experience the full workflow deterministically without any LLM.</p>
+              </div>
+            </div>
+
+            <div class="host-packet-box is-hidden" id="host-packet-box">
+              <div class="host-packet-head">
+                <span class="txt-good" id="host-packet-hint"></span>
+                <div class="row-actions-inline">
+                  <button type="button" class="btn btn-primary btn-sm" id="copy-host-packet-btn" data-i18n="start.noneHostCopyBtn">Copy Prompt Packet</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="download-host-packet-btn" data-i18n="start.noneHostDownloadBtn">Download .md</button>
+                </div>
+              </div>
+              <textarea id="host-packet-output" class="textarea packet-textarea" rows="7" readonly></textarea>
+            </div>
+
+            <div class="host-import-box" id="host-import-box">
+              <div class="host-import-head">
+                <strong data-i18n="start.noneImportTitle">Sync Agent Review Back Into Studio</strong>
+                <span class="live-sync-pill"><span class="status-dot"></span><span id="host-sync-badge">SSE</span></span>
+              </div>
+              <p class="txt-muted host-import-hint" data-i18n="start.noneImportLiveHint">Live sync active: agent push-review auto-updates this window, or paste a chat reply below.</p>
+              <textarea id="host-import-input" class="textarea packet-textarea" rows="4" data-i18n-placeholder="start.noneImportPlaceholder" placeholder="Paste Agent JSON block..."></textarea>
+              <input type="file" id="host-import-file" class="visually-hidden" accept=".json,.md,.txt">
+              <div class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="host-import-btn" data-i18n="start.noneImportBtn">Render in Studio</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="host-import-file-btn" data-i18n="start.noneImportFileBtn">Load .json</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="cta-bar">
+        <button type="button" class="btn btn-primary btn-lg" id="run-primary-btn" data-i18n="start.ctaPrimaryReview">Start Preflight &amp; Review</button>
+        <button type="button" class="btn btn-secondary btn-lg" id="run-check-btn" data-i18n="start.ctaSecondaryCheck">$0 Preflight &amp; De-AI Only</button>
+      </div>
     </section>
 
-    <!-- TAB 2: TIER-0 & PRE-2023 DE-AI RADAR -->
+    <!-- TAB 2: PREFLIGHT & DE-AI -->
     <section class="tab-panel" id="panel-preflight" role="tabpanel">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Deterministic Tier-0 Desk-Reject Gate ($0)</h2>
-            <p class="card-sub">10 zero-LLM check families: blinding, forbidden LaTeX packages, page/word caps, statcheck, static code leakage, retracted datasets, citations, and hygiene.</p>
-          </div>
-          <span class="pill pill-info" id="tier0-verdict-pill">Awaiting Manuscript</span>
-        </div>
-        <div class="kpi-strip" id="tier0-kpis"></div>
-        <div id="tier0-groups" class="stack-md">
-          <div class="empty-state">Run a demo case or upload a paper in Tab 01 to inspect grouped Tier-0 findings.</div>
-        </div>
+      <div class="empty-card" id="preflight-empty">
+        <h2 data-i18n="preflight.emptyTitle">No Preflight Run Yet</h2>
+        <p class="txt-muted" data-i18n="preflight.emptyDesc">Upload a manuscript or launch a showcase in Start.</p>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Empirical Pre-2023 CS De-AI Stylometry Radar ($0)</h2>
-            <p class="card-sub">Calibrated against 656 verified pre-ChatGPT (&le; 2022-11-30) CS papers vs 424 post-2023 comparisons — zero detector snake oil.</p>
-          </div>
-          <span class="pill pill-info" id="deai-verdict-pill">Awaiting Scan</span>
-        </div>
-        <div id="deai-snakeoil-banner"></div>
-        <div class="grid-4" id="deai-layer-cards"></div>
-        <div class="stylo-grid" id="deai-stylometry-bars"></div>
-        <div id="deai-caveats" class="caveat-box is-hidden"></div>
-        <div id="deai-findings-list" class="stack-sm"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>28-Method De-AI Myth-vs-Evidence Matrix</h2>
-            <p class="card-sub">Empirical 4-tier audit separating principled scientific prose calibration (Tier A/B) from fragile tricks (Tier C) and misconduct snake oil (Tier D).</p>
-          </div>
-          <span class="mono-pill" id="methods-count-pill">28 Methods</span>
-        </div>
-        <div class="matrix-toolbar">
-          <input type="search" id="methods-search" class="input search-input" placeholder="Search methods, citations, mechanisms (e.g., homoglyph, burstiness, Reinhart)...">
-          <div class="chip-row" id="methods-tier-filters">
-            <button type="button" class="filter-chip is-active" data-tier="">All Tiers</button>
-            <button type="button" class="filter-chip" data-tier="TIER_A">Tier A · Proven</button>
-            <button type="button" class="filter-chip" data-tier="TIER_B">Tier B · Tactical</button>
-            <button type="button" class="filter-chip" data-tier="TIER_C">Tier C · Fragile</button>
-            <button type="button" class="filter-chip" data-tier="TIER_D">Tier D · Snake Oil</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Tier</th>
-                <th>Method</th>
-                <th>Reviewer Impact &amp; Integrity</th>
-                <th>Empirical Evidence Verdict</th>
-              </tr>
-            </thead>
-            <tbody id="methods-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: DELIBERATION GLASS BOX -->
-    <section class="tab-panel" id="panel-glassbox" role="tabpanel">
-      <div class="verdict-banner" id="glassbox-hero">
-        <div class="empty-state">Run a demo case or Full Glass-Box Review to inspect Blind R1 Ballots, Anti-Fluff Kill Cam strikes, Position Flips, and the AC Mathematical Gate.</div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <div class="eyebrow">Act 1 · Cryptographic Isolation Before Cross-Visibility</div>
-            <h2>Blind Round-1 Reviewer Ballots &amp; 10-Dimension Weakest-Link Heatmap</h2>
-          </div>
-          <span class="mono-pill" id="r1-seal-pill">Unsealed</span>
-        </div>
-        <div class="ballot-grid" id="r1-ballot-grid"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <div class="eyebrow">Act 2 · 0-LLM Anti-Fluff Courtroom &amp; Evidence-Verified Cross-Examination</div>
-            <h2>Mini-Roundtable Timeline, Kill Cam Strikes &amp; Position Flips</h2>
-          </div>
-          <span class="mono-pill" id="roundtable-stats-pill">0 Events</span>
-        </div>
-        <div id="position-flip-banners" class="stack-sm"></div>
-        <div id="roundtable-timeline" class="timeline"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <div class="eyebrow">Act 3 · Deterministic Un-Overridable Adjudication</div>
-            <h2>Area Chair Mathematical Gate &amp; Meta-Review Synthesis</h2>
-          </div>
-          <span class="mono-pill" id="ac-lock-pill">cannotOverrideMathGate: true</span>
-        </div>
-        <div class="kpi-strip" id="ac-gate-kpis"></div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Rule</th>
-                <th>Deterministic Invariant</th>
-                <th>Status</th>
-                <th>Audit Trace</th>
-              </tr>
-            </thead>
-            <tbody id="ac-rules-tbody"></tbody>
-          </table>
-        </div>
-        <div id="ac-meta-box" class="ac-meta-box"></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: REVISION, STORYTELLING & REBUTTAL COACH -->
-    <section class="tab-panel" id="panel-coach" role="tabpanel">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Prioritized Surgical Revision Checklist (P0 &rarr; P1 &rarr; P2)</h2>
-            <p class="card-sub">Honest 4-way routing separates work requiring new experiments/proofs (<code>author-required</code>) from prose, storytelling, and de-AI upgrades.</p>
-          </div>
-          <span class="mono-pill" id="revision-progress-pill">0 / 0 Done</span>
-        </div>
-        <div class="chip-row" id="revision-route-filters">
-          <button type="button" class="filter-chip is-active" data-route="">All Routes</button>
-          <button type="button" class="filter-chip" data-route="author-required">author-required</button>
-          <button type="button" class="filter-chip" data-route="valid-fixable">valid-fixable</button>
-          <button type="button" class="filter-chip" data-route="storytelling-upgrade">storytelling-upgrade</button>
-          <button type="button" class="filter-chip" data-route="deai-calibration">deai-calibration</button>
-        </div>
-        <div id="revision-list" class="stack-sm">
-          <div class="empty-state">Complete a review or load a Demo Case to generate your prioritized P0 -&gt; P1 -&gt; P2 checklist.</div>
-        </div>
-      </div>
-
-      <div class="split-2">
-        <article class="card">
-          <div class="card-head">
-            <div>
-              <h2>Venue Storytelling Arc &amp; Champion Coach</h2>
-              <p class="card-sub">Calibrates opening move, narrative beats, and fatal triggers to the target venue community.</p>
+      <div class="stack-lg is-hidden" id="preflight-content">
+        <article class="card stack-sm">
+          <div class="summary-pair">
+            <div class="summary-block">
+              <div class="summary-block-head">
+                <h2 data-i18n="preflight.tier0Title">Tier-0 Desk-Reject Preflight</h2>
+                <span class="pill pill-info" id="t0-verdict-pill">PASS</span>
+              </div>
+              <p class="summary-line" id="t0-summary-line"></p>
             </div>
-            <span class="pill pill-info" id="story-score-pill">Awaiting Audit</span>
+            <div class="summary-block">
+              <div class="summary-block-head">
+                <h2 data-i18n="preflight.deaiTitle">Pre-2023 De-AI Voice Radar</h2>
+                <span class="pill pill-info" id="deai-verdict-pill">LOW</span>
+              </div>
+              <p class="summary-line" id="deai-summary-line"></p>
+              <p class="summary-note" data-i18n="preflight.deaiTrendHint">Includes both pre-2023 clean baselines and post-2023 accepted-paper shifts below.</p>
+            </div>
           </div>
-          <div id="story-coach-body">
-            <div class="empty-state">Run a check or demo case to inspect venue-specific storytelling coaching.</div>
-          </div>
+          <div id="deai-snakeoil-slot"></div>
         </article>
 
-        <article class="card">
+        <article class="card stack-md">
+          <div id="t0-findings-slot" class="stack-sm"></div>
+          <hr class="hairline">
+          <div id="deai-findings-slot" class="stack-sm"></div>
+        </article>
+
+        <details class="card-drawer" id="drawer-stylometry" open>
+          <summary>
+            <span data-i18n="preflight.styloDrawerTitle">Expand Pre-2023 Stylometry, Post-2023 Trend &amp; 4-Layer Breakdown</span>
+          </summary>
+          <div class="drawer-body stack-md">
+            <div class="layer-grid" id="deai-layer-bars"></div>
+            <div class="stylo-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-paper"></span><span data-i18n="preflight.styloLegendPaper">Your paper</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-pre"></span><span data-i18n="preflight.styloLegendPre">Pre-2023 clean baseline</span></span>
+              <span class="legend-item"><span class="legend-swatch swatch-post"></span><span data-i18n="preflight.styloLegendPost">Post-2023 accepted trend</span></span>
+            </div>
+            <div class="stylo-grid" id="deai-stylo-bars"></div>
+            <div id="deai-trend-slot"></div>
+            <div class="caveat-box is-hidden" id="deai-caveat-slot"></div>
+          </div>
+        </details>
+
+        <details class="card-drawer" id="drawer-fidelity">
+          <summary>
+            <span data-i18n="preflight.fidelityDrawerTitle">Expand Scientific Fidelity Lock Verifier ($0)</span>
+          </summary>
+          <div class="drawer-body stack-sm">
+            <div class="guide-banner">
+              <strong data-i18n="preflight.fidelityGuideTitle">When and how to use this tool</strong>
+              <p data-i18n="preflight.fidelityGuideBody">Paste before/after passages to verify zero drift across numbers, p-values, citations, equations, and entities.</p>
+            </div>
+            <div class="setup-grid">
+              <div>
+                <label class="field-label" for="fidelity-orig" data-i18n="preflight.fidelityOrigLabel">Original Passage</label>
+                <textarea id="fidelity-orig" class="textarea" rows="4" data-i18n-placeholder="preflight.fidelityOrigPlaceholder"></textarea>
+              </div>
+              <div>
+                <label class="field-label" for="fidelity-rew" data-i18n="preflight.fidelityRewLabel">Proposed Rewrite</label>
+                <textarea id="fidelity-rew" class="textarea" rows="4" data-i18n-placeholder="preflight.fidelityRewPlaceholder"></textarea>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-secondary" id="verify-fidelity-btn" data-i18n="preflight.fidelityBtn">Verify 5 Fidelity Locks</button>
+              <button type="button" class="btn btn-ghost" id="fidelity-sample-btn" data-i18n="preflight.fidelitySampleBtn">Fill Sample Test</button>
+            </div>
+            <div id="fidelity-result"></div>
+          </div>
+        </details>
+
+        <details class="card-drawer" id="drawer-methods">
+          <summary>
+            <span data-i18n="preflight.methodsDrawerTitle">Expand 28-Method De-AI Myth-vs-Evidence Table</span>
+            <span class="subtle-tag" id="methods-count-tag">28</span>
+          </summary>
+          <div class="drawer-body stack-md">
+            <div class="guide-banner">
+              <strong data-i18n="preflight.methodsGuideTitle">How to read this evidence table</strong>
+              <p data-i18n="preflight.methodsGuideBody">Tier A/B methods are substantive and ethical; Tier C methods are fragile; Tier D tricks risk desk-rejection for misconduct.</p>
+            </div>
+            <div class="matrix-toolbar">
+              <input type="search" id="methods-search" class="input search-input" data-i18n-placeholder="preflight.methodsSearchPlaceholder" placeholder="Search methods...">
+              <div class="pill-wrap" id="methods-tier-filters">
+                <button type="button" class="filter-chip is-active" data-tier="" data-i18n="preflight.methodsAll">All</button>
+                <button type="button" class="filter-chip" data-tier="TIER_A" data-i18n="preflight.methodsTierA">Tier A</button>
+                <button type="button" class="filter-chip" data-tier="TIER_B" data-i18n="preflight.methodsTierB">Tier B</button>
+                <button type="button" class="filter-chip" data-tier="TIER_C" data-i18n="preflight.methodsTierC">Tier C</button>
+                <button type="button" class="filter-chip" data-tier="TIER_D" data-i18n="preflight.methodsTierD">Tier D</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="preflight.methodsColTier">Tier</th>
+                    <th data-i18n="preflight.methodsColMethod">Method</th>
+                    <th data-i18n="preflight.methodsColImpact">Impact &amp; Integrity</th>
+                    <th data-i18n="preflight.methodsColVerdict">Evidence Verdict</th>
+                  </tr>
+                </thead>
+                <tbody id="methods-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 3: REVIEW & VERDICT -->
+    <section class="tab-panel" id="panel-review" role="tabpanel">
+      <div class="empty-card" id="review-empty">
+        <h2 data-i18n="review.emptyTitle">No Review Verdict Yet</h2>
+        <p class="txt-muted" data-i18n="review.emptyDesc">Run a review or quick showcase in Start to see the verdict.</p>
+      </div>
+
+      <div class="stack-lg is-hidden" id="review-content">
+        <article class="card verdict-hero or-meta-card" id="verdict-hero"></article>
+
+        <details class="card-drawer" id="drawer-reviewers" open>
+          <summary>
+            <span id="drawer-reviewers-title">Official Reviews</span>
+            <span class="subtle-tag is-hidden" id="drawer-reviewers-meta"></span>
+          </summary>
+          <div class="drawer-body">
+            <div class="or-thread" id="reviewers-grid"></div>
+          </div>
+        </details>
+
+        <details class="card-drawer" id="drawer-roundtable" open>
+          <summary>
+            <span data-i18n="review.roundtableDrawerTitle">Mini-Roundtable Debate Room</span>
+            <span class="subtle-tag" id="drawer-roundtable-meta"></span>
+          </summary>
+          <div class="drawer-body stack-md">
+            <div class="rt-mode-bar">
+              <div class="rt-mode-tabs" role="tablist" aria-label="Roundtable View">
+                <button type="button" class="rt-mode-btn is-active" role="tab" aria-selected="true" data-rt-mode="chat" data-i18n="review.rtModeChat">Discussion</button>
+                <button type="button" class="rt-mode-btn" role="tab" aria-selected="false" data-rt-mode="arena" data-i18n="review.rtModeArena">Arena</button>
+                <button type="button" class="rt-mode-btn" role="tab" aria-selected="false" data-rt-mode="log" data-i18n="review.rtModeLog">Audit Log</button>
+              </div>
+              <div class="rt-roster-strip" id="rt-roster-strip"></div>
+            </div>
+
+            <div class="stack-sm" id="flip-callouts"></div>
+
+            <div id="rt-view-chat" class="rt-stage">
+              <div class="rt-stream" id="roundtable-chat"></div>
+            </div>
+            <div id="rt-view-arena" class="is-hidden">
+              <div class="rt-arena-grid" id="roundtable-arena"></div>
+            </div>
+            <div id="rt-view-log" class="is-hidden">
+              <div class="timeline" id="roundtable-timeline"></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card-drawer" id="drawer-mathgate">
+          <summary>
+            <span data-i18n="review.mathGateDrawerTitle">AC 6-Rule Mathematical Gate Trace</span>
+            <span class="subtle-tag" data-i18n="review.mathGateLocked">Un-overridable Math Gate</span>
+          </summary>
+          <div class="drawer-body stack-md">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="review.colRule">Rule</th>
+                    <th data-i18n="review.colName">Invariant</th>
+                    <th data-i18n="review.colStatus">Status</th>
+                    <th data-i18n="review.colTrace">Audit Trace</th>
+                  </tr>
+                </thead>
+                <tbody id="mathgate-tbody"></tbody>
+              </table>
+            </div>
+            <div class="txt-muted" id="mathgate-meta-footer"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 4: REVISE & RETARGET -->
+    <section class="tab-panel" id="panel-revise" role="tabpanel">
+      <div class="subnav-pills" role="tablist" aria-label="Revision & Retargeting Views">
+        <button type="button" class="subnav-btn is-active" role="tab" aria-selected="true" data-subtab="checklist" data-i18n="revise.subChecklist">Revision Checklist</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="story" data-i18n="revise.subStory">Storytelling Coach</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="rebuttal" data-i18n="revise.subRebuttal">Rebuttal Simulator</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="diff" data-i18n="revise.subDiff">Retarget Diff</button>
+        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="export" data-i18n="revise.subExport">Export Report</button>
+      </div>
+
+      <!-- Sub-panel 1: Revision Checklist -->
+      <div class="sub-panel is-active" id="subpanel-checklist">
+        <article class="card stack-md">
+          <div class="card-head">
+            <div class="pill-wrap" id="rev-route-filters">
+              <button type="button" class="filter-chip is-active" data-rev-filter="all" data-i18n="revise.filterAll">All Items</button>
+              <button type="button" class="filter-chip" data-rev-filter="author" data-i18n="revise.filterAuthor">Experiments / Proofs Needed</button>
+              <button type="button" class="filter-chip" data-rev-filter="prose" data-i18n="revise.filterProse">Prose / Framing Only</button>
+            </div>
+            <span class="subtle-tag" id="rev-progress-pill">0 / 0</span>
+          </div>
+          <div id="rev-checklist-container" class="stack-lg"></div>
+        </article>
+      </div>
+
+      <!-- Sub-panel 2: Storytelling Coach -->
+      <div class="sub-panel is-hidden" id="subpanel-story">
+        <article class="card stack-md">
+          <div class="card-head">
+            <h2 data-i18n="revise.subStory">Storytelling Coach</h2>
+            <span class="pill pill-info is-hidden" id="story-score-pill"></span>
+          </div>
+          <div id="story-coach-body" class="stack-lg"></div>
+        </article>
+      </div>
+
+      <!-- Sub-panel 3: Rebuttal Simulator -->
+      <div class="sub-panel is-hidden" id="subpanel-rebuttal">
+        <article class="card stack-md">
           <div class="card-head">
             <div>
-              <h2>Interactive Author Rebuttal Simulator</h2>
-              <p class="card-sub">Stress-test your rebuttal against sealed ballots and forecast AC Mathematical Gate flips.</p>
+              <h2 data-i18n="revise.rebuttalTitle">OpenReview Author Rebuttal &amp; Discussion Thread</h2>
+              <p class="card-sub" data-i18n="revise.rebuttalSub">Stress-test your rebuttal draft against sealed ballots.</p>
             </div>
-            <span class="pill pill-info" id="rebuttal-flip-pill">Ready</span>
+            <span class="pill pill-info is-hidden" id="rebuttal-flip-pill"></span>
           </div>
-          <label class="field-label" for="rebuttal-textarea">Author Rebuttal Draft (Markdown / Point-by-Point)</label>
-          <textarea id="rebuttal-textarea" class="textarea" rows="8" placeholder="Draft your point-by-point rebuttal addressing reviewer findings (cite exact new numbers, ablations, tables, or scope bounds)..."></textarea>
+
+          <div id="rebuttal-results" class="stack-md"></div>
+
+          <div class="or-general-card stack-sm">
+            <div>
+              <h3 data-i18n="revise.rebuttalGeneralTitle">General Response (to Area Chair &amp; All Reviewers)</h3>
+              <p class="card-sub" data-i18n="revise.rebuttalGeneralSub">Summarize headline new experiments, clarifications, and revised sections.</p>
+            </div>
+            <label class="visually-hidden" for="rebuttal-textarea" data-i18n="revise.rebuttalDraftLabel">General Response</label>
+            <textarea id="rebuttal-textarea" class="textarea" rows="5" data-i18n-placeholder="revise.rebuttalPlaceholder"></textarea>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary" id="run-rebuttal-btn" data-i18n="revise.rebuttalRunBtn">Simulate Rebuttal Flip</button>
+              <button type="button" class="btn btn-secondary" id="load-sample-rebuttal-btn" data-i18n="revise.rebuttalSampleBtn">Generate Point-by-Point Draft</button>
+            </div>
+          </div>
+
+          <div id="rebuttal-threads" class="or-thread"></div>
+        </article>
+      </div>
+
+      <!-- Sub-panel 4: Cross-Venue Retarget Diff -->
+      <div class="sub-panel is-hidden" id="subpanel-diff">
+        <article class="card stack-md">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="revise.diffTitle">Cross-Venue Retargeting Diff</h2>
+              <p class="card-sub" data-i18n="revise.diffSub">Compare page caps, layout, packages, and blinding rules.</p>
+            </div>
+          </div>
+
+          <div class="diff-controls">
+            <div>
+              <label class="field-label" for="diff-from-select" data-i18n="revise.diffFromLabel">Source Venue</label>
+              <select id="diff-from-select" class="select"></select>
+            </div>
+            <button type="button" class="btn btn-ghost swap-btn" id="diff-swap-btn" data-i18n="revise.diffSwapBtn">Swap</button>
+            <div>
+              <label class="field-label" for="diff-to-select" data-i18n="revise.diffToLabel">Target Venue</label>
+              <select id="diff-to-select" class="select"></select>
+            </div>
+            <button type="button" class="btn btn-primary" id="run-diff-btn" data-i18n="revise.diffRunBtn">Compute Diff</button>
+          </div>
+
+          <div class="pill-wrap" id="diff-presets">
+            <button type="button" class="filter-chip" data-from="neurips" data-to="tpami">NeurIPS &rarr; IEEE TPAMI</button>
+            <button type="button" class="filter-chip" data-from="osdi" data-to="tocs">OSDI &rarr; ACM TOCS</button>
+            <button type="button" class="filter-chip" data-from="iclr" data-to="icml">ICLR &rarr; ICML</button>
+            <button type="button" class="filter-chip" data-from="ieee-sp" data-to="ccs">IEEE S&amp;P &rarr; ACM CCS</button>
+            <button type="button" class="filter-chip" data-from="cvpr" data-to="eccv">CVPR &rarr; ECCV</button>
+            <button type="button" class="filter-chip" data-from="acl" data-to="tacl">ACL &rarr; TACL</button>
+          </div>
+
+          <div id="diff-results" class="stack-md"></div>
+        </article>
+      </div>
+
+      <!-- Sub-panel 5: Export Report -->
+      <div class="sub-panel is-hidden" id="subpanel-export">
+        <article class="card stack-md">
+          <div class="card-head">
+            <div>
+              <h2 data-i18n="revise.exportTitle">Export Reports &amp; Badges</h2>
+              <p class="card-sub" data-i18n="revise.exportSub">Secret-redacted, self-contained offline deliverables.</p>
+            </div>
+          </div>
+
+          <div class="export-badge-preview" id="export-badge-preview"></div>
+
           <div class="row-actions">
-            <button type="button" class="btn btn-primary" id="run-rebuttal-btn">Simulate Rebuttal Flip</button>
-            <button type="button" class="btn btn-ghost" id="load-sample-rebuttal-btn">Load Demo Sample Draft</button>
+            <button type="button" class="btn btn-primary" id="export-html-btn" data-i18n="revise.exportHtmlBtn">Download Standalone HTML Report</button>
+            <button type="button" class="btn btn-secondary" id="export-md-btn" data-i18n="revise.exportMdBtn">Download Markdown Summary (.md)</button>
+            <button type="button" class="btn btn-secondary" id="export-readiness-svg-btn" data-i18n="revise.exportReadinessBtn">Download Readiness Badge (.svg)</button>
+            <button type="button" class="btn btn-secondary" id="export-deai-svg-btn" data-i18n="revise.exportDeaiBtn">Download De-AI Badge (.svg)</button>
+            <button type="button" class="btn btn-ghost" id="export-json-btn" data-i18n="revise.exportJsonBtn">Download Contract-7 JSON</button>
           </div>
-          <div id="rebuttal-results" class="stack-sm"></div>
         </article>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Surgical De-AI Fidelity Lock Verifier ($0)</h2>
-            <p class="card-sub">Deterministic verification ensuring rewritten prose never mutates numbers, p-values, citations, equations, entities, or claim bounds.</p>
-          </div>
-          <span class="pill pill-info" id="fidelity-status-pill">Idle</span>
-        </div>
-        <div class="split-2">
-          <div>
-            <label class="field-label" for="fidelity-orig">Original Passage</label>
-            <textarea id="fidelity-orig" class="textarea" rows="4" placeholder="Paste original sentence or paragraph containing numbers, citations, or equations..."></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="fidelity-rew">Proposed Calibrated Rewrite</label>
-            <textarea id="fidelity-rew" class="textarea" rows="4" placeholder="Paste proposed human-calibrated rewrite to verify zero factual drift..."></textarea>
-          </div>
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn btn-secondary" id="verify-fidelity-btn">Verify Scientific Fidelity Locks</button>
-        </div>
-        <div id="fidelity-result"></div>
-      </div>
-    </section>
-
-    <!-- TAB 5: RETARGET DIFF & EXPORT -->
-    <section class="tab-panel" id="panel-diff" role="tabpanel">
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Cross-Venue Structural Retargeting Diff (52 CS CORE A/A* Venues)</h2>
-            <p class="card-sub">Compare page caps, column layouts, forbidden LaTeX packages, blinding flips, mandatory sections, extension thresholds, and narrative culture.</p>
-          </div>
-        </div>
-
-        <div class="diff-controls">
-          <div>
-            <label class="field-label" for="diff-from-select">Source Venue</label>
-            <select id="diff-from-select" class="select"></select>
-          </div>
-          <button type="button" class="btn btn-ghost swap-btn" id="diff-swap-btn" title="Swap Source and Target">Swap</button>
-          <div>
-            <label class="field-label" for="diff-to-select">Target Venue</label>
-            <select id="diff-to-select" class="select"></select>
-          </div>
-          <button type="button" class="btn btn-primary" id="run-diff-btn">Compute Migration Diff</button>
-        </div>
-
-        <div class="chip-row" id="diff-presets">
-          <button type="button" class="filter-chip" data-from="neurips" data-to="tpami">NeurIPS &rarr; IEEE TPAMI</button>
-          <button type="button" class="filter-chip" data-from="osdi" data-to="tocs">OSDI &rarr; ACM TOCS</button>
-          <button type="button" class="filter-chip" data-from="iclr" data-to="icml">ICLR &rarr; ICML</button>
-          <button type="button" class="filter-chip" data-from="ieee-sp" data-to="ccs">IEEE S&amp;P &rarr; ACM CCS</button>
-          <button type="button" class="filter-chip" data-from="cvpr" data-to="eccv">CVPR &rarr; ECCV</button>
-          <button type="button" class="filter-chip" data-from="acl" data-to="tacl">ACL &rarr; TACL</button>
-        </div>
-
-        <div id="diff-results" class="stack-md"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <div>
-            <h2>Standalone Report &amp; Badge Export Studio</h2>
-            <p class="card-sub">Download secret-redacted single-file HTML5 reports, flat-square Readiness &amp; De-AI SVG badges, or raw Contract-7 JSON dossiers.</p>
-          </div>
-        </div>
-
-        <div class="export-badge-preview" id="export-badge-preview">
-          <div class="empty-state">Run a demo case or full review to preview live Readiness and Pre-2023 De-AI badges.</div>
-        </div>
-
-        <div class="row-actions">
-          <button type="button" class="btn btn-primary" id="export-html-btn">Download Standalone HTML Report</button>
-          <button type="button" class="btn btn-secondary" id="export-readiness-svg-btn">Download Readiness SVG Badge</button>
-          <button type="button" class="btn btn-secondary" id="export-deai-svg-btn">Download De-AI SVG Badge</button>
-          <button type="button" class="btn btn-ghost" id="export-json-btn">Download Contract-7 JSON</button>
-        </div>
       </div>
     </section>
   </main>
 
-  <!-- Manuscript Anchor Inspector Drawer -->
   <aside class="inspector-drawer is-hidden" id="anchor-inspector" aria-label="Manuscript Anchor Inspector">
     <div class="inspector-head">
-      <div>
-        <span class="mono-pill" id="inspector-anchor">[SEC:1]</span>
+      <div class="inspector-title-row">
+        <span class="anchor-tag" id="inspector-anchor">[SEC:1]</span>
         <strong id="inspector-title">Section Excerpt</strong>
       </div>
-      <button type="button" class="btn btn-xs btn-ghost" id="inspector-close">Close</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="inspector-close" data-i18n="inspector.close">Close</button>
     </div>
     <pre class="inspector-body" id="inspector-body"></pre>
   </aside>

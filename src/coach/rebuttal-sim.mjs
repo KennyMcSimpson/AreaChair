@@ -1,13 +1,16 @@
 import { evaluateMathGate } from '../council/math-gate.mjs';
 
 const FORCED_SCORES = Object.freeze([-3, -2, -1, 1, 2, 3]);
+const FORBIDDEN_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const CONCRETE_EVIDENCE_PATTERNS = Object.freeze([
-  /\b\d+(?:\.\d+)?\s*(?:%|x|×|ms|us|ns|s\b|pp|points?|gb|mb|flops?|fps|iops|hz|db|ndcg|f1|map|psnr|ssim)\b/gi,
-  /\b(?:table\s+(?:r?\d+|[a-z]\d*)|figure\s+(?:r?\d+|[a-z]\d*)|fig\.?\s*r?\d+|section\s+\d+(?:\.\d+)?|sec\.?\s*\d+(?:\.\d+)?|appendix\s+[a-z\d]+|theorem\s+\d+|lemma\s+\d+|proposition\s+\d+|eq\.?\s*\(?\d+\)?)\b/gi,
-  /\b(?:±|\+\/-|\\pm)\s*\d+(?:\.\d+)?/g,
-  /\bp\s*[<>=]\s*0?\.\d+/gi,
-  /\b\d+\s*(?:random\s+)?seeds?\b/gi,
+  /(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:%|×|pp|points?|x|ms|us|ns|s|gb|mb|flops?|fps|iops|hz|db|ndcg|f1|auc|ece|nll|map|psnr|ssim)(?![A-Za-z0-9_])/gi,
+  /(?<![A-Za-z0-9_])(?:table\s*(?:r?\d+|[a-z]\d*)|tab\.?\s*(?:r?\d+|[a-z]\d*)|figure\s*(?:r?\d+|[a-z]\d*)|fig\.?\s*(?:r?\d+|[a-z]\d*)|section\s*\d+(?:\.\d+)?|sec\.?\s*\d+(?:\.\d+)?|appendix\s*[a-z\d]+|app\.?\s*[a-z\d]+|theorem\s*\d+|thm\.?\s*\d+|lemma\s*\d+|lem\.?\s*\d+|proposition\s*\d+|prop\.?\s*\d+|corollary\s*\d+|cor\.?\s*\d+|alg\.?\s*\d+|eq\.?\s*\(?\d+\)?)(?![A-Za-z0-9_])/gi,
+  /\[SEC:\d+\]/gi,
+  /(?<![A-Za-z0-9_])M\d+(?![A-Za-z0-9_])/g,
+  /(?:±|\+\/-|\\pm|\+-)\s*\d+(?:\.\d+)?/g,
+  /(?<![A-Za-z0-9_])p\s*[<>=]\s*0?\.\d+/gi,
+  /(?<![A-Za-z0-9_])(?:\d+\s*(?:random\s+)?seeds?|seeds?\s*(?:=\s*\d+|\d+(?:\s*-\s*\d+)?))(?![A-Za-z0-9_])/gi,
   /\b(?:added|ran|conducted|measured|evaluated|proved|verified|updated|included)\s+(?:a\s+|an\s+|the\s+)?(?:new\s+|additional\s+|controlled\s+|5-?seed\s+|multi-?seed\s+)?(?:experiment|ablation|baseline|proof|lemma|table|workload|trace|analysis|evaluation|hardware\s+trial)/gi,
 ]);
 
@@ -33,9 +36,63 @@ function tokenize(text) {
     'are', 'was', 'were', 'has', 'have', 'not', 'but', 'can', 'will', 'would',
     'should', 'must', 'paper', 'reviewer', 'authors', 'section', 'method',
     'results', 'please', 'thank', 'thanks', 'comment', 'question', 'issue',
+    'to', 'of', 'in', 'on', 'is', 'at', 'by', 'as', 'an', 'we', 'or', 'it',
+    'be', 'no', 'if', 'so', 'up', 'do', 'my', 'us', 'vs',
   ]);
-  const words = String(text || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  const words = String(text || '').toLowerCase().match(/[a-z0-9]{2,}/g) || [];
   return new Set(words.filter((w) => !stop.has(w)));
+}
+
+function sanitizePerSeatDrafts(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = Object.create(null);
+  let count = 0;
+  for (const [k, v] of Object.entries(raw)) {
+    if (count >= 16) break;
+    const key = String(k || '').trim();
+    if (!key || FORBIDDEN_PROTO_KEYS.has(key) || key.length > 64) continue;
+    if (typeof v !== 'string') continue;
+    const val = v.trim();
+    if (!val) continue;
+    out[key] = val;
+    count += 1;
+  }
+  return count > 0 ? out : null;
+}
+
+function countConcreteEvidenceHits(text) {
+  const s = String(text || '');
+  let hits = 0;
+  for (const re of CONCRETE_EVIDENCE_PATTERNS) {
+    re.lastIndex = 0;
+    hits += (s.match(re) || []).length;
+    re.lastIndex = 0;
+  }
+  return hits;
+}
+
+function buildSimulatedReply({ resolvedIds, remainingIds, stepDelta, beforeNativeRating, afterNativeRating, origScore, predictedScore, backfireCount, barePromiseFound }) {
+  const ratingBefore = beforeNativeRating !== null && beforeNativeRating !== undefined ? String(beforeNativeRating) : (origScore > 0 ? `+${origScore}` : String(origScore));
+  const ratingAfter = afterNativeRating !== null && afterNativeRating !== undefined ? String(afterNativeRating) : (predictedScore > 0 ? `+${predictedScore}` : String(predictedScore));
+  const remVerb = remainingIds.length === 1 ? 'remains' : 'remain';
+  if (backfireCount > 0) {
+    return `The response appears defensive or overclaiming and does not resolve ${remainingIds.slice(0, 3).join(', ') || 'core objections'}. ${stepDelta < 0 ? `I lower my rating from ${ratingBefore} to ${ratingAfter}.` : `I keep my rating at ${ratingAfter}.`}`;
+  }
+  if (resolvedIds.length > 0 && remainingIds.length === 0) {
+    const moveText = stepDelta > 0 ? `I raise my rating from ${ratingBefore} to ${ratingAfter}.` : `I maintain my rating at ${ratingAfter}.`;
+    return `Thank you for the concrete evidence resolving ${resolvedIds.slice(0, 4).join(', ')}. With blocking objections addressed, ${moveText}`;
+  }
+  if (resolvedIds.length > 0 && remainingIds.length > 0) {
+    const moveText = stepDelta > 0 ? `I move my rating from ${ratingBefore} to ${ratingAfter}, pending full resolution.` : `I hold my rating at ${ratingAfter} until the remaining points are settled.`;
+    return `Thank you for addressing ${resolvedIds.slice(0, 3).join(', ')}. However, ${remainingIds.slice(0, 3).join(', ')} ${remVerb} open; ${moveText}`;
+  }
+  if (barePromiseFound) {
+    return `Future camera-ready promises alone cannot resolve ${remainingIds.slice(0, 3).join(', ') || 'the main concerns'}. I hold my rating at ${ratingAfter}.`;
+  }
+  if (remainingIds.length === 0) {
+    return `No unresolved blocking findings remain for this seat. I maintain my rating at ${ratingAfter}.`;
+  }
+  return `Thank you for the reply, though ${remainingIds.slice(0, 3).join(', ')} ${remVerb} unaddressed with verifiable evidence. I hold my rating at ${ratingAfter}.`;
 }
 
 function stepForcedScore(score, deltaSteps) {
@@ -64,40 +121,45 @@ function splitRebuttalSegments(rebuttalDraft) {
   return segments.length > 0 ? segments : [raw];
 }
 
-function matchBestRebuttalSegment(concern, segments) {
+function matchBestRebuttalSegment(concern, segments, opts = {}) {
   if (segments.length === 0) {
     return { segment: '', overlapScore: 0, addressedExplicitly: false };
   }
   const concernTokens = tokenize(`${concern.summary} ${concern.remediation || ''} ${concern.category || ''}`);
   const seatRe = concern.seatId
-    ? new RegExp(`\\b${concern.seatId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
+    ? new RegExp(`(?<![A-Za-z0-9_])${concern.seatId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_])`, 'i')
     : null;
   const idRe = concern.findingId
-    ? new RegExp(`\\b${concern.findingId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
+    ? new RegExp(`(?<![A-Za-z0-9_])${concern.findingId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_])`, 'i')
     : null;
   const anchorMatch = concern.anchor && concern.anchor !== '[SEC:1]' ? concern.anchor : null;
+  const dedicatedPerSeat = Boolean(opts.dedicatedPerSeat);
 
   let bestSeg = '';
   let bestScore = -1;
   let addressedExplicitly = false;
 
-  for (const seg of segments) {
+  for (const segObj of segments) {
+    const seg = typeof segObj === 'string' ? segObj : segObj.text;
+    const isSeatThread = typeof segObj === 'object' && Boolean(segObj.fromPerSeat);
     const segTokens = tokenize(seg);
     let overlap = 0;
     for (const t of concernTokens) {
       if (segTokens.has(t)) overlap += 1;
     }
     const tokenRatio = concernTokens.size > 0 ? overlap / Math.min(concernTokens.size, 8) : 0;
+    const evidenceBoost = countConcreteEvidenceHits(seg) > 0 && isSeatThread ? 0.16 : 0;
     const explicitHit = Boolean(
       (seatRe && seatRe.test(seg)) ||
       (idRe && idRe.test(seg)) ||
       (anchorMatch && seg.includes(anchorMatch))
     );
-    const totalScore = tokenRatio + (explicitHit ? 0.35 : 0);
+    const threadBonus = isSeatThread && dedicatedPerSeat && (overlap > 0 || explicitHit || evidenceBoost > 0) ? 0.25 : 0;
+    const totalScore = tokenRatio + (explicitHit ? 0.35 : 0) + threadBonus + evidenceBoost;
     if (totalScore > bestScore) {
       bestScore = totalScore;
       bestSeg = seg;
-      addressedExplicitly = explicitHit || tokenRatio >= 0.25;
+      addressedExplicitly = explicitHit || tokenRatio >= 0.25 || (isSeatThread && dedicatedPerSeat && evidenceBoost > 0);
     }
   }
 
@@ -137,12 +199,7 @@ function evaluateRebuttalResponse(concern, matchInfo) {
   directness = Math.max(0, Math.min(100, directness));
 
   // (b) Evidence Grounding (0..100)
-  let evidenceHits = 0;
-  for (const re of CONCRETE_EVIDENCE_PATTERNS) {
-    re.lastIndex = 0;
-    evidenceHits += (seg.match(re) || []).length;
-    re.lastIndex = 0;
-  }
+  const evidenceHits = countConcreteEvidenceHits(seg);
   const promiseHits = (seg.match(BARE_PROMISE_RE) || []).length;
   const barePromiseOnly = promiseHits > 0 && evidenceHits === 0;
 
@@ -262,12 +319,19 @@ export function simulateRebuttal({
   manuscript = null,
   reviewReport = null,
   rebuttalDraft = '',
+  globalResponse = '',
+  perSeatDrafts = null,
   venueSpec = null,
   model = 'mock/deterministic',
   maxBudgetUsd = 0.2,
   dryRun = false,
 } = {}) {
-  const draftText = String(rebuttalDraft || '');
+  const seatDraftMap = sanitizePerSeatDrafts(perSeatDrafts);
+  const effectiveGlobal = [String(globalResponse || '').trim(), String(rebuttalDraft || '').trim()].filter(Boolean).join('\n\n');
+  const seatDraftSections = seatDraftMap
+    ? Object.entries(seatDraftMap).map(([sid, txt]) => `### Response to ${sid}\n${txt}`).join('\n\n')
+    : '';
+  const draftText = [effectiveGlobal, seatDraftSections].filter(Boolean).join('\n\n');
   const draftTokensEst = Math.ceil(draftText.length / 4);
   const estimatedCostUsd = model === 'mock/deterministic' || String(model).startsWith('ollama/')
     ? 0
@@ -307,7 +371,21 @@ export function simulateRebuttal({
           : []
   );
 
-  const segments = splitRebuttalSegments(draftText);
+  const globalSegments = splitRebuttalSegments(effectiveGlobal).map((text) => ({ text, fromPerSeat: false }));
+  const allSegments = [
+    ...globalSegments,
+    ...(seatDraftMap
+      ? Object.entries(seatDraftMap).flatMap(([sid, txt]) => splitRebuttalSegments(txt).map((text) => ({ text, fromPerSeat: true, seatId: sid })))
+      : []),
+  ];
+
+  const getSegmentsForSeat = (seatId) => {
+    if (seatDraftMap && seatDraftMap[seatId]) {
+      const seatOnly = splitRebuttalSegments(seatDraftMap[seatId]).map((text) => ({ text, fromPerSeat: true, seatId }));
+      return { segments: [...seatOnly, ...globalSegments], dedicatedPerSeat: true };
+    }
+    return { segments: allSegments, dedicatedPerSeat: false };
+  };
 
   // 1. Collect EVERY sealed reviewer finding & AC decisive weakness
   const concerns = [];
@@ -348,7 +426,10 @@ export function simulateRebuttal({
 
   // 2. Audit every concern on the 4 axes
   const concernAudits = concerns.map((c) => {
-    const matchInfo = matchBestRebuttalSegment(c, segments);
+    const scoped = c.seatId === 'area-chair'
+      ? { segments: allSegments, dedicatedPerSeat: false }
+      : getSegmentsForSeat(c.seatId);
+    const matchInfo = matchBestRebuttalSegment(c, scoped.segments, { dedicatedPerSeat: scoped.dedicatedPerSeat });
     const evalRes = evaluateRebuttalResponse(c, matchInfo);
     return {
       source: c.source,
@@ -426,7 +507,8 @@ export function simulateRebuttal({
     }
 
     // Check flipIf satisfaction
-    const flipIfMatch = mg.flipIf ? matchBestRebuttalSegment({ summary: mg.flipIf, seatId: b.seatId }, segments) : null;
+    const scopedForFlip = getSegmentsForSeat(b.seatId);
+    const flipIfMatch = mg.flipIf ? matchBestRebuttalSegment({ summary: mg.flipIf, seatId: b.seatId }, scopedForFlip.segments, { dedicatedPerSeat: scopedForFlip.dedicatedPerSeat }) : null;
     const flipIfEval = flipIfMatch ? evaluateRebuttalResponse({ summary: mg.flipIf || '' }, flipIfMatch) : null;
     const flipIfSatisfied = Boolean(flipIfEval && flipIfEval.status === 'RESOLVED');
 
@@ -467,16 +549,36 @@ export function simulateRebuttal({
       cloned.venueNative.primaryRating = predictedVenueRating;
     }
 
+    const remainingIds = seatAudits.filter((a) => a.resolutionStatus !== 'RESOLVED').map((a) => a.findingId);
+    const barePromiseFound = seatAudits.some((a) => a.flags?.barePromiseOnly);
+    const simulatedReply = buildSimulatedReply({
+      resolvedIds: [...resolvedIds],
+      remainingIds,
+      stepDelta,
+      beforeNativeRating: beforeVenueRating,
+      afterNativeRating: predictedVenueRating,
+      origScore,
+      predictedScore,
+      backfireCount,
+      barePromiseFound,
+    });
+
     predictedBallots.push(cloned);
     seatMovements.push({
       seatId: b.seatId,
       roleTitle: b.roleTitle || b.seatId,
       confidence: conf,
+      flipIf: String(mg.flipIf || ''),
       beforeScore: origScore,
       predictedAfterScore: predictedScore,
       scoreStepsMoved: stepDelta,
       beforeVenueRating,
       predictedVenueRating,
+      beforeNativeRating: beforeVenueRating,
+      afterNativeRating: predictedVenueRating,
+      resolvedCount: resolvedIds.size,
+      totalConcerns: seatAudits.length,
+      simulatedReply,
       rationale,
       resolvedFindings: [...resolvedIds],
       remainingBlockers,
@@ -573,6 +675,7 @@ export function simulateRebuttal({
       : null,
     overallRebuttalScores,
     seatMovements,
+    seatSimulations: seatMovements.map((s) => ({ ...s })),
     concernAudits,
     remainingVetoBlockers,
     highLeverageNextSteps,

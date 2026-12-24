@@ -10,7 +10,12 @@ const EXCLUDED_DIRS = new Set([
   '.git',
   'node_modules',
   'research-staging',
+  'dist',
   '.local-data',
+]);
+
+const CJK_ALLOWLIST_FILES = new Set([
+  'src/ui/i18n.js',
 ]);
 
 const EXCLUDED_FILES = new Set([
@@ -231,12 +236,14 @@ function main() {
       fail('NO_CRLF', rel, `CRLF line ending detected at line ${line}.`);
     }
 
-    // (a) Zero CJK characters anywhere
-    const cjkMatch = CJK_RE.exec(text);
-    if (cjkMatch) {
-      const line = findLineNumber(text, cjkMatch.index);
-      const cp = 'U+' + cjkMatch[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
-      fail('ZERO_CJK', rel, `CJK/fullwidth character ${cp} detected at line ${line}.`);
+    // (a) Zero CJK characters anywhere (except explicit UI localization allowlist)
+    if (!CJK_ALLOWLIST_FILES.has(rel)) {
+      const cjkMatch = CJK_RE.exec(text);
+      if (cjkMatch) {
+        const line = findLineNumber(text, cjkMatch.index);
+        const cp = 'U+' + cjkMatch[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+        fail('ZERO_CJK', rel, `CJK/fullwidth character ${cp} detected at line ${line}.`);
+      }
     }
 
     // (d) Zero personal paths & API keys
@@ -355,7 +362,7 @@ function main() {
   } else {
     console.log(`[public-scan] Scanned ${textFiles.length} text files, syntax-checked ${syntaxChecked} .mjs files.`);
     if (failures.length === 0) {
-      console.log('[public-scan] PASS — 0 CJK, 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 delete APIs, 0 unsafe DOM sinks, 0 shell:true, plugin.json valid.');
+      console.log('[public-scan] PASS — 0 CJK (outside UI i18n allowlist), 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 delete APIs, 0 unsafe DOM sinks, 0 shell:true, plugin.json valid.');
     } else {
       console.error(`[public-scan] FAIL — ${failures.length} violation(s):`);
       for (const f of failures) {

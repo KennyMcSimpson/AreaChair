@@ -209,7 +209,10 @@ function renderDirectiveChip(doc, tag, attrStr, opts) {
 
   if (tag === 'QUOTE' && attrs.seq && /^\d+$/.test(attrs.seq)) {
     const seqNum = Number(attrs.seq);
-    const jumpBtn = makeEl(doc, 'button', 'quote-jump-btn', `Jump to #${seqNum}`);
+    const jumpLabel = typeof opts.formatJumpLabel === 'function'
+      ? opts.formatJumpLabel(seqNum)
+      : `Jump to #${seqNum}`;
+    const jumpBtn = makeEl(doc, 'button', 'quote-jump-btn', jumpLabel);
     jumpBtn.type = 'button';
     jumpBtn.dataset.seq = String(seqNum);
     if (typeof opts.onQuoteJump === 'function') {

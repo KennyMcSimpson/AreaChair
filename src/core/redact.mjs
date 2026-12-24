@@ -190,7 +190,7 @@ export function redactSecrets(text) {
  * Never mutates the input object; breaks circular references safely.
  */
 export function redactObject(obj) {
-  const seen = new WeakMap();
+  const ancestors = new WeakSet();
 
   function cloneValue(val) {
     if (val === null || val === undefined) return val;
@@ -217,29 +217,56 @@ export function redactObject(obj) {
       };
     }
 
-    if (seen.has(val)) {
+    if (ancestors.has(val)) {
       return '[Circular]';
     }
 
-    if (Array.isArray(val)) {
-      const arr = [];
-      seen.set(val, arr);
-      for (let i = 0; i < val.length; i += 1) {
-        arr.push(cloneValue(val[i]));
+    ancestors.add(val);
+    try {
+      if (Array.isArray(val)) {
+        const arr = [];
+        for (let i = 0; i < val.length; i += 1) {
+          arr.push(cloneValue(val[i]));
+        }
+        return arr;
       }
-      return arr;
-    }
 
-    if (val instanceof Map) {
+      if (val instanceof Map) {
+        const outObj = {};
+        for (const [k, v] of val.entries()) {
+          const keyStr = String(k);
+          if (FORBIDDEN_PROTO_KEYS.has(keyStr)) continue;
+          const nextVal = SENSITIVE_OBJECT_KEY_RE.test(keyStr) && typeof v === 'string' && v.length > 0 && !v.startsWith('[REDACTED:')
+            ? '[REDACTED:SECRET_FIELD]'
+            : cloneValue(v);
+          Object.defineProperty(outObj, keyStr, {
+            value: nextVal,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+        }
+        return outObj;
+      }
+
+      if (val instanceof Set) {
+        const arr = [];
+        for (const item of val.values()) {
+          arr.push(cloneValue(item));
+        }
+        return arr;
+      }
+
       const outObj = {};
-      seen.set(val, outObj);
-      for (const [k, v] of val.entries()) {
-        const keyStr = String(k);
-        if (FORBIDDEN_PROTO_KEYS.has(keyStr)) continue;
-        const nextVal = SENSITIVE_OBJECT_KEY_RE.test(keyStr) && typeof v === 'string' && v.length > 0 && !v.startsWith('[REDACTED:')
+      const keys = Object.keys(val);
+      for (const key of keys) {
+        if (FORBIDDEN_PROTO_KEYS.has(key)) continue;
+        const raw = val[key];
+        const nextVal = SENSITIVE_OBJECT_KEY_RE.test(key) && typeof raw === 'string' && raw.length > 0 && !raw.startsWith('[REDACTED:')
           ? '[REDACTED:SECRET_FIELD]'
-          : cloneValue(v);
-        Object.defineProperty(outObj, keyStr, {
+          : cloneValue(raw);
+        if (nextVal === undefined) continue;
+        Object.defineProperty(outObj, key, {
           value: nextVal,
           enumerable: true,
           writable: true,
@@ -247,35 +274,9 @@ export function redactObject(obj) {
         });
       }
       return outObj;
+    } finally {
+      ancestors.delete(val);
     }
-
-    if (val instanceof Set) {
-      const arr = [];
-      seen.set(val, arr);
-      for (const item of val.values()) {
-        arr.push(cloneValue(item));
-      }
-      return arr;
-    }
-
-    const outObj = {};
-    seen.set(val, outObj);
-    const keys = Object.keys(val);
-    for (const key of keys) {
-      if (FORBIDDEN_PROTO_KEYS.has(key)) continue;
-      const raw = val[key];
-      const nextVal = SENSITIVE_OBJECT_KEY_RE.test(key) && typeof raw === 'string' && raw.length > 0 && !raw.startsWith('[REDACTED:')
-        ? '[REDACTED:SECRET_FIELD]'
-        : cloneValue(raw);
-      if (nextVal === undefined) continue;
-      Object.defineProperty(outObj, key, {
-        value: nextVal,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    }
-    return outObj;
   }
 
   return cloneValue(obj);

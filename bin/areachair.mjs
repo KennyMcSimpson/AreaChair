@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,8 @@ import { diffVenues } from '../src/core/venue-diff.mjs';
 import { runTier0Preflight } from '../src/tier0/preflight.mjs';
 import { buildDossier } from '../src/council/dossier.mjs';
 import { selectSeats } from '../src/council/seats.mjs';
-import { checkOllamaReachable } from '../src/council/providers.mjs';
+import { checkOllamaReachable, listApiPresets } from '../src/council/providers.mjs';
+import { detectLocalAgents } from '../src/council/cli-runners.mjs';
 import { evaluateMathGate } from '../src/council/math-gate.mjs';
 import { runApiRoundtable } from '../src/roundtable/orchestrator.mjs';
 import {
@@ -52,13 +53,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-const PKG = readJsonSafe(path.join(REPO_ROOT, 'package.json'), { name: 'areachair', version: '0.1.0' });
-const VERSION = PKG?.version || '0.1.0';
+const PKG = readJsonSafe(path.join(REPO_ROOT, 'package.json'), { name: 'areachair', version: '0.2.0' });
+const VERSION = PKG?.version || '0.2.0';
 
 const BOOLEAN_FLAGS = new Set([
   'json',
   'tui',
   'demo',
+  'app',
   'no-open',
   'dry-run',
   'verify-citations',
@@ -74,6 +76,8 @@ const BOOLEAN_FLAGS = new Set([
 const VALUE_FLAGS = new Set([
   'case',
   'port',
+  'url',
+  'session',
   'html',
   'badge',
   'kind',
@@ -88,6 +92,9 @@ const VALUE_FLAGS = new Set([
   'roundtable',
   'model',
   'weak-model',
+  'base-url',
+  'api-key-env',
+  'seat-models',
   'max-budget-usd',
   'daily-cap-usd',
   'revision-of',
@@ -237,17 +244,21 @@ function printHelp() {
     '',
     'COMMANDS:',
     '  demo [--case ml-iclr|sys-osdi|sec-sp] [--tui] [--port <n>] [--no-open] [--html <f>] [--badge <f>] [--json]',
-    '  studio [--port 43930] [--demo] [--no-open] [--json]',
+    '  studio [--port 43930] [--demo] [--app] [--no-open] [--json]',
+    '  push-review --url <http://127.0.0.1:PORT> --session <id> --token <t> --file <review.json|-> [--json]',
+    '  agents [--json]',
     '  match <paper> [--kind all|conference|journal] [--subfield <id>] [--top 6] [--bib <f>] [--json]',
     '  check <paper> --venue <id> [--bib <f>] [--log <f>] [--code <dir>] [--verify-citations] [--extension] [--html <f>] [--badge <f>] [--json]',
     '  deai [<paper>] [--subfield <id>] [--venue <id>] [--mode scan|plan|audit-methods] [--json]',
     '  review <paper> --venue <id> [--tier fast|standard|deep|delta] [--roundtable none|api|embedded]',
-    '         [--model <p/m>] [--weak-model <p/m>] [--max-budget-usd <n>] [--daily-cap-usd <n>]',
+    '         [--model <p/m>] [--weak-model <p/m>] [--base-url <url>] [--api-key-env <ENV_VAR>]',
+    '         [--seat-models <json>] [--max-budget-usd <n>] [--daily-cap-usd <n>]',
     '         [--dry-run] [--revision-of <sha>] [--allow-recheck] [--force-past-tier0]',
     '         [--confirm-non-confidential] [--room <dir>] [--html <f>] [--badge <f>] [--json]',
     '  roundtable <init|join|status|wait|submit|advance|replay|export-pages> [--room <dir>] [--seat <id>]',
     '         [--token <t>] [--paper <f>] [--venue <id>] [--tier <t>] [--file <path|->] [--out <dir>] [--json]',
-    '  rebuttal <paper> --review <run.json> [--draft <rebuttal.md>] [--model <p/m>] [--max-budget-usd <n>] [--dry-run] [--json]',
+    '  rebuttal <paper> --review <run.json> [--draft <rebuttal.md>] [--model <p/m>] [--base-url <url>]',
+    '         [--api-key-env <ENV_VAR>] [--seat-models <json>] [--max-budget-usd <n>] [--dry-run] [--json]',
     '  diff <from-venue> <to-venue> [--json]',
     '  list [--subfield <id>] [--kind conference|journal] [--core A*|A] [--query <q>] [--json]',
     '  info <venue> [--json]',
@@ -484,13 +495,174 @@ function waitForShutdownSignal(closeFn) {
   });
 }
 
+function openStudioBrowser(url, { appMode = true } = {}) {
+  const spawnDetached = (exe, args) => {
+    try {
+      const child = spawn(exe, args, {
+        shell: false,
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  if (process.platform === 'win32') {
+    const pf86 = process.env['ProgramFiles(x86)'];
+    const pf = process.env.ProgramFiles;
+    const localApp = process.env.LOCALAPPDATA;
+
+    const edgeCandidates = [
+      pf86 ? path.join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe') : null,
+      pf ? path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe') : null,
+      localApp ? path.join(localApp, 'Microsoft', 'Edge', 'Application', 'msedge.exe') : null,
+    ].filter(Boolean);
+
+    const chromeCandidates = [
+      pf ? path.join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe') : null,
+      pf86 ? path.join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe') : null,
+      localApp ? path.join(localApp, 'Google', 'Chrome', 'Application', 'chrome.exe') : null,
+    ].filter(Boolean);
+
+    if (appMode) {
+      for (const exe of edgeCandidates) {
+        if (fs.existsSync(exe) && spawnDetached(exe, [`--app=${url}`, '--window-size=1400,920'])) {
+          return { opened: true, launcher: 'msedge-app', executable: exe };
+        }
+      }
+      for (const exe of chromeCandidates) {
+        if (fs.existsSync(exe) && spawnDetached(exe, [`--app=${url}`, '--window-size=1400,920'])) {
+          return { opened: true, launcher: 'chrome-app', executable: exe };
+        }
+      }
+    }
+
+    if (spawnDetached('explorer.exe', [url])) {
+      return { opened: true, launcher: 'explorer', executable: 'explorer.exe' };
+    }
+    return { opened: false, launcher: 'none', executable: null };
+  }
+
+  if (process.platform === 'darwin') {
+    if (appMode) {
+      const macApps = [
+        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      ];
+      for (const exe of macApps) {
+        if (fs.existsSync(exe) && spawnDetached(exe, [`--app=${url}`, '--window-size=1400,920'])) {
+          return { opened: true, launcher: 'chromium-app', executable: exe };
+        }
+      }
+    }
+    if (spawnDetached('open', [url])) {
+      return { opened: true, launcher: 'open', executable: 'open' };
+    }
+    return { opened: false, launcher: 'none', executable: null };
+  }
+
+  if (appMode) {
+    for (const exe of ['microsoft-edge', 'google-chrome', 'chromium', 'chromium-browser']) {
+      if (spawnDetached(exe, [`--app=${url}`, '--window-size=1400,920'])) {
+        return { opened: true, launcher: `${exe}-app`, executable: exe };
+      }
+    }
+  }
+  if (spawnDetached('xdg-open', [url])) {
+    return { opened: true, launcher: 'xdg-open', executable: 'xdg-open' };
+  }
+  return { opened: false, launcher: 'none', executable: null };
+}
+
+function parseApiConfigFromFlags(flags, { model = 'mock/deterministic', dryRun = false } = {}) {
+  const baseUrl = flags['base-url'] ? String(flags['base-url']).trim() : null;
+  const apiKeyEnv = flags['api-key-env'] ? String(flags['api-key-env']).trim() : null;
+  if (baseUrl && !/^https?:\/\//i.test(baseUrl)) {
+    throw makeCliError(`Flag --base-url must start with http:// or https://, got "${baseUrl}".`, 2, 'INVALID_BASE_URL');
+  }
+  if (apiKeyEnv && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(apiKeyEnv)) {
+    throw makeCliError(`Flag --api-key-env must be a valid environment variable name, got "${apiKeyEnv}".`, 2, 'INVALID_API_KEY_ENV');
+  }
+  if (!baseUrl && !apiKeyEnv) {
+    return null;
+  }
+  const cfg = {};
+  if (baseUrl) cfg.baseUrl = baseUrl;
+  if (apiKeyEnv) {
+    cfg.apiKeyEnv = apiKeyEnv;
+    const rawKey = process.env[apiKeyEnv];
+    if (typeof rawKey === 'string' && rawKey.trim().length > 0) {
+      cfg.apiKey = rawKey.trim();
+    } else {
+      const mLower = String(model || '').toLowerCase();
+      const isLocalModel = mLower.startsWith('mock/') || mLower.startsWith('ollama/') || mLower.startsWith('cli/');
+      const isLoopbackBase = Boolean(baseUrl && /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:\/|$)/i.test(baseUrl));
+      if (!dryRun && !isLocalModel && !isLoopbackBase) {
+        throw makeCliError(
+          `Environment variable ${apiKeyEnv} (specified via --api-key-env) is not set.`,
+          2,
+          'MISSING_API_KEY',
+        );
+      }
+    }
+  }
+  return cfg;
+}
+
+function parseSeatModelsFromFlags(flags) {
+  if (!flags['seat-models']) {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(String(flags['seat-models']));
+  } catch (err) {
+    throw makeCliError(
+      `Flag --seat-models must be a valid JSON object mapping seatId to model spec: ${err.message}`,
+      2,
+      'INVALID_SEAT_MODELS',
+    );
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw makeCliError('Flag --seat-models must be a JSON object mapping seatId to model spec.', 2, 'INVALID_SEAT_MODELS');
+  }
+  const out = Object.create(null);
+  for (const [k, v] of Object.entries(parsed)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (typeof v !== 'string' || !v.trim()) {
+      throw makeCliError(`Flag --seat-models entry "${k}" must be a non-empty model string.`, 2, 'INVALID_SEAT_MODELS');
+    }
+    out[k] = v.trim();
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 async function cmdStudio(flags) {
-  const port = flags.port !== undefined
+  const explicitPort = flags.port !== undefined;
+  const port = explicitPort
     ? parseFiniteNumber(flags.port, 'port', { integer: true, min: 0, max: 65535 })
     : 43930;
   const defaultDemoCase = flags.demo ? (flags.case || 'ml-iclr') : null;
   const { createStudioServer } = await import('../src/studio/server.mjs');
-  const handle = await createStudioServer({ port, host: '127.0.0.1', defaultDemoCase });
+
+  let handle;
+  try {
+    handle = await createStudioServer({ port, host: '127.0.0.1', defaultDemoCase });
+  } catch (err) {
+    if (!explicitPort && err && err.code === 'EADDRINUSE') {
+      handle = await createStudioServer({ port: 0, host: '127.0.0.1', defaultDemoCase });
+    } else {
+      throw err;
+    }
+  }
+
+  const shouldOpen = Boolean(flags.app) || !flags['no-open'];
+  const browser = shouldOpen
+    ? openStudioBrowser(handle.url, { appMode: Boolean(flags.app) || process.platform === 'win32' })
+    : { opened: false, launcher: 'suppressed', executable: null };
 
   if (flags.json) {
     printJson({
@@ -501,15 +673,90 @@ async function cmdStudio(flags) {
       url: handle.url,
       token: handle.token,
       defaultDemoCase,
+      appMode: Boolean(flags.app),
+      browser,
     });
   } else {
     process.stdout.write(`AreaChair Editorial Review Studio v${VERSION}\n`);
     process.stdout.write(`URL: ${handle.url}\n`);
     process.stdout.write('Security: 127.0.0.1 loopback only, strict CSP, ephemeral fragment token.\n');
+    if (browser.opened) {
+      process.stdout.write(`Opened via ${browser.launcher}.\n`);
+    }
     process.stdout.write('Press Ctrl+C to stop.\n');
   }
 
   await waitForShutdownSignal(handle.close);
+  return 0;
+}
+
+async function cmdAgents(flags) {
+  // 100% READ-ONLY discovery of local agent CLIs, Ollama models, and configured API env vars
+  const detected = await detectLocalAgents();
+  const apiPresets = listApiPresets();
+  const localAgents = Array.isArray(detected?.agents) ? detected.agents : [];
+  const ollamaModels = Array.isArray(detected?.ollamaModels) ? detected.ollamaModels : [];
+  const ollamaReachable = Boolean(detected?.ollamaReachable);
+
+  const payload = {
+    schemaVersion: '1.0.0',
+    ok: true,
+    readOnly: true,
+    version: VERSION,
+    detectedAt: detected?.detectedAt || new Date().toISOString(),
+    availableCount: Number(detected?.availableCount ?? localAgents.filter((a) => a.available).length),
+    agents: localAgents,
+    localAgents,
+    ollama: {
+      reachable: ollamaReachable,
+      models: ollamaModels,
+    },
+    ollamaModels,
+    apiPresets,
+  };
+
+  if (flags.json) {
+    printJson(payload);
+    return 0;
+  }
+
+  process.stdout.write(`AreaChair Local Agents & API Presets v${VERSION} (100% read-only)\n\n`);
+  process.stdout.write(`Local Agent CLIs (${payload.availableCount}/${localAgents.length} detected):\n`);
+  const cliHeader = `${'ID'.padEnd(14)} ${'NAME'.padEnd(18)} ${'STATUS'.padEnd(10)} ${'MODEL SPEC'.padEnd(20)} LOCATION`;
+  process.stdout.write(`  ${cliHeader}\n  ${'-'.repeat(cliHeader.length + 14)}\n`);
+  for (const agent of localAgents) {
+    const status = agent.available ? 'READY' : 'not found';
+    const modelSpec = agent.modelId || agent.defaultModel || `${agent.id}/...`;
+    const location = agent.shimPath || agent.executable || (agent.reachable ? 'http://127.0.0.1:11434' : '-');
+    process.stdout.write(
+      `  ${String(agent.id).padEnd(14)} ${String(agent.label || agent.id).slice(0, 17).padEnd(18)} ${status.padEnd(10)} ${String(modelSpec).slice(0, 19).padEnd(20)} ${location}\n`,
+    );
+  }
+
+  process.stdout.write('\nLocal Ollama Models:\n');
+  if (ollamaReachable && ollamaModels.length > 0) {
+    for (const m of ollamaModels) {
+      process.stdout.write(`  - ollama/${m}\n`);
+    }
+  } else if (ollamaReachable) {
+    process.stdout.write('  Reachable at 127.0.0.1:11434 (0 models pulled).\n');
+  } else {
+    process.stdout.write('  Ollama not running (optional local $0 inference).\n');
+  }
+
+  process.stdout.write(`\nAPI & OpenAI-Compatible Presets (${apiPresets.length}):\n`);
+  const apiHeader = `${'ID'.padEnd(14)} ${'PROVIDER'.padEnd(26)} ${'ENV VAR'.padEnd(22)} ${'ENV STATUS'.padEnd(12)} DEFAULT MODEL`;
+  process.stdout.write(`  ${apiHeader}\n  ${'-'.repeat(apiHeader.length + 12)}\n`);
+  for (const p of apiPresets) {
+    const name = String(p.label || p.name || p.id).slice(0, 25);
+    const envVar = String(p.envKey || p.envVar || p.apiKeyEnv || '-');
+    const envStatus = p.local ? 'local' : (p.configured || p.hasEnvKey ? 'SET' : (envVar === '-' ? 'optional' : 'unset'));
+    const defModel = String(p.exampleModel || p.defaultModel || '-');
+    process.stdout.write(
+      `  ${String(p.id).padEnd(14)} ${name.padEnd(26)} ${envVar.slice(0, 21).padEnd(22)} ${envStatus.padEnd(12)} ${defModel}\n`,
+    );
+  }
+
   return 0;
 }
 
@@ -722,13 +969,15 @@ async function cmdReview(positional, flags) {
 
   const model = flags.model ? String(flags.model) : 'mock/deterministic';
   const weakModel = flags['weak-model'] ? String(flags['weak-model']) : null;
+  const dryRun = Boolean(flags['dry-run']);
+  const apiConfig = parseApiConfigFromFlags(flags, { model, dryRun });
+  const seatModels = parseSeatModelsFromFlags(flags);
   const maxBudgetUsd = flags['max-budget-usd'] !== undefined
     ? parseFiniteNumber(flags['max-budget-usd'], 'max-budget-usd', { min: 0 })
     : 0.5;
   const dailyCapUsd = flags['daily-cap-usd'] !== undefined
     ? parseFiniteNumber(flags['daily-cap-usd'], 'daily-cap-usd', { min: 0 })
     : 5.0;
-  const dryRun = Boolean(flags['dry-run']);
   const allowRecheck = Boolean(flags['allow-recheck']);
   const forcePastTier0 = Boolean(flags['force-past-tier0']);
   const confirmNonConfidential = Boolean(flags['confirm-non-confidential']);
@@ -842,6 +1091,8 @@ async function cmdReview(positional, flags) {
     roundtableMode,
     model,
     weakModel,
+    apiConfig: apiConfig || undefined,
+    seatModels: seatModels || undefined,
     maxBudgetUsd,
     dailyCapUsd,
     dryRun,
@@ -1296,16 +1547,20 @@ async function cmdRebuttal(positional, flags) {
   const venueId = flags.venue || reviewReport?.venue?.id || null;
   const venueSpec = venueId ? getVenue(venueId) : null;
   const model = flags.model ? String(flags.model) : 'mock/deterministic';
+  const apiConfig = parseApiConfigFromFlags(flags, { model, dryRun: Boolean(flags['dry-run']) });
+  const seatModels = parseSeatModelsFromFlags(flags);
   const maxBudgetUsd = flags['max-budget-usd'] !== undefined
     ? parseFiniteNumber(flags['max-budget-usd'], 'max-budget-usd', { min: 0 })
     : 0.2;
 
-  const result = simulateRebuttal({
+  const result = await simulateRebuttal({
     manuscript,
     reviewReport,
     rebuttalDraft,
     venueSpec,
     model,
+    apiConfig: apiConfig || undefined,
+    seatModels: seatModels || undefined,
     maxBudgetUsd,
     dryRun: Boolean(flags['dry-run']),
   });
@@ -1618,6 +1873,95 @@ async function cmdDoctor(flags) {
   return ok ? 0 : 1;
 }
 
+async function cmdPushReview(flags) {
+  const rawUrl = String(flags.url || 'http://127.0.0.1:43930').trim();
+  const sessionId = String(flags.session || '').trim();
+  const importToken = String(flags.token || '').trim();
+
+  if (!sessionId) {
+    throw makeCliError('push-review requires --session <sessionId>.', 2, 'MISSING_SESSION');
+  }
+  if (!importToken) {
+    throw makeCliError('push-review requires --token <importToken>.', 2, 'MISSING_TOKEN');
+  }
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    throw makeCliError(`Invalid --url "${rawUrl}". Expected http://127.0.0.1:<port>.`, 2, 'INVALID_URL');
+  }
+  if (parsedUrl.protocol !== 'http:' || (parsedUrl.hostname !== '127.0.0.1' && parsedUrl.hostname !== 'localhost')) {
+    throw makeCliError(`push-review strictly refuses non-loopback target "${rawUrl}" (127.0.0.1 / localhost only).`, 2, 'NON_LOOPBACK_FORBIDDEN');
+  }
+
+  let rawText = '';
+  if (flags.file === '-') {
+    rawText = fs.readFileSync(0, 'utf8');
+  } else if (flags.file) {
+    assertSafePath(flags.file);
+    const abs = path.resolve(flags.file);
+    if (!fs.existsSync(abs)) {
+      throw makeCliError(`Review file not found: ${flags.file}`, 2, 'FILE_NOT_FOUND');
+    }
+    rawText = fs.readFileSync(abs, 'utf8');
+  } else if (flags.body) {
+    rawText = String(flags.body);
+  } else {
+    throw makeCliError('push-review requires --file <path|-> or --body <json>.', 2, 'MISSING_REVIEW_INPUT');
+  }
+
+  const endpoint = `${parsedUrl.origin}/api/host-import`;
+  let res;
+  try {
+    res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-AreaChair-Import-Token': importToken,
+      },
+      body: JSON.stringify({ sessionId, rawText }),
+    });
+  } catch (err) {
+    throw makeCliError(`Could not reach AreaChair Studio at ${parsedUrl.origin}: ${err?.message || 'connection failed'}`, 1, 'STUDIO_UNREACHABLE');
+  }
+
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { error: text };
+  }
+
+  if (!res.ok) {
+    throw makeCliError(data?.error || `Studio rejected import with HTTP ${res.status}`, res.status === 401 ? 1 : 2, data?.code || 'PUSH_FAILED');
+  }
+
+  const summary = {
+    schemaVersion: '1.0.0',
+    ok: true,
+    pushedToStudio: parsedUrl.origin,
+    sessionId,
+    runId: data.runId,
+    venue: data.venue?.name || data.venue?.id || 'n/a',
+    verdict: data.mathGate?.verdict || data.status,
+    venueNativeDecision: data.mathGate?.venueNativeDecision || data.status,
+    seatsCount: (data.r3FinalBallots || []).length,
+    revisionItems: (data.revisionPlan?.items || []).length,
+  };
+
+  if (flags.json) {
+    printJson(summary);
+  } else {
+    process.stdout.write(`Synced review live into AreaChair Studio (${parsedUrl.origin})\n`);
+    process.stdout.write(`  Venue:   ${summary.venue}\n`);
+    process.stdout.write(`  Verdict: ${summary.verdict} (${summary.venueNativeDecision})\n`);
+    process.stdout.write(`  Seats:   ${summary.seatsCount} blind ballots | ${summary.revisionItems} revision items\n`);
+  }
+  return 0;
+}
+
 function cmdInstall(positional, flags) {
   const host = positional[0];
   if (!host) {
@@ -1687,6 +2031,10 @@ async function main() {
       return cmdDemo(flags);
     case 'studio':
       return cmdStudio(flags);
+    case 'push-review':
+      return cmdPushReview(flags);
+    case 'agents':
+      return cmdAgents(flags);
     case 'match':
       return cmdMatch(rest, flags);
     case 'check':

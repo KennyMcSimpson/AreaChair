@@ -3,6 +3,9 @@ research-staging/
 .local-config.json
 .local-data/
 
+# Build outputs
+dist/
+
 # Dependencies & logs
 node_modules/
 *.log

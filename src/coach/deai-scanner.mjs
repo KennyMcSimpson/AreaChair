@@ -82,6 +82,42 @@ const EMPIRICAL_MARKER_SPECS = Object.freeze([
   { id: 'growing_interest', tier: 2, re: /\b(?:growing|increasing)\s+(?:interest|attention)\b/gi },
 ]);
 
+const SIGNAL_REWRITE_GUIDANCE = Object.freeze({
+  L1_EXCESS_POST2023_VERBS: 'Swap the promotional verb for a plain scientific verb (e.g., "study", "show", "test", "reduce", "isolate") and name the concrete mechanism or measured effect.',
+  L1_EXCESS_POST2023_ADJECTIVES: 'Delete evaluative adjectives/adverbs ("crucially", "meticulous", "pivotal", "intricate") and let the exact experimental delta, ablation, or theorem statement carry the weight.',
+  L1_EXCESS_METAPHOR_NOUNS: 'Replace journalistic metaphors ("tapestry", "landscape", "paradigm shift", "testament") with literal domain nouns naming the exact task, model family, or bottleneck.',
+  L1_TIER2_DRIFT_STACKING: 'Keep at most one standard verb where needed and rewrite the surrounding stacked drift terms ("leverage", "utilize", "facilitate", "enhance") with plain active verbs ("use", "allow", "improve", "cut").',
+  L1_COPULA_AVOIDANCE_PUFFERY: 'Replace inflated substitutes ("plays a crucial role in", "serves as a vital cornerstone") with "is" or a direct causal verb tied to a measured effect.',
+  L1_SEAMLESS_HYPE_COLLOCATIONS: 'Replace frictionless marketing phrases ("seamlessly integrates", "exhibits superior performance") with how the component attaches, its constraints, and the exact metric delta.',
+  L2_PROMOTIONAL_PARTICIPIAL_TAIL: 'Cut the trailing ", thereby enabling/underscoring..." clause or split it into a separate sentence stating a verifiable empirical result instead of a promotional gloss.',
+  L2_NOMINALIZATION_CHAIN: 'Unpack abstract noun shells ("facilitates the optimization of") into a concrete subject performing an active verb ("optimizes", "stabilizes", "cuts").',
+  L2_LOW_BURSTINESS_UNIFORM_CADENCE: 'Break the metronomic cadence: combine two closely linked setup sentences into one clause or isolate a crisp 8-12 word takeaway sentence with a concrete number or constraint.',
+  L2_STAGED_ANTITHETICAL_CONTRAST: 'Remove the theatrical "not just X, it is Y" frame and state the concrete mechanism or failure cause directly in a single declarative sentence.',
+  L2_FAKE_BALANCED_WHILE_OPENING: 'Replace repeated "While prior work..., challenges remain" openings with direct failure claims citing the exact baseline, condition, and drop.',
+  L2_TRIADIC_RULE_OF_THREE_SPAM: 'Cut abstract three-item benefit lists ("accuracy, efficiency, and scalability") down to the specific 1-2 quantities you actually measure and report.',
+  L2_SYNTACTIC_TEMPLATE_AND_OPENER_RECYCLING: 'Vary sentence openings by leading with the data artifact, equation, regime, or observed failure instead of repeating the same opening bigram.',
+  L2_EM_DASH_AND_REVEAL_COLON_CLUTTER: 'Replace clustered em-dashes, ASCII "---" splices, or theatrical reveal colons (": a crucial milestone") with periods, commas, or direct main clauses.',
+  L2_PARENTHETICAL_SUPPLEMENT_CLUTTER: 'Fold chatty parenthetical explanations or metric asides into the main sentence (keeping citations, math, acronyms, and CI/p-value tuples intact).',
+  L2_STACKED_SEMICOLONS: 'Split semicolon-chained clauses into crisp standalone sentences so each step carries a single clear technical idea.',
+  L2_INLINE_BOLD_BULLET_SPAM: 'Convert repetitive bold-lead bullet decks into analytical prose paragraphs (reserving one brief bullet list for Section 1 contributions if needed).',
+  L2_FLAT_VOICE_REGISTER_MISMATCH: 'Restore section-appropriate CS agency: use direct active "we" + plain verb in Abstract/Intro/Results/Limitations rather than stiff "the proposed framework demonstrates".',
+  L3_GRANDIOSE_MACRO_OPENING: 'Delete macro scene-setting ("In recent years...") and open straight with the concrete technical bottleneck, failure regime, or quantified cost.',
+  L3_ANNOUNCEMENT_THROAT_CLEARING: 'Remove meta-narration ("It is worth noting that...", "In this section we delve into...") and start directly with the finding, table pointer, or claim.',
+  L3_SYMMETRICAL_PARAGRAPH_TEMPLATE: 'Cut formulaic closing restatements ("Overall, these results demonstrate...") and end paragraphs on a concrete diagnostic observation, exception, or handoff.',
+  L3_CONNECTIVE_SCAFFOLD_STACKING: 'Remove redundant sentence-initial adverbs ("Furthermore,", "Moreover,", "Additionally,") and let logical cause-and-effect order carry transitions.',
+  L3_HOLLOW_SIGNIFICANCE_CONCLUSION: 'Replace generic conclusion filler ("lays a solid foundation", "opens new avenues") with a crisp summary of the verified result and one concrete open technical bottleneck.',
+  L3_DEFENSIVE_SELF_SABOTAGE_LIMITATIONS: 'Drop apologetic phrasing ("we must admit", "merely an initial step") and state the exact regime, assumption, or overhead bound plainly.',
+  L3_CONSULTANT_FENCE_SITTING_HEDGING: 'Replace empty both-sides hedging ("both have their merits") with the quantitative Pareto trade-off showing where each approach wins or loses.',
+  L4_UNGROUNDED_VAGUE_MOTIVATION: 'Anchor the opening motivation in one cited baseline failure case, formal barrier, or quantified bottleneck rather than broad adjectives.',
+  L4_CHRONOLOGICAL_LAUNDRY_LIST_RELATED_WORK: 'Group prior work along 2-3 technical assumptions or failure axes and end each theme with an explicit contrast sentence against your approach.',
+  L4_DECORATIVE_EQUATIONS_MATHINESS: 'Reference every labeled equation in prose/algorithm steps, define every symbol dimension, and replace decorative \\mathcal{Hype} wrappers with operational notation.',
+  L4_UNANALYZED_TABLE_NUMBER_DUMP: 'Stop reading back raw table cells; explain why gains arise, which subsets regress, and what variance or error inspection reveals.',
+  L4_MISSING_NEGATIVE_RESULTS_AND_FAILURE_MODES: 'Add at least one concrete negative result, overhead penalty, subgroup drop, or failure regime so claims stay bounded by evidence.',
+  L4_FABRICATED_STATS_OR_REFS: 'Verify every p-value, error bar, test name, citation, and count directly against raw source outputs before committing any edited prose.',
+  L4_VACUOUS_ABLATION_AND_WEAK_BASELINES: 'Pair each named component with a compute-matched ablation and recent strong baselines, replacing generic superiority slogans with exact deltas.',
+  L4_DISCONNECTED_INFOGRAPHIC_DIAGRAMS: 'Relabel generic diagram boxes with concrete tensor shapes, equation numbers, or algorithm lines that map 1-to-1 to the Method text.',
+});
+
 const LAYER_NAME_MAP = Object.freeze({
   layer_1_lexical: 'lexical',
   layer_2_syntactic_and_cadence: 'syntactic_cadence',
@@ -272,6 +308,24 @@ function computeMattr(tokens, windowSize = 50) {
   return sumTtr / (steps + 1);
 }
 
+function stripParentheticalMultiCitations(text) {
+  return String(text || '').replace(/\((?:[^()]|\((?:19|20)\d{2}[a-z]?\)){4,600}\)/g, (full) => {
+    const inner = full.slice(1, -1);
+    if (!inner.includes(';')) return full;
+    const parts = inner.split(';');
+    let yearPartCount = 0;
+    for (const part of parts) {
+      if (/(?<!\d)(?:19|20)\d{2}[a-z]?(?!\d)/.test(part)) {
+        yearPartCount += 1;
+      }
+    }
+    if (yearPartCount >= 2 || (yearPartCount >= 1 && parts.length === 2 && inner.length <= 120)) {
+      return ' ';
+    }
+    return full;
+  });
+}
+
 function computeStylometry(prose) {
   const tokens = tokenizeWords(prose);
   const totalWords = tokens.length;
@@ -296,7 +350,7 @@ function computeStylometry(prose) {
   const emDashCount = (prose.match(/\u2014|(?<!-)---(?!-)/g) || []).length;
   const enDashCount = (prose.match(/\u2013/g) || []).length;
   const colonCount = (prose.match(/(?<!\d):(?!\d|\/\/)/g) || []).length;
-  const semicolonCount = (prose.match(/;/g) || []).length;
+  const semicolonCount = (stripParentheticalMultiCitations(prose).match(/;/g) || []).length;
   const parensCount = (prose.match(/\(/g) || []).length;
   const weCount = (prose.match(FIRST_PERSON_WE_RE) || []).length;
   const passiveCount = (prose.match(PASSIVE_RE) || []).length;
@@ -406,19 +460,33 @@ function selectBaselineSlice(baselines, baselineSubfield, totalWords) {
     ? (sf.post2023_excerpts || baselines?.overall_fulltext_excerpts?.post2023_comparison || sf.post2023_abstracts || baselines?.overall_abstracts?.post2023_comparison || {})
     : (sf.post2023_abstracts || sf.post2023 || baselines?.overall_abstracts?.post2023_comparison || {});
   const llmComp = sf.llm_composite_per_10k_abstracts || {};
+  const ftAll = baselines?.overall_fulltext_excerpts?.composite_marker_rates?.llm_all_total_per_10k || {};
   return {
     scope: isFulltext ? 'fulltext' : 'abstract',
     pre,
     post,
     llmPrePer10k: isFulltext
-      ? (baselines?.overall_fulltext_excerpts?.composite_marker_rates?.pre2023?.llm_total_per_10k ?? 30.63)
-      : (llmComp.pre2023 ?? 42.02),
+      ? (ftAll.pre2023 ?? 30.628)
+      : (llmComp.pre2023 ?? 42.016),
     llmPostPer10k: isFulltext
-      ? (baselines?.overall_fulltext_excerpts?.composite_marker_rates?.post2023_comparison?.llm_total_per_10k ?? 38.11)
+      ? (ftAll.post2023_comparison ?? 38.105)
       : (llmComp.post2023_comparison ?? 66.49),
     corpusSizePre2023: baselines?.provenance?.verification?.pre2023_count ?? 656,
     corpusSizePost2023: baselines?.provenance?.verification?.post2023_count ?? 424,
   };
+}
+
+function buildTrendShift(metricId, preVal, postVal, manuscriptVal, flatEps = 0.02) {
+  const pre = typeof preVal === 'number' && Number.isFinite(preVal) ? round4(preVal) : null;
+  const post = typeof postVal === 'number' && Number.isFinite(postVal) ? round4(postVal) : null;
+  const manuscript = typeof manuscriptVal === 'number' && Number.isFinite(manuscriptVal) ? round4(manuscriptVal) : null;
+  let direction = 'flat';
+  if (pre !== null && post !== null) {
+    const diff = post - pre;
+    const tol = Math.max(flatEps, Math.abs(pre) * 0.02);
+    direction = Math.abs(diff) <= tol ? 'flat' : (diff > 0 ? 'up' : 'down');
+  }
+  return { metricId, pre2023: pre, post2023: post, manuscript, direction };
 }
 
 /**
@@ -460,6 +528,7 @@ export function scanDeAi(manuscript, opts = {}) {
 
   const preCvMean = base.pre.within_doc_sentence_cv?.mean ?? (base.scope === 'fulltext' ? 0.50 : 0.37);
   const preCvStd = base.pre.within_doc_sentence_cv?.std ?? 0.13;
+  const postCvMean = base.post.within_doc_sentence_cv?.mean ?? null;
   const cvZ = preCvStd > 0 ? round2((metrics.sentenceLengthBurstinessCv - preCvMean) / preCvStd) : 0;
   const cvStatus = metrics.sentenceCount >= 5 && metrics.sentenceLengthBurstinessCv < Math.max(0.24, preCvMean - 1.15 * preCvStd)
     ? 'TOO_UNIFORM'
@@ -515,6 +584,10 @@ export function scanDeAi(manuscript, opts = {}) {
     if (seenFindingKey.has(dedupKey)) return;
     seenFindingKey.add(dedupKey);
 
+    const rewriteGuidance = SIGNAL_REWRITE_GUIDANCE[signalId]
+      || 'Revise this passage into concrete, domain-grounded technical prose using plain active verbs while preserving all scientific facts.';
+    const patternExample = spec?.calibrated_human_rewrite || null;
+
     findings.push({
       id: `DEAI-${String(findings.length + 1).padStart(3, '0')}`,
       layer: layerKey,
@@ -524,7 +597,10 @@ export function scanDeAi(manuscript, opts = {}) {
       anchor,
       excerpt: cleanExcerpt.slice(0, 220),
       whyReviewersNotice: customWhy || spec?.description || 'Detected elevated AI stylistic pattern relative to pre-2023 CS norms.',
-      suggestedRewrite: customRewrite || spec?.calibrated_human_rewrite || 'Replace promotional phrasing with concrete technical statements and plain CS verbs.',
+      suggestedRewrite: customRewrite || rewriteGuidance,
+      rewriteGuidance,
+      patternExample,
+      isGeneralPatternExample: Boolean(patternExample),
       fidelityLocks: extractFidelityLocks(rawSpanForLocks || cleanExcerpt || ''),
     });
   };
@@ -675,8 +751,9 @@ export function scanDeAi(manuscript, opts = {}) {
         });
       }
 
-      // L2_STACKED_SEMICOLONS (exempting citation semicolons already stripped with \cite)
-      const paraSemicolons = (para.match(/;/g) || []).length;
+      // L2_STACKED_SEMICOLONS (exempting both stripped \cite and parenthetical multi-citation lists)
+      const proseWithoutMultiCites = stripParentheticalMultiCitations(para);
+      const paraSemicolons = (proseWithoutMultiCites.match(/;/g) || []).length;
       if (paraSemicolons >= 3 && para.length < 950) {
         pushFinding({
           signalId: 'L2_STACKED_SEMICOLONS',
@@ -947,6 +1024,7 @@ export function scanDeAi(manuscript, opts = {}) {
       sentenceLengthBurstinessCv: {
         manuscript: metrics.sentenceLengthBurstinessCv,
         pre2023Mean: preCvMean,
+        post2023Mean: postCvMean,
         pre2023Std: preCvStd,
         zScore: cvZ,
         status: cvStatus,
@@ -1013,6 +1091,22 @@ export function scanDeAi(manuscript, opts = {}) {
         post2023Mean: base.llmPostPer10k,
         status: aiRateStatus,
       },
+    },
+    post2023TrendSummary: {
+      pre2023PaperCount: base.corpusSizePre2023,
+      post2023PaperCount: base.corpusSizePost2023,
+      pre2023Window: '2019-2022 (<= 2022-11-30)',
+      post2023Window: '2024-2025',
+      subfield: baselineSubfield,
+      scope: base.scope,
+      shifts: [
+        buildTrendShift('burstiness', preCvMean, postCvMean, metrics.sentenceLengthBurstinessCv, 0.01),
+        buildTrendShift('guiraud', preGuiraud, postGuiraud, metrics.lexicalDiversityGuiraud, 0.1),
+        buildTrendShift('ai_markers', base.llmPrePer10k, base.llmPostPer10k, metrics.aiLexicalRatePer10k, 1.0),
+        buildTrendShift('em_dash', preEmDash, postEmDash, metrics.emDashPer1kWords, 0.05),
+        buildTrendShift('claim_hedge', preCH, postCH, metrics.claimToHedgeRatio, 0.05),
+        buildTrendShift('first_person_we', preWe, postWe, metrics.firstPersonWePer1k, 0.5),
+      ],
     },
     empiricalCaveats: [
       'Empirical finding (656 pre-2023 vs 424 post-2023 CS papers): isolated occurrences of "moreover" (5.79% pre-2023, lift 1.03x), "furthermore" (5.95%, lift 0.92x), "utilize" (4.88%, lift 1.04x), "robust" (10.06%, lift 0.91x), and single em-dashes (0.59 vs 0.48 per 1k, p=0.856) are native pre-2023 CS idioms and are NEVER flagged as sole AI proof.',

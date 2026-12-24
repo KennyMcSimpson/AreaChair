@@ -1,6 +1,201 @@
 import { redactSecrets } from '../core/redact.mjs';
 import { estimateTokens } from './dossier.mjs';
 import { DIMENSIONS_10 } from './seats.mjs';
+import { callLocalCli } from './cli-runners.mjs';
+
+export const API_PRESETS = Object.freeze({
+  deepseek: Object.freeze({
+    id: 'deepseek',
+    label: 'DeepSeek',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.deepseek.com/v1',
+    envKey: 'DEEPSEEK_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: true,
+    defaultModel: 'deepseek-chat',
+    models: Object.freeze(['deepseek-chat', 'deepseek-reasoner']),
+    exampleModel: 'deepseek/deepseek-chat',
+  }),
+  qwen: Object.freeze({
+    id: 'qwen',
+    label: 'Qwen (DashScope)',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    envKey: 'DASHSCOPE_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: true,
+    defaultModel: 'qwen-plus',
+    models: Object.freeze(['qwen-max', 'qwen-plus', 'qwen-turbo', 'qwq-plus']),
+    exampleModel: 'qwen/qwen-plus',
+  }),
+  kimi: Object.freeze({
+    id: 'kimi',
+    label: 'Kimi (Moonshot)',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.moonshot.cn/v1',
+    envKey: 'MOONSHOT_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: true,
+    defaultModel: 'moonshot-v1-32k',
+    models: Object.freeze(['kimi-k2-0711-preview', 'moonshot-v1-32k', 'moonshot-v1-128k']),
+    exampleModel: 'kimi/kimi-k2-0711-preview',
+  }),
+  zhipu: Object.freeze({
+    id: 'zhipu',
+    label: 'Zhipu GLM',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    envKey: 'ZHIPU_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: true,
+    defaultModel: 'glm-4-plus',
+    models: Object.freeze(['glm-4-plus', 'glm-4.5', 'glm-4-air']),
+    exampleModel: 'zhipu/glm-4-plus',
+  }),
+  minimax: Object.freeze({
+    id: 'minimax',
+    label: 'MiniMax',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.minimax.chat/v1',
+    envKey: 'MINIMAX_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: false,
+    defaultModel: 'MiniMax-Text-01',
+    models: Object.freeze(['MiniMax-M1', 'MiniMax-Text-01']),
+    exampleModel: 'minimax/MiniMax-M1',
+  }),
+  doubao: Object.freeze({
+    id: 'doubao',
+    label: 'Doubao (Volcengine Ark)',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    envKey: 'ARK_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: true,
+    defaultModel: 'doubao-1-5-pro-32k-250115',
+    models: Object.freeze(['doubao-1-5-pro-32k-250115', 'doubao-seed-1-6-250615']),
+    exampleModel: 'doubao/doubao-1-5-pro-32k-250115',
+  }),
+  siliconflow: Object.freeze({
+    id: 'siliconflow',
+    label: 'SiliconFlow',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.siliconflow.cn/v1',
+    envKey: 'SILICONFLOW_API_KEY',
+    local: false,
+    region: 'cn',
+    supportsPromptCache: false,
+    defaultModel: 'deepseek-ai/DeepSeek-V3',
+    models: Object.freeze([
+      'deepseek-ai/DeepSeek-V3',
+      'deepseek-ai/DeepSeek-R1',
+      'Qwen/Qwen2.5-72B-Instruct',
+    ]),
+    exampleModel: 'siliconflow/deepseek-ai/DeepSeek-V3',
+  }),
+  openrouter: Object.freeze({
+    id: 'openrouter',
+    label: 'OpenRouter',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    envKey: 'OPENROUTER_API_KEY',
+    local: false,
+    region: 'global',
+    supportsPromptCache: true,
+    defaultModel: 'anthropic/claude-sonnet-4.6',
+    models: Object.freeze([
+      'anthropic/claude-sonnet-4.6',
+      'openai/gpt-4.1-mini',
+      'deepseek/deepseek-chat',
+    ]),
+    exampleModel: 'openrouter/anthropic/claude-sonnet-4.6',
+  }),
+  openai: Object.freeze({
+    id: 'openai',
+    label: 'OpenAI',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.openai.com/v1',
+    envKey: 'OPENAI_API_KEY',
+    local: false,
+    region: 'global',
+    supportsPromptCache: true,
+    defaultModel: 'gpt-4.1-mini',
+    models: Object.freeze(['gpt-4.1-mini', 'gpt-4.1', 'gpt-4o', 'o4-mini']),
+    exampleModel: 'openai/gpt-4.1-mini',
+  }),
+  anthropic: Object.freeze({
+    id: 'anthropic',
+    label: 'Anthropic Messages API',
+    protocol: 'anthropic',
+    baseUrl: 'https://api.anthropic.com/v1',
+    envKey: 'ANTHROPIC_API_KEY',
+    local: false,
+    region: 'global',
+    supportsPromptCache: true,
+    defaultModel: 'claude-sonnet-4.6',
+    models: Object.freeze(['claude-sonnet-4.6', 'claude-haiku-4-5', 'claude-opus-4-6']),
+    exampleModel: 'anthropic/claude-sonnet-4.6',
+  }),
+  gemini: Object.freeze({
+    id: 'gemini',
+    label: 'Google Gemini API',
+    protocol: 'gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    envKey: 'GEMINI_API_KEY',
+    local: false,
+    region: 'global',
+    supportsPromptCache: true,
+    defaultModel: 'gemini-2.5-flash',
+    models: Object.freeze(['gemini-2.5-flash', 'gemini-2.5-pro']),
+    exampleModel: 'gemini/gemini-2.5-flash',
+  }),
+  ollama: Object.freeze({
+    id: 'ollama',
+    label: 'Local Ollama',
+    protocol: 'ollama',
+    baseUrl: 'http://127.0.0.1:11434',
+    envKey: null,
+    local: true,
+    region: 'local',
+    supportsPromptCache: false,
+    defaultModel: 'qwen2.5:14b',
+    models: Object.freeze([]),
+    exampleModel: 'ollama/qwen2.5:14b',
+  }),
+  custom: Object.freeze({
+    id: 'custom',
+    label: 'Custom OpenAI-Compatible',
+    protocol: 'openai-compatible',
+    baseUrl: '',
+    envKey: 'CUSTOM_OPENAI_API_KEY',
+    local: false,
+    region: 'custom',
+    supportsPromptCache: false,
+    requiresBaseUrl: true,
+    defaultModel: 'custom-model',
+    models: Object.freeze([]),
+    exampleModel: 'custom/my-model',
+  }),
+});
+
+const OPENAI_COMPAT_PROVIDERS = new Set([
+  'openai',
+  'deepseek',
+  'openrouter',
+  'qwen',
+  'kimi',
+  'zhipu',
+  'minimax',
+  'doubao',
+  'siliconflow',
+  'custom',
+]);
 
 const PROVIDER_METADATA = Object.freeze([
   Object.freeze({
@@ -11,6 +206,15 @@ const PROVIDER_METADATA = Object.freeze([
     costUsdPer1M: 0,
     supportsPromptCache: false,
     exampleModel: 'mock/deterministic'
+  }),
+  Object.freeze({
+    id: 'cli',
+    name: 'Local Agent CLI (BYOS)',
+    envVar: null,
+    local: true,
+    costUsdPer1M: 0,
+    supportsPromptCache: false,
+    exampleModel: 'cli/claude-code'
   }),
   Object.freeze({
     id: 'ollama',
@@ -54,12 +258,68 @@ const PROVIDER_METADATA = Object.freeze([
     exampleModel: 'deepseek/deepseek-chat'
   }),
   Object.freeze({
+    id: 'qwen',
+    name: 'Qwen (DashScope)',
+    envVar: 'DASHSCOPE_API_KEY',
+    local: false,
+    supportsPromptCache: true,
+    exampleModel: 'qwen/qwen-plus'
+  }),
+  Object.freeze({
+    id: 'kimi',
+    name: 'Kimi (Moonshot)',
+    envVar: 'MOONSHOT_API_KEY',
+    local: false,
+    supportsPromptCache: true,
+    exampleModel: 'kimi/kimi-k2-0711-preview'
+  }),
+  Object.freeze({
+    id: 'zhipu',
+    name: 'Zhipu GLM',
+    envVar: 'ZHIPU_API_KEY',
+    local: false,
+    supportsPromptCache: true,
+    exampleModel: 'zhipu/glm-4-plus'
+  }),
+  Object.freeze({
+    id: 'minimax',
+    name: 'MiniMax',
+    envVar: 'MINIMAX_API_KEY',
+    local: false,
+    supportsPromptCache: false,
+    exampleModel: 'minimax/MiniMax-M1'
+  }),
+  Object.freeze({
+    id: 'doubao',
+    name: 'Doubao (Volcengine Ark)',
+    envVar: 'ARK_API_KEY',
+    local: false,
+    supportsPromptCache: true,
+    exampleModel: 'doubao/doubao-1-5-pro-32k-250115'
+  }),
+  Object.freeze({
+    id: 'siliconflow',
+    name: 'SiliconFlow',
+    envVar: 'SILICONFLOW_API_KEY',
+    local: false,
+    supportsPromptCache: false,
+    exampleModel: 'siliconflow/deepseek-ai/DeepSeek-V3'
+  }),
+  Object.freeze({
     id: 'openrouter',
     name: 'OpenRouter API',
     envVar: 'OPENROUTER_API_KEY',
     local: false,
     supportsPromptCache: true,
     exampleModel: 'openrouter/anthropic/claude-sonnet-4.6'
+  }),
+  Object.freeze({
+    id: 'custom',
+    name: 'Custom OpenAI-Compatible',
+    envVar: 'CUSTOM_OPENAI_API_KEY',
+    local: false,
+    supportsPromptCache: false,
+    exampleModel: 'custom/my-model'
   })
 ]);
 
@@ -68,10 +328,41 @@ const ENV_KEY_MAP = Object.freeze({
   anthropic: 'ANTHROPIC_API_KEY',
   gemini: 'GEMINI_API_KEY',
   deepseek: 'DEEPSEEK_API_KEY',
-  openrouter: 'OPENROUTER_API_KEY'
+  qwen: 'DASHSCOPE_API_KEY',
+  kimi: 'MOONSHOT_API_KEY',
+  zhipu: 'ZHIPU_API_KEY',
+  minimax: 'MINIMAX_API_KEY',
+  doubao: 'ARK_API_KEY',
+  siliconflow: 'SILICONFLOW_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
+  custom: 'CUSTOM_OPENAI_API_KEY'
 });
 
 const OVERCLAIM_RE = /\b(universally|completely solves?|solves?\s+all|unprecedented|always outperforms?|eliminates?\s+all|provably optimal for all)\b/i;
+
+export function listApiPresets() {
+  return Object.values(API_PRESETS).map((preset) => {
+    const hasEnvKey = Boolean(
+      preset.envKey && typeof process.env[preset.envKey] === 'string' && process.env[preset.envKey].trim().length > 0
+    );
+    return {
+      id: preset.id,
+      label: preset.label,
+      protocol: preset.protocol,
+      baseUrl: preset.baseUrl,
+      envKey: preset.envKey,
+      local: Boolean(preset.local),
+      region: preset.region,
+      supportsPromptCache: Boolean(preset.supportsPromptCache),
+      requiresBaseUrl: Boolean(preset.requiresBaseUrl),
+      defaultModel: preset.defaultModel,
+      models: [...preset.models],
+      exampleModel: preset.exampleModel,
+      hasEnvKey,
+      configured: preset.local ? true : hasEnvKey,
+    };
+  });
+}
 
 export function listSupportedProviders() {
   return PROVIDER_METADATA.map((item) => ({
@@ -991,11 +1282,90 @@ function buildCalibratedMockResponse(mockContext, userPrompt) {
   return JSON.stringify(buildCalibratedMockBallot(mockContext || {}));
 }
 
-function getRequiredApiKey(provider) {
-  const envName = ENV_KEY_MAP[provider];
+function validateHttpBaseUrl(rawUrl, fieldName = 'baseUrl', secretsToRedact = []) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    const err = new Error(`Missing required ${fieldName}.`);
+    err.code = 'INVALID_BASE_URL';
+    err.exitCode = 2;
+    throw err;
+  }
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl.trim());
+  } catch {
+    const err = new Error(`Invalid ${fieldName}: must be a valid http:// or https:// URL.`);
+    err.code = 'INVALID_BASE_URL';
+    err.exitCode = 2;
+    throw err;
+  }
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    const safeProto = scrubProviderSecrets(parsedUrl.protocol, secretsToRedact);
+    const err = new Error(`Forbidden ${fieldName} protocol "${safeProto}": only http:// and https:// are allowed.`);
+    err.code = 'INVALID_BASE_URL';
+    err.exitCode = 2;
+    throw err;
+  }
+  if (parsedUrl.username || parsedUrl.password) {
+    const err = new Error(`Forbidden credentials embedded in ${fieldName}. Pass apiKey separately.`);
+    err.code = 'INVALID_BASE_URL';
+    err.exitCode = 2;
+    throw err;
+  }
+  return parsedUrl.toString().replace(/\/+$/, '');
+}
+
+function isLoopbackUrl(validUrl) {
+  try {
+    const host = new URL(validUrl).hostname.toLowerCase();
+    return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
+function resolveOpenAiChatEndpoint(rawBaseUrl, secretsToRedact = []) {
+  const clean = validateHttpBaseUrl(rawBaseUrl, 'baseUrl', secretsToRedact);
+  if (/\/chat\/completions$/i.test(clean)) return clean;
+  return `${clean}/chat/completions`;
+}
+
+function resolveProviderConfigOverride(provider, apiConfig) {
+  if (!apiConfig || typeof apiConfig !== 'object' || Array.isArray(apiConfig)) {
+    return { baseUrl: null, apiKey: null, customCliPaths: null };
+  }
+  const perProvider = apiConfig.providers
+    && typeof apiConfig.providers === 'object'
+    && Object.prototype.hasOwnProperty.call(apiConfig.providers, provider)
+    && apiConfig.providers[provider]
+    && typeof apiConfig.providers[provider] === 'object'
+    ? apiConfig.providers[provider]
+    : null;
+
+  const baseUrl = typeof perProvider?.baseUrl === 'string' && perProvider.baseUrl.trim()
+    ? perProvider.baseUrl.trim()
+    : (typeof apiConfig.baseUrl === 'string' && apiConfig.baseUrl.trim() ? apiConfig.baseUrl.trim() : null);
+
+  const apiKey = typeof perProvider?.apiKey === 'string' && perProvider.apiKey.trim()
+    ? perProvider.apiKey.trim()
+    : (typeof apiConfig.apiKey === 'string' && apiConfig.apiKey.trim() ? apiConfig.apiKey.trim() : null);
+
+  const customCliPaths = apiConfig.customCliPaths && typeof apiConfig.customCliPaths === 'object' && !Array.isArray(apiConfig.customCliPaths)
+    ? apiConfig.customCliPaths
+    : null;
+
+  return { baseUrl, apiKey, customCliPaths };
+}
+
+function getRequiredApiKey(provider, apiConfig = null, { allowEmpty = false } = {}) {
+  const override = resolveProviderConfigOverride(provider, apiConfig);
+  if (override.apiKey) {
+    return override.apiKey;
+  }
+  const envName = Object.prototype.hasOwnProperty.call(ENV_KEY_MAP, provider) ? ENV_KEY_MAP[provider] : null;
   if (!envName) return null;
   const val = process.env[envName];
   if (!val || !val.trim()) {
+    if (allowEmpty) return null;
     const err = new Error(`Missing required environment variable ${envName} for provider "${provider}".`);
     err.code = 'MISSING_API_KEY';
     err.exitCode = 2;
@@ -1043,20 +1413,23 @@ export async function callProvider({
   user = '',
   maxTokens = 2048,
   temperature = 0.2,
-  timeoutMs = 45_000,
+  timeoutMs = undefined,
   mockContext = null,
-  confirmNonConfidential = false
+  confirmNonConfidential = false,
+  apiConfig = null
 } = {}) {
   const started = Date.now();
   const parsed = parseModelSpec(model);
   const { provider, modelId, isFreeEndpoint } = parsed;
+  const httpTimeoutMs = Number.isFinite(timeoutMs) ? Number(timeoutMs) : 45_000;
+  const cliTimeoutMs = Number.isFinite(timeoutMs) ? Number(timeoutMs) : 120_000;
 
   // Privacy circuit breaker: block OpenRouter :free cloud endpoints unless explicitly confirmed non-confidential
   if (isFreeEndpoint && confirmNonConfidential !== true) {
     const err = new Error(
       `Refusing to send manuscript to non-confidential free cloud endpoint "${model}". ` +
       'Free cloud routers may retain or train on submitted double-blind manuscripts. ' +
-      'Use mock/deterministic, local ollama/<model>, a paid zero-retention API, or pass --confirm-non-confidential explicitly.'
+      'Use mock/deterministic, local ollama/<model>, local cli/<runner>, a paid zero-retention API, or pass --confirm-non-confidential explicitly.'
     );
     err.code = 'PRIVACY_CONFIRM_REQUIRED';
     err.exitCode = 3;
@@ -1087,11 +1460,57 @@ export async function callProvider({
     };
   }
 
+  const override = resolveProviderConfigOverride(provider, apiConfig);
+
+  if (provider === 'cli') {
+    const parts = String(modelId || '').trim().split(/[/:]/).filter(Boolean);
+    const runnerId = (parts[0] || '').toLowerCase();
+    const subModel = parts.length > 1 ? parts.slice(1).join('/') : undefined;
+    const customBinary = override.customCliPaths
+      && Object.prototype.hasOwnProperty.call(override.customCliPaths, runnerId)
+      ? override.customCliPaths[runnerId]
+      : undefined;
+
+    const cliRes = await callLocalCli({
+      runnerId,
+      prompt: combinedUser,
+      system,
+      timeoutMs: cliTimeoutMs,
+      customBinary,
+      model: subModel,
+    });
+    const repaired = repairJsonLocally(cliRes.text);
+    const inputTokens = estimateTokens(`${system}\n${combinedUser}`);
+    const outputTokens = estimateTokens(cliRes.text);
+    return {
+      provider: 'cli',
+      runnerId: cliRes.runnerId,
+      executable: cliRes.executable,
+      model: parsed.raw,
+      text: cliRes.text,
+      parsedJson: repaired.ok ? repaired.data : null,
+      jsonRepaired: repaired.repaired,
+      repairsApplied: repaired.repairsApplied,
+      costUsd: 0,
+      usage: {
+        inputTokens,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+        outputTokens
+      },
+      latencyMs: cliRes.latencyMs
+    };
+  }
+
+  const secretBag = [];
+  if (override.apiKey) secretBag.push(override.apiKey);
+
   let text = '';
   let usage = { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 };
 
   if (provider === 'ollama') {
-    const baseUrl = String(process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+    const rawBase = override.baseUrl || process.env.OLLAMA_HOST || 'http://127.0.0.1:11434';
+    const baseUrl = validateHttpBaseUrl(rawBase, 'ollama baseUrl', secretBag);
     const messages = [];
     if (system) messages.push({ role: 'system', content: system });
     messages.push({ role: 'user', content: combinedUser });
@@ -1107,7 +1526,8 @@ export async function callProvider({
           options: { temperature, num_predict: maxTokens }
         })
       },
-      timeoutMs
+      httpTimeoutMs,
+      secretBag
     );
     text = String(data?.message?.content || '');
     usage = {
@@ -1117,7 +1537,13 @@ export async function callProvider({
       outputTokens: Number(data?.eval_count || estimateTokens(text))
     };
   } else if (provider === 'anthropic') {
-    const apiKey = getRequiredApiKey('anthropic');
+    const apiKey = getRequiredApiKey('anthropic', apiConfig);
+    if (apiKey) secretBag.push(apiKey);
+    const baseUrl = validateHttpBaseUrl(override.baseUrl || API_PRESETS.anthropic.baseUrl, 'baseUrl', secretBag);
+    const endpoint = /\/messages$/i.test(baseUrl)
+      ? baseUrl
+      : (/\/v1$/i.test(baseUrl) ? `${baseUrl}/messages` : `${baseUrl}/v1/messages`);
+
     const systemBlocks = system
       ? [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }]
       : undefined;
@@ -1129,7 +1555,7 @@ export async function callProvider({
       userBlocks.push({ type: 'text', text: user || combinedUser });
     }
     const data = await fetchJsonStrict(
-      'https://api.anthropic.com/v1/messages',
+      endpoint,
       {
         method: 'POST',
         headers: {
@@ -1145,8 +1571,8 @@ export async function callProvider({
           messages: [{ role: 'user', content: userBlocks }]
         })
       },
-      timeoutMs,
-      [apiKey]
+      httpTimeoutMs,
+      secretBag
     );
     text = Array.isArray(data?.content)
       ? data.content.filter((b) => b?.type === 'text').map((b) => b.text).join('\n')
@@ -1161,18 +1587,20 @@ export async function callProvider({
       cacheWriteTokens: cacheCreate,
       outputTokens: Number(u.output_tokens || estimateTokens(text))
     };
-  } else if (provider === 'openai' || provider === 'deepseek' || provider === 'openrouter') {
-    const apiKey = getRequiredApiKey(provider);
-    const endpoint = provider === 'openai'
-      ? 'https://api.openai.com/v1/chat/completions'
-      : provider === 'deepseek'
-        ? 'https://api.deepseek.com/chat/completions'
-        : 'https://openrouter.ai/api/v1/chat/completions';
+  } else if (OPENAI_COMPAT_PROVIDERS.has(provider)) {
+    const preset = Object.prototype.hasOwnProperty.call(API_PRESETS, provider) ? API_PRESETS[provider] : null;
+    const rawBaseUrl = override.baseUrl || preset?.baseUrl || '';
+    const endpoint = resolveOpenAiChatEndpoint(rawBaseUrl, secretBag);
+    const allowKeylessLocalCustom = provider === 'custom' && isLoopbackUrl(endpoint);
+    const apiKey = getRequiredApiKey(provider, apiConfig, { allowEmpty: allowKeylessLocalCustom });
+    if (apiKey) secretBag.push(apiKey);
 
     const headers = {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`
+      'Content-Type': 'application/json'
     };
+    if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
     if (provider === 'openrouter') {
       headers['HTTP-Referer'] = 'https://github.com/KennyMcSimpson/AreaChair';
       headers['X-Title'] = 'AreaChair';
@@ -1194,8 +1622,8 @@ export async function callProvider({
           temperature
         })
       },
-      timeoutMs,
-      [apiKey]
+      httpTimeoutMs,
+      secretBag
     );
 
     text = String(data?.choices?.[0]?.message?.content || '');
@@ -1212,8 +1640,10 @@ export async function callProvider({
       outputTokens: Number(u.completion_tokens || estimateTokens(text))
     };
   } else if (provider === 'gemini') {
-    const apiKey = getRequiredApiKey('gemini');
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+    const apiKey = getRequiredApiKey('gemini', apiConfig);
+    if (apiKey) secretBag.push(apiKey);
+    const baseUrl = validateHttpBaseUrl(override.baseUrl || API_PRESETS.gemini.baseUrl, 'baseUrl', secretBag);
+    const url = `${baseUrl}/models/${encodeURIComponent(modelId)}:generateContent`;
     const body = {
       contents: [{ role: 'user', parts: [{ text: combinedUser }] }],
       generationConfig: { temperature, maxOutputTokens: maxTokens }
@@ -1231,8 +1661,8 @@ export async function callProvider({
         },
         body: JSON.stringify(body)
       },
-      timeoutMs,
-      [apiKey]
+      httpTimeoutMs,
+      secretBag
     );
     const parts = data?.candidates?.[0]?.content?.parts || [];
     text = parts.map((p) => p?.text || '').join('\n');

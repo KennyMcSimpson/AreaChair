@@ -44,6 +44,7 @@ const ANTIGRAVITY_WHITELIST_KEYS = Object.freeze([
 const EXCLUDED_TOP_ENTRIES = new Set([
   '.git',
   '.github',
+  'dist',
   'research-staging',
   'node_modules',
   '.local-config.json',

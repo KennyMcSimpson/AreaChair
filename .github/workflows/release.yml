@@ -1,0 +1,63 @@
+name: AreaChair Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    name: Build Standalone Windows Executable
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run full verification gates
+        run: npm run check
+
+      - name: Build and verify standalone AreaChair-win-x64.exe
+        run: node scripts/build-exe.mjs --out dist/AreaChair-win-x64.exe
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -Path dist/AreaChair-win-x64.exe).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText(
+            (Join-Path (Get-Location) 'dist/AreaChair-win-x64.exe.sha256'),
+            "$hash  AreaChair-win-x64.exe`n",
+            (New-Object System.Text.UTF8Encoding($false))
+          )
+
+      - name: Upload executable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AreaChair-win-x64
+          path: |
+            dist/AreaChair-win-x64.exe
+            dist/AreaChair-win-x64.exe.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub Release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          gh release view "$env:TAG_NAME" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "$env:TAG_NAME" dist/AreaChair-win-x64.exe dist/AreaChair-win-x64.exe.sha256 --clobber
+          } else {
+            gh release create "$env:TAG_NAME" dist/AreaChair-win-x64.exe dist/AreaChair-win-x64.exe.sha256 --generate-notes --title "AreaChair $env:TAG_NAME"
+          }

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
+import { redactSecrets } from '../core/redact.mjs';
 import { createStudioRouter } from './routes.mjs';
 
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MiB hard cap
@@ -219,8 +220,13 @@ export async function createStudioServer({
 
   const token = crypto.randomBytes(24).toString('hex');
   const sseHub = createSseHub();
-  const router = createStudioRouter({ defaultDemoCase, sseHub, rootDir });
   let boundPort = Number(port);
+  const router = createStudioRouter({
+    defaultDemoCase,
+    sseHub,
+    rootDir,
+    getBaseUrl: () => `http://${safeHost}:${boundPort}`,
+  });
 
   const server = http.createServer(async (req, res) => {
     applySecurityHeaders(res);
@@ -255,14 +261,36 @@ export async function createStudioServer({
       return;
     }
 
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(req.url || '/', `http://127.0.0.1:${boundPort}`);
+    } catch {
+      sendErrorJson(res, 400, 'Malformed request URL.', 'INVALID_URL');
+      return;
+    }
+
     // 5. Ephemeral per-session bearer token + Content-Type + 10 MiB body cap on POST
     let jsonBody = null;
+    let authMode = 'none';
+    let suppliedImportToken = null;
     if (isMutating) {
       const suppliedToken = req.headers['x-areachair-token'];
-      if (!timingSafeTokenMatch(token, suppliedToken)) {
+      const hasMasterAuth = timingSafeTokenMatch(token, suppliedToken);
+      const importHeader = typeof req.headers['x-areachair-import-token'] === 'string'
+        ? req.headers['x-areachair-import-token'].trim()
+        : '';
+      const hasScopedImportAuth = !hasMasterAuth
+        && parsedUrl.pathname === '/api/host-import'
+        && Boolean(importHeader)
+        && typeof router.hasImportToken === 'function'
+        && router.hasImportToken(importHeader);
+
+      if (!hasMasterAuth && !hasScopedImportAuth) {
         sendErrorJson(res, 401, 'Unauthorized: missing or invalid X-AreaChair-Token header.', 'UNAUTHORIZED');
         return;
       }
+      authMode = hasMasterAuth ? 'master' : 'scoped-import';
+      suppliedImportToken = hasScopedImportAuth ? importHeader : null;
 
       const contentType = String(req.headers['content-type'] || '').trim().toLowerCase();
       if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
@@ -284,23 +312,17 @@ export async function createStudioServer({
       }
     }
 
-    let parsedUrl;
-    try {
-      parsedUrl = new URL(req.url || '/', `http://127.0.0.1:${boundPort}`);
-    } catch {
-      sendErrorJson(res, 400, 'Malformed request URL.', 'INVALID_URL');
-      return;
-    }
-
     try {
       await router(req, res, {
         pathname: parsedUrl.pathname,
         searchParams: parsedUrl.searchParams,
         jsonBody,
+        authMode,
+        suppliedImportToken,
       });
     } catch (err) {
       if (!res.headersSent) {
-        sendErrorJson(res, 500, err?.message || 'Internal Studio server error.', 'INTERNAL_ERROR');
+        sendErrorJson(res, 500, redactSecrets(err?.message || 'Internal Studio server error.'), 'INTERNAL_ERROR');
       } else if (!res.writableEnded) {
         res.end();
       }
