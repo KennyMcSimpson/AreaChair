@@ -817,8 +817,17 @@ function extractTextFromPdfContentStream(content, cmap) {
       continue;
     }
 
-    if (ch === 'T' && (content[i + 1] === 'd' || content[i + 1] === 'D' || content[i + 1] === '*')) {
-      chunks.push(' ');
+    if (ch === 'T' && content[i + 1] === '*') {
+      chunks.push('\n');
+      i += 2;
+      continue;
+    }
+
+    if (ch === 'T' && (content[i + 1] === 'd' || content[i + 1] === 'D')) {
+      const before = content.slice(Math.max(0, i - 40), i);
+      const tdMatch = /(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$/.exec(before);
+      const ty = tdMatch ? Math.abs(parseFloat(tdMatch[2])) : 0;
+      chunks.push(ty > 0.01 ? '\n' : ' ');
       i += 2;
       continue;
     }
@@ -1162,11 +1171,24 @@ function parsePdfBuffer(buf, opts = {}) {
     const extractedChunks = [];
     for (const st of streams) {
       if (st.includes('BT')) {
-        const piece = extractTextFromPdfContentStream(st, cmap);
-        if (piece.trim().length > 0) extractedChunks.push(piece);
+        const piece = extractTextFromPdfContentStream(st, cmap)
+          .replace(/\r\n/g, '\n')
+          .replace(/[ \t]+\n/g, '\n')
+          .replace(/[ \t]{2,}/g, ' ')
+          .trim();
+        if (piece.length > 0) extractedChunks.push(piece);
       }
     }
-    extractedText = extractedChunks.join('\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (
+      extractedChunks.length > 1 &&
+      exactPdfPages > 1 &&
+      Math.abs(extractedChunks.length - exactPdfPages) <= 2
+    ) {
+      bodyPdfPages = detectPdfBodyPagesFromFormFeeds(extractedChunks);
+    }
+    extractedText = stripSequentialMarginLineNumbers(
+      extractedChunks.join('\n\n').replace(/\n{3,}/g, '\n\n').trim(),
+    );
     if (!extractedText) {
       warnings.push('PDF contained minimal extractable text (may be scanned images or custom font encoding).');
     }

@@ -302,9 +302,13 @@ export function parseNpmCmdShim(cmdFilePath) {
       if (!rel || rel.startsWith('/') || rel.startsWith('\\') || UNSAFE_SHIM_REL_RE.test(rel)) {
         continue;
       }
+      const normalizedRel = rel.replace(/\\/g, '/');
+      if (normalizedRel.startsWith('/') || normalizedRel.includes(':')) {
+        continue;
+      }
       let scriptPath;
       try {
-        scriptPath = resolveSafeSubpath(shimDir, rel);
+        scriptPath = resolveSafeSubpath(shimDir, normalizedRel);
       } catch {
         return null;
       }

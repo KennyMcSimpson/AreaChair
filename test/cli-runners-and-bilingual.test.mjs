@@ -797,20 +797,24 @@ describe('PDF math-glyph immunity, References-anchored body-page split, and Doss
     ];
 
     const pdfBuf = buildMinimalMultiPagePdf(pages);
-    const ms = ingestManuscript({ filename: 'icml-snr-ft.pdf', buffer: pdfBuf });
+    for (const ingestOpts of [{}, { usePdftotext: false }]) {
+      const ms = ingestManuscript({ filename: 'icml-snr-ft.pdf', buffer: pdfBuf }, ingestOpts);
 
-    assert.equal(ms.sourceFormat, 'pdf');
-    assert.equal(ms.title, runningHeader, 'Title must NEVER be hijacked by math glyph #\\nX');
-    assert.ok(
-      ms.abstract.startsWith('Scaling pretrained EEG foundation models'),
-      `Wrapped 2-column abstract should be re-stitched cleanly; got: ${ms.abstract.slice(0, 80)}`,
-    );
-    assert.equal(ms.metrics.exactPdfPages, 20);
-    assert.ok(
-      ms.metrics.estimatedBodyPages >= 7.5 && ms.metrics.estimatedBodyPages <= 8.5,
-      `Expected ~8 body pages (excluding Impact Statement/Refs/Appendices, ignoring in-body Limitations on p.4), got ${ms.metrics.estimatedBodyPages}`,
-    );
-    assert.ok(ms.metrics.bibEntryCount >= 6, `Expected >= 6 plain-text references, got ${ms.metrics.bibEntryCount}`);
+      assert.equal(ms.sourceFormat, 'pdf');
+      assert.equal(ms.title, runningHeader, 'Title must NEVER be hijacked by math glyph #\\nX');
+      assert.ok(
+        ms.abstract.startsWith('Scaling pretrained EEG foundation models'),
+        `Wrapped 2-column abstract should be re-stitched cleanly; got: ${ms.abstract.slice(0, 80)}`,
+      );
+      assert.equal(ms.metrics.exactPdfPages, 20);
+      assert.ok(
+        ms.metrics.estimatedBodyPages >= 7.5 && ms.metrics.estimatedBodyPages <= 8.5,
+        `Expected ~8 body pages (excluding Impact Statement/Refs/Appendices, ignoring in-body Limitations on p.4), got ${ms.metrics.estimatedBodyPages}`,
+      );
+      assert.ok(ms.metrics.bibEntryCount >= 6, `Expected >= 6 plain-text references, got ${ms.metrics.bibEntryCount}`);
+    }
+
+    const ms = ingestManuscript({ filename: 'icml-snr-ft.pdf', buffer: pdfBuf });
 
     const secTitles = ms.sections.map((s) => s.title);
     assert.ok(secTitles.some((t) => /Introduction/i.test(t)), `Missing Introduction in ${JSON.stringify(secTitles)}`);
