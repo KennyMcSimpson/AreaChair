@@ -87,6 +87,15 @@ export {
   runTier0Preflight,
 } from './tier0/preflight.mjs';
 
+export {
+  READINESS_SCHEMA_VERSION,
+  READINESS_SIGNAL_IDS,
+  DEFAULT_READINESS_CALIBRATION,
+  resolveReadinessCalibration,
+  extractManuscriptReadinessFeatures,
+  assessManuscriptReadiness,
+} from './tier0/readiness-signals.mjs';
+
 // Formal blind council, budget circuit breakers, providers, un-overridable AC math gate, and ledger
 export {
   estimateTokens,
@@ -97,6 +106,8 @@ export {
 
 export {
   DIMENSIONS_10,
+  EMPIRICAL_HIGH_LIFT_PROBES,
+  REVIEW_AI_SLOP_BAN_LIST,
   SEAT_CATALOG,
   SEAT_IDS,
   getSeatById,
@@ -131,12 +142,33 @@ export {
 } from './council/cli-runners.mjs';
 
 export {
+  QUALITY_SCHEMA_VERSION,
+  QUALITY_CALIBRATION_VERSION,
+  QUALITY_FLAGS,
+  QUALITY_TIERS,
+  DEFAULT_QUALITY_CONFIG,
+  mapOverallScoreToRating10,
+  mapRating10ToOverallScore,
+  adaptExternalReviewToBallot,
+  extractReviewText,
+  extractPaperSpecificAnchors,
+  computeEvidenceSpecificity,
+  computeSubscoreContradiction,
+  computeLoneWolfEvidenceGuard,
+  auditReviewerQuality,
+  auditPanelQuality,
+} from './council/reviewer-quality.mjs';
+
+export {
   VALID_OVERALL_SCORES,
   REQUIRED_DIMENSIONS,
+  DEFAULT_AC_GATE_CALIBRATION,
   isValidEvidenceAnchor,
   parseSeverityTagsSafe,
   evaluateRubberStampHealth,
+  predictCalibratedAcceptance,
   evaluateMathGate,
+  evaluateOpenReviewPanel,
 } from './council/math-gate.mjs';
 
 export {
@@ -181,6 +213,7 @@ export {
   sanitizePeerBody,
   wrapPeerNonceEnvelope,
   compute3GramJaccard,
+  lintReviewSubstance,
   lintSubmission,
 } from './roundtable/protocol.mjs';
 
@@ -220,9 +253,14 @@ export {
 } from './coach/deai-protocol.mjs';
 
 export {
+  SLOP_SCHEMA_VERSION,
+  SLOP_CALIBRATION_VERSION,
+  DEFAULT_SLOP_WEIGHTS,
   stripLatexForProse,
   scanDeAi,
   auditDeAiMethods,
+  extractSlopFeatures,
+  scoreReviewAiSlop,
 } from './coach/deai-scanner.mjs';
 
 export {
@@ -234,8 +272,30 @@ export {
 } from './coach/revision-planner.mjs';
 
 export {
+  REBUTTAL_EMPIRICAL_CALIBRATION,
+  classifyObjectionWinnability,
   simulateRebuttal,
 } from './coach/rebuttal-sim.mjs';
+
+// Multi-year ICLR reproducible benchmark engine
+export {
+  BENCHMARK_SCHEMA_VERSION,
+  BENCHMARK_METHODS,
+  BENCHMARK_REGIMES,
+  DEFAULT_BENCH_CONFIG,
+  createSeededRng,
+  normalizeIclrRecord,
+  streamJsonlFileSync,
+  loadIclrJsonl,
+  ratingToForcedStance,
+  convertIclrReviewToBallot,
+  fitLogistic1D,
+  computeClassificationMetrics,
+  mcnemarTest,
+  computePairedBootstrapComparison,
+  runIclrBenchmark,
+  formatIclrBenchmarkTable,
+} from './bench/iclr-benchmark.mjs';
 
 // Editorial Review Studio, offline demos, HTML/Pages export, SVG badges, and ANSI TUI
 export {

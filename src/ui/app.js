@@ -17,7 +17,8 @@ const FALLBACK_API_PRESETS = Object.freeze([
   { id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4.1-mini', models: ['gpt-4.1-mini', 'gpt-4.1', 'o4-mini'], envKey: 'OPENAI_API_KEY', hasEnvKey: false, kind: 'openai' },
   { id: 'anthropic', name: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', defaultModel: 'claude-sonnet-4.6', models: ['claude-sonnet-4.6', 'claude-opus-4.6'], envKey: 'ANTHROPIC_API_KEY', hasEnvKey: false, kind: 'anthropic' },
   { id: 'gemini', name: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', defaultModel: 'gemini-2.5-flash', models: ['gemini-2.5-flash', 'gemini-2.5-pro'], envKey: 'GEMINI_API_KEY', hasEnvKey: false, kind: 'gemini' },
-  { id: 'custom', name: 'Custom URL', baseUrl: '', defaultModel: '', models: [], envKey: '', hasEnvKey: false, kind: 'openai-compatible' },
+  { id: 'ollama', name: 'Ollama Local', baseUrl: 'http://127.0.0.1:11434', defaultModel: 'qwen2.5:14b', models: [], envKey: null, hasEnvKey: false, kind: 'ollama', local: true },
+  { id: 'custom', name: 'Custom OpenAI-Compatible', baseUrl: '', defaultModel: '', models: [], envKey: 'CUSTOM_OPENAI_API_KEY', hasEnvKey: false, kind: 'openai-compatible' },
 ]);
 
 const DEFAULT_SEAT_SLOTS = Object.freeze([
@@ -33,10 +34,9 @@ const state = {
   theme: 'light',
   token: null,
   activeTab: 'start',
-  activeSubtab: 'checklist',
   rtMode: 'chat',
+  scoreViewMode: 'denoised',
   engineTab: 'cli',
-  noneMode: 'host',
   selectedCliModel: null,
   selectedPresetId: 'deepseek',
   apiModel: 'deepseek-chat',
@@ -59,10 +59,11 @@ const state = {
   currentManuscript: null,
   currentVenueMatches: null,
   currentReport: null,
+  preflightForCurrentPaper: false,
+  reviewForCurrentPaper: false,
   currentDiff: null,
   currentHostPacket: null,
   currentHostSessionId: null,
-  activeDemoId: null,
   sseState: 'connecting',
   isBusy: false,
 };
@@ -336,12 +337,28 @@ function fmtSigned(n) {
   return v > 0 ? `+${v}` : String(v);
 }
 
+function fmtSignedFixed(n, digits = 2) {
+  const v = Number(n);
+  if (!Number.isFinite(v)) return 'n/a';
+  const s = v.toFixed(digits);
+  return v > 0 ? `+${s}` : s;
+}
+
+function fmtProbPct(prob, digits = 1) {
+  const v = Number(prob);
+  if (!Number.isFinite(v)) return 'n/a';
+  const pct = v >= 0 && v <= 1.0001 ? v * 100 : v;
+  return `${pct.toFixed(digits)}%`;
+}
+
 function verdictToneClass(verdict) {
   const v = String(verdict || '').toUpperCase();
   if ([
     'ACCEPT', 'PASS', 'PASSED', 'LOW', 'STRONG', 'STRONG_FIT', 'CHAMPION_READY',
     'EVIDENCED', 'IN_BAND', 'WITHIN_BAND', 'NORMAL', 'RESOLVED', 'CLEAR',
     'TIER_A_PROVEN_SUBSTANTIVE', 'ETHICAL_BEST_PRACTICE', 'HEALTHY',
+    'COMPETITIVE', 'WINNABLE', 'HIGH_WINNABLE', 'ORAL', 'SPOTLIGHT', 'POSTER',
+    'ORAL_SPOTLIGHT_CONTENDER', 'POSTER_COMPETITIVE', 'OPTIMAL',
   ].includes(v)) {
     return 'pill-good';
   }
@@ -350,6 +367,8 @@ function verdictToneClass(verdict) {
     'SOLID_NEEDS_SHARPENING', 'INFO', 'WEAK', 'PARTIALLY_ADDRESSED',
     'TIER_B_USEFUL_TACTICAL', 'PERMITTED_WITH_DISCLOSURE', 'ACCEPTABLE_WITH_CAVEATS',
     'UNDETERMINED', 'HIGH_VARIANCE', 'LOW_VARIANCE', 'ABOVE_BAND', 'BELOW_BAND', 'ELEVATED',
+    'STANDARD', 'ADEQUATE', 'BORDERLINE', 'BORDERLINE_RISK', 'MODERATE_WINNABLE',
+    'NOT_APPLICABLE', 'LONG', 'TOO_SHORT',
   ].includes(v)) {
     return 'pill-warn';
   }
@@ -471,9 +490,17 @@ function applyStaticI18n() {
     themeBtn.setAttribute('aria-label', t('header.themeAria'));
   }
 
+  const exportBtn = document.getElementById('export-menu-btn');
+  if (exportBtn) exportBtn.setAttribute('aria-label', t('header.exportAria'));
+
+  const brandBtn = document.getElementById('brand-home-btn');
+  if (brandBtn) brandBtn.setAttribute('aria-label', t('meta.brandName'));
+
+  const closeBtn = document.getElementById('settings-close-btn');
+  if (closeBtn) closeBtn.setAttribute('aria-label', t('inspector.close'));
+
   document.querySelector('.nav-steps')?.setAttribute('aria-label', t('aria.navSteps'));
   document.querySelector('.segmented-tabs')?.setAttribute('aria-label', t('aria.engineMode'));
-  document.querySelector('.choice-stack')?.setAttribute('aria-label', t('aria.zeroLlmOptions'));
 }
 
 function applyLanguage(lang, persist = true) {
@@ -489,6 +516,53 @@ function applyLanguage(lang, persist = true) {
   refreshAllDynamicViews();
 }
 
+function hasPreflight(report) {
+  return Boolean(report && (report.tier0 || report.deai));
+}
+
+function hasFullReview(report) {
+  return Boolean(report && (report.mathGate || (Array.isArray(report.r1BlindBallots) && report.r1BlindBallots.length > 0)));
+}
+
+function updateContextTopbars() {
+  const title = state.currentManuscript?.title
+    || state.currentReport?.manuscript?.title
+    || state.currentManuscript?.rootFile
+    || t('topbar.untitledPaper');
+  const sel = document.getElementById('venue-select');
+  const venueId = sel?.value || state.currentReport?.venue?.id || '';
+  const venueObj = state.venues.find((v) => v.id === venueId);
+  const venueName = venueObj?.name || state.currentReport?.venue?.name || (venueId ? venueId.toUpperCase() : 'ICLR');
+
+  for (const node of document.querySelectorAll('[data-context-paper]')) {
+    node.textContent = title;
+    node.title = title;
+  }
+  for (const node of document.querySelectorAll('[data-context-venue]')) {
+    node.textContent = venueName;
+  }
+
+  const hasRev = hasFullReview(state.currentReport);
+  const hasPf = hasPreflight(state.currentReport);
+  document.getElementById('story-back-review-btn')?.classList.toggle('is-hidden', !hasRev);
+  document.getElementById('retarget-back-review-btn')?.classList.toggle('is-hidden', !hasRev);
+  document.getElementById('review-to-preflight-btn')?.classList.toggle('is-hidden', !hasPf);
+  document.getElementById('revise-to-preflight-btn')?.classList.toggle('is-hidden', !hasPf);
+}
+
+function renderExistingReviewLink() {
+  const wrap = document.getElementById('start-existing-review-wrap');
+  if (!wrap) return;
+  const showPf = Boolean(state.preflightForCurrentPaper && hasPreflight(state.currentReport));
+  const showRev = Boolean(state.reviewForCurrentPaper && hasFullReview(state.currentReport));
+  document.getElementById('start-shortcut-preflight')?.classList.toggle('is-hidden', !showPf);
+  document.getElementById('start-shortcut-sep-1')?.classList.toggle('is-hidden', !(showPf && showRev));
+  document.getElementById('start-shortcut-review')?.classList.toggle('is-hidden', !showRev);
+  document.getElementById('start-shortcut-sep-2')?.classList.toggle('is-hidden', !showRev);
+  document.getElementById('start-shortcut-revise')?.classList.toggle('is-hidden', !showRev);
+  wrap.classList.toggle('is-hidden', !(showPf || showRev));
+}
+
 function refreshAllDynamicViews() {
   updateEngineStatusUi();
   updatePrimaryCtaLabel();
@@ -499,6 +573,8 @@ function refreshAllDynamicViews() {
   renderLocalAgentsUi();
   renderApiPresetsUi();
   renderSseStatusTag();
+  updateContextTopbars();
+  renderExistingReviewLink();
   if (state.methodsData) renderMethodsTable(state.methodsData);
   if (state.currentReport) {
     renderPreflightTab(state.currentReport);
@@ -516,29 +592,58 @@ function refreshAllDynamicViews() {
   if (state.currentDiff) renderDiffResult(state.currentDiff);
 }
 
+function openSettingsModal(targetEngineTab = null) {
+  const modal = document.getElementById('settings-modal');
+  if (!modal) return;
+  closeExportMenu();
+  if (targetEngineTab) switchEngineTab(targetEngineTab);
+  modal.classList.remove('is-hidden');
+  document.body.classList.add('modal-open');
+  document.getElementById('settings-close-btn')?.focus();
+}
+
+function closeSettingsModal() {
+  const modal = document.getElementById('settings-modal');
+  if (!modal) return;
+  modal.classList.add('is-hidden');
+  document.body.classList.remove('modal-open');
+  updateEngineStatusUi();
+}
+
+function closeExportMenu() {
+  const pop = document.getElementById('export-popover');
+  const btn = document.getElementById('export-menu-btn');
+  if (pop) pop.classList.add('is-hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleExportMenu() {
+  const pop = document.getElementById('export-popover');
+  const btn = document.getElementById('export-menu-btn');
+  if (!pop || !btn) return;
+  const hidden = pop.classList.toggle('is-hidden');
+  btn.setAttribute('aria-expanded', String(!hidden));
+  if (!hidden) {
+    refreshExportPreviews();
+  }
+}
+
 function switchTab(tabId) {
-  state.activeTab = tabId;
+  const allowed = ['start', 'preflight', 'review', 'revise', 'story', 'retarget'];
+  const next = allowed.includes(tabId) ? tabId : 'start';
+  state.activeTab = next;
+  closeExportMenu();
+  const navHighlight = (next === 'preflight' || next === 'review' || next === 'revise') ? 'start' : next;
   for (const btn of document.querySelectorAll('.nav-btn')) {
-    const active = btn.dataset.tab === tabId;
+    const active = btn.dataset.tab === navHighlight;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   }
   for (const panel of document.querySelectorAll('.tab-panel')) {
-    panel.classList.toggle('is-active', panel.id === `panel-${tabId}`);
+    panel.classList.toggle('is-active', panel.id === `panel-${next}`);
   }
+  updateContextTopbars();
   window.scrollTo({ top: 0, behavior: 'instant' });
-}
-
-function switchSubtab(subId) {
-  state.activeSubtab = subId;
-  for (const btn of document.querySelectorAll('.subnav-btn')) {
-    const active = btn.dataset.subtab === subId;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-selected', String(active));
-  }
-  for (const panel of document.querySelectorAll('.sub-panel')) {
-    panel.classList.toggle('is-hidden', panel.id !== `subpanel-${subId}`);
-  }
 }
 
 function switchRtMode(mode) {
@@ -554,27 +659,15 @@ function switchRtMode(mode) {
 }
 
 function switchEngineTab(tabId) {
-  state.engineTab = tabId;
+  state.engineTab = ['cli', 'api', 'none'].includes(tabId) ? tabId : 'cli';
   for (const btn of document.querySelectorAll('.seg-btn')) {
-    const active = btn.dataset.engineTab === tabId;
+    const active = btn.dataset.engineTab === state.engineTab;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   }
   for (const id of ['cli', 'api', 'none']) {
-    document.getElementById(`engine-panel-${id}`)?.classList.toggle('is-hidden', id !== tabId);
+    document.getElementById(`engine-panel-${id}`)?.classList.toggle('is-hidden', id !== state.engineTab);
   }
-  updateEngineStatusUi();
-  updatePrimaryCtaLabel();
-}
-
-function selectNoneMode(mode) {
-  state.noneMode = mode === 'offline' ? 'offline' : 'host';
-  for (const card of document.querySelectorAll('.choice-card')) {
-    const selected = card.dataset.noneMode === state.noneMode;
-    card.classList.toggle('is-selected', selected);
-    card.setAttribute('aria-checked', String(selected));
-  }
-  document.getElementById('host-import-box')?.classList.toggle('is-hidden', state.noneMode !== 'host');
   updateEngineStatusUi();
   updatePrimaryCtaLabel();
 }
@@ -593,7 +686,7 @@ function getActiveEngineDescriptor() {
       const agentId = state.selectedCliModel.replace(/^cli\//, '');
       const ag = state.localAgents.find((a) => a.id === agentId);
       return {
-        modeLabel: ag ? `${t('header.modeCli')} · ${ag.label}` : t('header.modeCli'),
+        modeLabel: ag ? ag.label : t('header.modeCli'),
         tagText: ag ? ag.label : state.selectedCliModel,
         dotTone: ag?.available ? 'good' : 'warn',
         model: state.selectedCliModel,
@@ -614,29 +707,20 @@ function getActiveEngineDescriptor() {
       : (preset?.label || preset?.name || t('header.modeApi'));
     const rawModel = (state.apiModel || preset?.defaultModel || '').trim();
     const fullModel = buildApiModelSpec(preset, rawModel);
-    const hasKey = Boolean(state.apiKey.trim()) || Boolean(preset?.hasEnvKey);
+    const hasKey = !preset?.envKey || Boolean(state.apiKey.trim()) || Boolean(preset?.hasEnvKey);
     return {
-      modeLabel: `${label} API`,
+      modeLabel: preset?.id === 'ollama' ? label : `${label} API`,
       tagText: rawModel || label,
       dotTone: hasKey ? 'good' : 'warn',
       model: fullModel,
     };
   }
 
-  if (state.noneMode === 'host') {
-    return {
-      modeLabel: t('header.modeHost'),
-      tagText: t('header.modeHost'),
-      dotTone: 'info',
-      model: 'host/packet',
-    };
-  }
-
   return {
-    modeLabel: t('header.modeOffline'),
-    tagText: t('header.modeOffline'),
-    dotTone: 'muted',
-    model: 'mock/deterministic',
+    modeLabel: t('header.modeHost'),
+    tagText: t('header.modeHost'),
+    dotTone: 'info',
+    model: 'host/packet',
   };
 }
 
@@ -646,6 +730,23 @@ function buildApiModelSpec(preset, modelInput) {
   const id = preset.id || 'openai';
   if (cleanModel.startsWith(`${id}/`)) return cleanModel;
   return `${id}/${cleanModel || preset.defaultModel || 'default'}`;
+}
+
+function renderStartEngineSummary() {
+  const sumEl = document.getElementById('start-engine-summary');
+  const dotEl = document.getElementById('start-engine-dot');
+  if (!sumEl) return;
+  const desc = getActiveEngineDescriptor();
+  const tierVal = document.getElementById('tier-select')?.value || 'standard';
+  const rtVal = document.getElementById('roundtable-select')?.value || 'api';
+  const tierKey = tierVal === 'fast'
+    ? 'start.tierShortFast'
+    : (tierVal === 'deep' ? 'start.tierShortDeep' : 'start.tierShortStandard');
+  const rtKey = rtVal === 'none' ? 'start.roundtableShortNone' : 'start.roundtableShortFull';
+  sumEl.textContent = `${t('start.engineSummaryPrefix')}${desc.modeLabel} · ${t(tierKey)}${t(rtKey)}`;
+  if (dotEl) {
+    dotEl.className = `status-dot${desc.dotTone === 'good' ? '' : ` is-${desc.dotTone}`}`;
+  }
 }
 
 function updateEngineStatusUi() {
@@ -659,6 +760,7 @@ function updateEngineStatusUi() {
   if (dotEl) {
     dotEl.className = `status-dot${desc.dotTone === 'good' ? '' : ` is-${desc.dotTone}`}`;
   }
+  renderStartEngineSummary();
 }
 
 function updatePrimaryCtaLabel() {
@@ -668,11 +770,7 @@ function updatePrimaryCtaLabel() {
     btn.textContent = t('start.ctaWorking');
     return;
   }
-  if (state.engineTab === 'none' && state.noneMode === 'host') {
-    btn.textContent = t('start.ctaPrimaryHost');
-  } else {
-    btn.textContent = t('start.ctaPrimaryReview');
-  }
+  btn.textContent = t('start.ctaPrimaryReview');
 }
 
 function setBusy(busy) {
@@ -957,62 +1055,52 @@ function renderLocalAgentsUi() {
   }
 
   grid.replaceChildren();
-  grid.className = 'agent-groups';
-  const groupOrder = [
-    { key: 'international', label: t('start.cliGroupInternational') },
-    { key: 'china', label: t('start.cliGroupChina') },
-    { key: 'universal', label: t('start.cliGroupUniversal') },
-  ];
-  const byGroup = new Map(groupOrder.map((g) => [g.key, []]));
-  for (const ag of agents) {
-    const gk = byGroup.has(ag.group) ? ag.group : 'universal';
-    byGroup.get(gk).push(ag);
-  }
+  grid.className = 'agent-grid';
 
-  for (const grp of groupOrder) {
-    const items = byGroup.get(grp.key) || [];
-    if (items.length === 0) continue;
-    const section = el('div', 'agent-group');
-    section.appendChild(el('div', 'agent-group-label', grp.label));
-    const subGrid = el('div', 'agent-grid');
+  const isAgentReady = (ag) => {
+    const isOllama = ag.kind === 'ollama-http' || ag.id === 'ollama';
+    return isOllama ? state.ollamaModels.length > 0 : Boolean(ag.available);
+  };
 
-    for (const ag of items) {
-      const isOllama = ag.kind === 'ollama-http' || ag.id === 'ollama';
-      const modelKey = isOllama
-        ? (state.ollamaModels[0] ? `ollama/${state.ollamaModels[0]}` : null)
-        : `cli/${ag.id}`;
-      const isSel = isOllama
-        ? Boolean(state.selectedCliModel && state.selectedCliModel.startsWith('ollama/'))
-        : state.selectedCliModel === modelKey;
-      const isSelectable = isOllama ? state.ollamaModels.length > 0 : Boolean(ag.available);
+  // Single unified flat grid with available CLIs sorted first (preserving order within groups)
+  const sortedAgents = agents
+    .map((ag, idx) => ({ ag, idx, ready: isAgentReady(ag) }))
+    .sort((a, b) => (Number(b.ready) - Number(a.ready)) || (a.idx - b.idx))
+    .map((x) => x.ag);
 
-      const tile = el('button', `agent-tile${isSelectable ? '' : ' is-unavailable'}${isSel ? ' is-selected' : ''}`);
-      tile.type = 'button';
-      tile.disabled = !isSelectable;
+  for (const ag of sortedAgents) {
+    const isOllama = ag.kind === 'ollama-http' || ag.id === 'ollama';
+    const modelKey = isOllama
+      ? (state.ollamaModels[0] ? `ollama/${state.ollamaModels[0]}` : null)
+      : `cli/${ag.id}`;
+    const isSel = isOllama
+      ? Boolean(state.selectedCliModel && state.selectedCliModel.startsWith('ollama/'))
+      : state.selectedCliModel === modelKey;
+    const isSelectable = isOllama ? state.ollamaModels.length > 0 : Boolean(ag.available);
 
-      const displayName = ag.id === 'custom' ? t('start.cliCustomLabel') : (ag.label || ag.id);
-      const head = el('div', 'agent-tile-head');
-      head.appendChild(el('span', `status-dot${isSelectable ? '' : ' is-muted'}`));
-      head.appendChild(el('span', '', displayName));
-      tile.appendChild(head);
+    const tile = el('button', `agent-tile${isSelectable ? '' : ' is-unavailable'}${isSel ? ' is-selected' : ''}`);
+    tile.type = 'button';
+    tile.disabled = !isSelectable;
 
-      const metaText = isOllama
-        ? (state.ollamaModels.length > 0 ? `${state.ollamaModels.length} model(s)` : (ag.note || t('start.cliStatusMissing')))
-        : (ag.available ? (ag.version || t('start.cliStatusReady')) : (ag.note || t('start.cliStatusMissing')));
-      tile.appendChild(el('div', 'agent-tile-meta', metaText));
+    const displayName = ag.id === 'custom' ? t('start.cliCustomLabel') : (ag.label || ag.id);
+    const head = el('div', 'agent-tile-head');
+    head.appendChild(el('span', `status-dot${isSelectable ? '' : ' is-muted'}`));
+    head.appendChild(el('span', '', displayName));
+    tile.appendChild(head);
 
-      if (isSelectable && modelKey) {
-        tile.addEventListener('click', () => {
-          state.selectedCliModel = modelKey;
-          renderLocalAgentsUi();
-          updateEngineStatusUi();
-        });
-      }
-      subGrid.appendChild(tile);
+    const metaText = isOllama
+      ? (state.ollamaModels.length > 0 ? `${state.ollamaModels.length} model(s)` : (ag.note || t('start.cliStatusMissing')))
+      : (ag.available ? (ag.version || t('start.cliStatusReady')) : (ag.note || t('start.cliStatusMissing')));
+    tile.appendChild(el('div', 'agent-tile-meta', metaText));
+
+    if (isSelectable && modelKey) {
+      tile.addEventListener('click', () => {
+        state.selectedCliModel = modelKey;
+        renderLocalAgentsUi();
+        updateEngineStatusUi();
+      });
     }
-
-    section.appendChild(subGrid);
-    grid.appendChild(section);
+    grid.appendChild(tile);
   }
 
   if (ollamaWrap && ollamaPills) {
@@ -1106,7 +1194,15 @@ function renderApiPresetsUi() {
   const freeRow = document.getElementById('api-free-privacy-row');
   if (!pillsWrap) return;
 
-  const visibleApiPresets = state.apiPresets.filter((p) => p.id !== 'ollama' && !p.local);
+  // Render all API presets in one flat pill wrap with Custom OpenAI-Compatible strictly last
+  const visibleApiPresets = state.apiPresets
+    .map((p, idx) => ({ p, idx }))
+    .sort((a, b) => {
+      const aCustom = a.p.id === 'custom' ? 1 : 0;
+      const bCustom = b.p.id === 'custom' ? 1 : 0;
+      return (aCustom - bCustom) || (a.idx - b.idx);
+    })
+    .map((x) => x.p);
   pillsWrap.replaceChildren();
   for (const preset of visibleApiPresets) {
     const label = preset.id === 'custom' ? t('start.apiCustomName') : (preset.label || preset.name || preset.id);
@@ -1132,7 +1228,10 @@ function renderApiPresetsUi() {
 
   if (modelChips) {
     modelChips.replaceChildren();
-    for (const m of activePreset?.models || []) {
+    const chipModels = activePreset?.id === 'ollama'
+      ? (state.ollamaModels.length > 0 ? state.ollamaModels : (activePreset?.models || []))
+      : (activePreset?.models || []);
+    for (const m of chipModels) {
       const chip = el('button', `model-chip${state.apiModel === m ? ' is-active' : ''}`, m);
       chip.type = 'button';
       chip.addEventListener('click', () => {
@@ -1146,7 +1245,10 @@ function renderApiPresetsUi() {
   }
 
   if (envNote) {
-    if (activePreset?.envKey) {
+    if (activePreset?.local && !activePreset?.envKey) {
+      envNote.className = 'env-status-note txt-good';
+      envNote.textContent = t('start.apiEnvNone');
+    } else if (activePreset?.envKey) {
       envNote.className = `env-status-note ${activePreset.hasEnvKey ? 'txt-good' : 'txt-muted'}`;
       envNote.textContent = activePreset.hasEnvKey
         ? t('start.apiEnvReady', { envKey: activePreset.envKey })
@@ -1279,6 +1381,121 @@ function renderPost2023TrendCard(deai) {
   slot.appendChild(card);
 }
 
+function renderReadinessSignalsCard(report) {
+  const card = document.getElementById('readiness-card');
+  if (!card) return;
+  const rdy = report?.tier0?.readinessSignals || report?.readinessSignals || null;
+  if (!rdy || !Array.isArray(rdy.signals) || rdy.signals.length === 0) {
+    card.classList.add('is-hidden');
+    card.replaceChildren();
+    return;
+  }
+
+  card.classList.remove('is-hidden');
+  card.replaceChildren();
+
+  const overall = Number.isFinite(Number(rdy.overallScore))
+    ? Number(rdy.overallScore)
+    : (Number.isFinite(Number(rdy.readinessScore)) ? Number(rdy.readinessScore) : 0);
+  const head = el('div', 'card-head');
+  const titleWrap = el('div');
+  titleWrap.appendChild(el('h2', '', t('preflight.readinessTitle')));
+  const scopeLabel = rdy.inputScope === 'abstract_only'
+    ? t('preflight.readinessScopeAbstract')
+    : t('preflight.readinessScopeFull');
+  const subParts = [
+    scopeLabel,
+    rdy.tierHint || '',
+  ].filter(Boolean);
+  titleWrap.appendChild(el('p', 'card-sub', subParts.join(' · ')));
+  head.appendChild(titleWrap);
+
+  const badges = el('div', 'readiness-head-badges');
+  badges.appendChild(el('span', `pill ${verdictToneClass(rdy.readinessBand)}`, `${tv(rdy.readinessBand)} · ${overall.toFixed(1)}/100`));
+  badges.appendChild(el('span', 'subtle-tag', t('preflight.readinessTag')));
+  head.appendChild(badges);
+  card.appendChild(head);
+
+  // Top Positive Signals vs Top Rejection-Risk Gaps
+  const topStrengths = Array.isArray(rdy.topStrengths) ? rdy.topStrengths.slice(0, 3) : [];
+  const topRisks = Array.isArray(rdy.topRisks) ? rdy.topRisks.slice(0, 3) : [];
+  if (topStrengths.length > 0 || topRisks.length > 0) {
+    const lists = el('div', 'two-col-lists');
+    const sBox = el('div', 'list-panel');
+    sBox.appendChild(el('h3', '', t('preflight.readinessStrengthsTitle')));
+    if (topStrengths.length > 0) {
+      const ul = el('ul', 'clean-list');
+      for (const it of topStrengths) {
+        const li = document.createElement('li');
+        li.appendChild(el('strong', '', `${it.name || it.signalId}: `));
+        li.appendChild(document.createTextNode(it.summary || ''));
+        if (it.anchor) {
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(makeAnchorButton(it.anchor));
+        }
+        ul.appendChild(li);
+      }
+      sBox.appendChild(ul);
+    } else {
+      sBox.appendChild(el('div', 'txt-muted', t('preflight.readinessNoStrengths')));
+    }
+    lists.appendChild(sBox);
+
+    const rBox = el('div', 'list-panel');
+    rBox.appendChild(el('h3', '', t('preflight.readinessRisksTitle')));
+    if (topRisks.length > 0) {
+      const ul = el('ul', 'clean-list');
+      for (const it of topRisks) {
+        const li = document.createElement('li');
+        li.appendChild(el('strong', '', `${it.name || it.signalId}: `));
+        li.appendChild(document.createTextNode(it.summary || ''));
+        if (it.anchor) {
+          li.appendChild(document.createTextNode(' '));
+          li.appendChild(makeAnchorButton(it.anchor));
+        }
+        ul.appendChild(li);
+      }
+      rBox.appendChild(ul);
+    } else {
+      rBox.appendChild(el('div', 'txt-muted', t('preflight.readinessNoRisks')));
+    }
+    lists.appendChild(rBox);
+    card.appendChild(lists);
+  }
+
+  // Compact Signal Grid
+  const grid = el('div', 'readiness-signal-grid');
+  for (const sig of rdy.signals) {
+    const sCard = el('div', 'stylo-card');
+    const sHead = el('div', 'stylo-head');
+    sHead.appendChild(el('strong', '', sig.name || sig.id));
+    sHead.appendChild(el('span', `pill ${verdictToneClass(sig.status)}`, tv(sig.status)));
+    sCard.appendChild(sHead);
+
+    const scoreNum = sig.applicable === false ? 0 : (Number(sig.score) || 0);
+    const tone = sig.applicable === false
+      ? 'info'
+      : (scoreNum >= 75 ? 'good' : scoreNum >= 45 ? 'warn' : 'bad');
+    sCard.appendChild(createBarSvg(scoreNum, 100, tone));
+
+    const meta = el('div', 'stylo-meta');
+    meta.appendChild(el('span', '', sig.applicable === false ? tv('NOT_APPLICABLE') : `${scoreNum}/100`));
+    if (sig.anchor) meta.appendChild(makeAnchorButton(sig.anchor));
+    sCard.appendChild(meta);
+
+    if (sig.evidenceFound) {
+      sCard.appendChild(el('p', 'stylo-desc', sig.evidenceFound));
+    }
+    if (sig.advice && sig.status !== 'STRONG' && sig.applicable !== false) {
+      sCard.appendChild(el('p', 'stylo-desc', sig.advice));
+    }
+    grid.appendChild(sCard);
+  }
+  card.appendChild(grid);
+
+  card.appendChild(el('p', 'readiness-caveat', rdy.calibrationNote || t('preflight.readinessCaveatDefault')));
+}
+
 function renderPreflightTab(report) {
   const empty = document.getElementById('preflight-empty');
   const content = document.getElementById('preflight-content');
@@ -1295,6 +1512,8 @@ function renderPreflightTab(report) {
 
   const tier0 = report.tier0;
   const deai = report.deai;
+
+  renderReadinessSignalsCard(report);
 
   // Top Summary Pair with robust fallback counts
   const t0Pill = document.getElementById('t0-verdict-pill');
@@ -1971,20 +2190,302 @@ function renderReviewTab(report) {
     hero.appendChild(fWrap);
   }
 
+  const evalBySeatGlobal = new Map((mg?.seatEvaluations || []).map((s) => [s.seatId, s]));
+  const auditBySeatGlobal = mg?.qualityAudit?.bySeatId || {};
+
   if (mg) {
+    const effectiveBallots = (Array.isArray(report.r3FinalBallots) && report.r3FinalBallots.length > 0)
+      ? report.r3FinalBallots
+      : r1Ballots;
+    const scaleSpec = Array.isArray(venueSpec?.reviewForm?.primaryRating?.scale)
+      ? venueSpec.reviewForm.primaryRating.scale
+      : [];
+    const isNumericVenueScale = scaleSpec.length > 0 && scaleSpec.every((x) => typeof x === 'number');
+    const nativeMax = isNumericVenueScale ? Math.max(...scaleSpec) : null;
+    const evalBySeat = evalBySeatGlobal;
+
+    const hasDenoising = Number.isFinite(Number(mg.qualityWeightedMean)) && Boolean(mg.qualityAudit);
+    const hasCalibration = Number.isFinite(Number(mg.acceptProbability));
+    const useDenoised = hasDenoising && state.scoreViewMode !== 'raw';
+
+    const seatStats = effectiveBallots.map((b, idx) => {
+      const mb = b.mathGateBallot || {};
+      const seatEval = evalBySeat.get(b.seatId);
+      const rawConf = Number(seatEval?.confidence ?? mb.confidence ?? b.venueNative?.confidence ?? 3);
+      const conf = Number.isFinite(rawConf) ? Math.max(1, Math.min(5, Math.round(rawConf))) : 3;
+      const calScore = Number.isFinite(Number(seatEval?.effectiveScore))
+        ? Number(seatEval.effectiveScore)
+        : Number(mb.overallScore);
+      const rawNative = b.venueNative?.primaryRating;
+      const nativeNum = (isNumericVenueScale && rawNative !== undefined && rawNative !== null && Number.isFinite(Number(rawNative)))
+        ? Number(rawNative)
+        : null;
+      const effWeight = Number.isFinite(Number(seatEval?.effectiveWeight)) && Number(seatEval.effectiveWeight) > 0
+        ? Number(seatEval.effectiveWeight)
+        : conf;
+      const qScore = Number.isFinite(Number(seatEval?.qualityScore)) ? Number(seatEval.qualityScore) : 1;
+      return {
+        label: `#${idx + 1}`,
+        seatId: b.seatId,
+        conf,
+        effWeight,
+        qScore,
+        calScore: Number.isFinite(calScore) ? calScore : 0,
+        nativeNum,
+      };
+    });
+
+    const hasAllNative = isNumericVenueScale
+      && seatStats.length > 0
+      && seatStats.every((s) => s.nativeNum !== null);
+
+    let confSum = 0;
+    let calWeightedSum = 0;
+    let nativeWeightedSum = 0;
+    let effWeightSum = 0;
+    let calDenoisedSum = 0;
+    let nativeDenoisedSum = 0;
+    let minNative = Infinity;
+    let maxNative = -Infinity;
+    for (const s of seatStats) {
+      confSum += s.conf;
+      calWeightedSum += s.calScore * s.conf;
+      effWeightSum += s.effWeight;
+      calDenoisedSum += s.calScore * s.effWeight;
+      if (s.nativeNum !== null) {
+        nativeWeightedSum += s.nativeNum * s.conf;
+        nativeDenoisedSum += s.nativeNum * s.effWeight;
+        if (s.nativeNum < minNative) minNative = s.nativeNum;
+        if (s.nativeNum > maxNative) maxNative = s.nativeNum;
+      }
+    }
+    const rawCalVal = Number.isFinite(Number(mg.confidenceWeightedMean))
+      ? Number(mg.confidenceWeightedMean)
+      : (confSum > 0 ? calWeightedSum / confSum : 0);
+    const denCalVal = Number.isFinite(Number(mg.qualityWeightedMean))
+      ? Number(mg.qualityWeightedMean)
+      : rawCalVal;
+    const activeCalVal = useDenoised ? denCalVal : rawCalVal;
+    const calRounded = Number(activeCalVal.toFixed(1)) || 0;
+    const calStr = `${calRounded > 0 ? '+' : ''}${calRounded.toFixed(1)}`;
+    const nativeRawVal = (hasAllNative && confSum > 0) ? (nativeWeightedSum / confSum) : null;
+    const nativeDenVal = (hasAllNative && effWeightSum > 0) ? (nativeDenoisedSum / effWeightSum) : nativeRawVal;
+    const activeNativeVal = useDenoised ? nativeDenVal : nativeRawVal;
+    const nativeSpread = hasAllNative ? Number((maxNative - minNative).toFixed(1)) : null;
+    const flaggedCount = mg.qualityAudit?.flaggedSeatCount ?? 0;
+
+    // Slim Denoising Toggle + Calibrated P(Accept) / Tier Strip
+    if (hasDenoising || hasCalibration) {
+      const toolbar = el('div', 'or-gate-toolbar');
+      if (hasDenoising) {
+        const seg = el('div', 'topbar-seg');
+        seg.setAttribute('role', 'tablist');
+        const btnDen = el('button', `topbar-seg-btn${useDenoised ? ' is-active' : ''}`, t('review.scoreModeDenoised'));
+        btnDen.type = 'button';
+        btnDen.setAttribute('role', 'tab');
+        btnDen.setAttribute('aria-selected', String(useDenoised));
+        btnDen.addEventListener('click', () => {
+          state.scoreViewMode = 'denoised';
+          renderReviewTab(state.currentReport);
+        });
+        const btnRaw = el('button', `topbar-seg-btn${!useDenoised ? ' is-active' : ''}`, t('review.scoreModeRaw'));
+        btnRaw.type = 'button';
+        btnRaw.setAttribute('role', 'tab');
+        btnRaw.setAttribute('aria-selected', String(!useDenoised));
+        btnRaw.addEventListener('click', () => {
+          state.scoreViewMode = 'raw';
+          renderReviewTab(state.currentReport);
+        });
+        seg.appendChild(btnDen);
+        seg.appendChild(btnRaw);
+        toolbar.appendChild(seg);
+      }
+
+      if (hasCalibration) {
+        const calStrip = el('div', 'or-cal-strip');
+        const pAcc = Number(mg.acceptProbability);
+        const pTone = pAcc >= 0.6 ? 'pill-good' : (pAcc >= 0.35 ? 'pill-warn' : 'pill-bad');
+        calStrip.appendChild(el('span', `pill ${pTone}`, t('review.acceptProbLabel', { pct: fmtProbPct(pAcc) })));
+        if (mg.tierPrediction) {
+          calStrip.appendChild(el('span', `pill ${verdictToneClass(mg.tierPrediction)}`, `${t('review.predictedTierPrefix')}${tv(mg.tierPrediction)}`));
+        }
+        const tp = mg.tierProbabilities;
+        if (tp && typeof tp === 'object') {
+          calStrip.appendChild(el('span', 'subtle-tag', t('review.tierProbLine', {
+            oral: fmtProbPct(tp.oral, 0),
+            spot: fmtProbPct(tp.spotlight, 0),
+            poster: fmtProbPct(tp.poster, 0),
+            reject: fmtProbPct(tp.reject, 0),
+          })));
+        }
+        toolbar.appendChild(calStrip);
+      }
+      hero.appendChild(toolbar);
+    }
+
+    // Collect exact rubric dimension names hitting globalDMin
+    const dMin = Number.isFinite(Number(mg.globalDMin)) ? Number(mg.globalDMin) : 0;
+    const dimFloorMap = new Map();
+    if (mg.dimensionFloors && typeof mg.dimensionFloors === 'object') {
+      for (const [k, v] of Object.entries(mg.dimensionFloors)) {
+        if (Number.isFinite(Number(v))) dimFloorMap.set(k, Number(v));
+      }
+    } else {
+      for (const b of effectiveBallots) {
+        for (const [k, v] of Object.entries(b.mathGateBallot?.dimensions || {})) {
+          const num = Number(v);
+          if (!Number.isFinite(num)) continue;
+          if (!dimFloorMap.has(k) || num < dimFloorMap.get(k)) dimFloorMap.set(k, num);
+        }
+      }
+    }
+    const lowestDimKeys = [...dimFloorMap.entries()]
+      .filter(([, v]) => v === dMin)
+      .map(([k]) => k);
+    const lowestDimNames = lowestDimKeys.map((k) => tDim(k));
+    const listSep = state.lang === 'zh-CN' ? ' / ' : ', ';
+    let dimsDisplay = t('review.metricDMinAllHigh');
+    if (lowestDimNames.length > 0 && dMin < 3) {
+      const shown = lowestDimNames.slice(0, 3).join(listSep);
+      const extraCount = lowestDimNames.length - 3;
+      dimsDisplay = extraCount > 0 ? `${shown}${t('review.metricDMinMore', { count: extraCount })}` : shown;
+    }
+
     const metricsBar = el('div', 'verdict-metrics');
-    for (const [lbl, val, cls] of [
-      [t('review.metricMean'), fmtSigned(mg.meanEffectiveScore), mg.meanEffectiveScore >= 0.5 ? 'txt-good' : 'txt-bad'],
-      [t('review.metricSpread'), String(mg.scoreSpread ?? 0), mg.arbitrationTriggered ? 'txt-warn' : ''],
-      [t('review.metricDMin'), `${mg.globalDMin ?? 0}/3`, (mg.globalDMin ?? 0) < 1 ? 'txt-bad' : 'txt-good'],
-      [t('review.metricVeto'), mg.highConfidenceRejectVeto ? t('review.vetoActive') : t('review.vetoNone'), mg.highConfidenceRejectVeto ? 'txt-bad' : 'txt-good'],
-    ]) {
+
+    const m1Label = hasDenoising
+      ? (useDenoised ? t('review.metricMeanDenoised') : t('review.metricMeanRaw'))
+      : t('review.metricMean');
+    const m1Val = hasAllNative && activeNativeVal !== null
+      ? `${activeNativeVal.toFixed(1)} / ${nativeMax}`
+      : calStr;
+    let m1Sub;
+    if (hasDenoising && useDenoised && flaggedCount > 0) {
+      const rawRef = hasAllNative && nativeRawVal !== null ? `${nativeRawVal.toFixed(1)}/${nativeMax}` : fmtSignedFixed(rawCalVal, 2);
+      const deltaRef = hasAllNative && nativeDenVal !== null && nativeRawVal !== null
+        ? fmtSignedFixed(nativeDenVal - nativeRawVal, 2)
+        : fmtSignedFixed(mg.meanDeltaFromDenoising ?? (denCalVal - rawCalVal), 2);
+      m1Sub = t('review.metricDenoisedDelta', { raw: rawRef, delta: deltaRef, flagged: flaggedCount });
+    } else if (hasDenoising && !useDenoised) {
+      const denRef = hasAllNative && nativeDenVal !== null ? `${nativeDenVal.toFixed(1)}/${nativeMax}` : fmtSignedFixed(denCalVal, 2);
+      m1Sub = t('review.metricRawVsDenoised', { denoised: denRef, cal: calStr });
+    } else {
+      m1Sub = hasAllNative
+        ? t('review.metricMeanSubNative', { cal: calStr })
+        : t('review.metricMeanSubCal');
+    }
+
+    const m2Val = hasAllNative && nativeSpread !== null
+      ? t('review.metricSpreadPts', { spread: nativeSpread })
+      : String(mg.scoreSpread ?? 0);
+    const m2Tag = hasAllNative
+      ? (minNative === maxNative
+        ? t('review.metricSpreadAllSame', { score: `${minNative}/${nativeMax}` })
+        : t('review.metricSpreadRange', { min: `${minNative}/${nativeMax}`, max: `${maxNative}/${nativeMax}` }))
+      : '';
+
+    const metricDefs = [
+      {
+        label: m1Label,
+        value: m1Val,
+        tag: '',
+        cls: activeCalVal >= 0.5 ? 'txt-good' : 'txt-bad',
+        sub: m1Sub,
+      },
+      {
+        label: t('review.metricSpread'),
+        value: m2Val,
+        tag: m2Tag,
+        cls: mg.arbitrationTriggered ? 'txt-warn' : '',
+        sub: t('review.metricSpreadSub'),
+      },
+      {
+        label: t('review.metricDMin'),
+        value: `${dMin} / 3`,
+        tag: '',
+        cls: dMin < 1 ? 'txt-bad' : 'txt-good',
+        sub: t('review.metricDMinSub', { dims: dimsDisplay }),
+      },
+      {
+        label: t('review.metricVeto'),
+        value: mg.highConfidenceRejectVeto ? t('review.vetoActive') : t('review.vetoNone'),
+        tag: '',
+        cls: mg.highConfidenceRejectVeto ? 'txt-bad' : 'txt-good',
+        sub: t('review.metricVetoSub'),
+      },
+    ];
+
+    for (const def of metricDefs) {
       const m = el('div', 'metric-item');
-      m.appendChild(el('span', 'metric-label', lbl));
-      m.appendChild(el('span', `metric-value ${cls}`, val));
+      m.appendChild(el('span', 'metric-label', def.label));
+      const vRow = el('div', 'metric-value-row');
+      vRow.appendChild(el('span', `metric-value ${def.cls}`, def.value));
+      if (def.tag) vRow.appendChild(el('span', 'metric-range-tag', def.tag));
+      m.appendChild(vRow);
+      m.appendChild(el('span', 'metric-sub', def.sub));
       metricsBar.appendChild(m);
     }
     hero.appendChild(metricsBar);
+
+    // Collapsible live formula & explanation breakdown
+    if (seatStats.length > 0 && confSum > 0) {
+      const details = el('details', 'score-formula-details');
+      details.appendChild(el('summary', '', t('review.scoreFormulaToggle')));
+      const fBody = el('div', 'score-formula-body');
+      const fBox = el('div', 'score-formula-box');
+      const weightsExpr = seatStats.map((s) => String(s.conf)).join('+');
+
+      if (hasAllNative && nativeRawVal !== null) {
+        const nativeTerms = seatStats.map((s) => `${s.nativeNum}\u00d7${s.conf}`).join(' + ');
+        const nativeSumText = Number.isInteger(nativeWeightedSum) ? String(nativeWeightedSum) : nativeWeightedSum.toFixed(1);
+        fBox.appendChild(el('div', '', t('review.scoreFormulaNative', {
+          venue: venueName,
+          terms: nativeTerms,
+          weights: weightsExpr,
+          num: nativeSumText,
+          den: confSum,
+          result: nativeRawVal.toFixed(2),
+          max: nativeMax,
+        })));
+      }
+      const calTerms = seatStats.map((s) => `${fmtSigned(s.calScore)}\u00d7${s.conf}`).join(' + ');
+      const calSumText = Number.isInteger(calWeightedSum) ? String(calWeightedSum) : calWeightedSum.toFixed(1);
+      fBox.appendChild(el('div', '', t('review.scoreFormulaCalibrated', {
+        terms: calTerms,
+        weights: weightsExpr,
+        num: calSumText,
+        den: confSum,
+        result: rawCalVal.toFixed(2),
+      })));
+      if (hasDenoising && effWeightSum > 0) {
+        const denTerms = seatStats.map((s) => `${fmtSigned(s.calScore)}\u00d7${s.effWeight.toFixed(2)}`).join(' + ');
+        const denWeights = seatStats.map((s) => s.effWeight.toFixed(2)).join('+');
+        fBox.appendChild(el('div', '', t('review.scoreFormulaDenoised', {
+          terms: denTerms,
+          weights: denWeights,
+          result: denCalVal.toFixed(3),
+          delta: fmtSignedFixed(mg.meanDeltaFromDenoising ?? (denCalVal - rawCalVal), 3),
+        })));
+        if (Number.isFinite(Number(mg.denoisedMeanEffectiveScore))) {
+          fBox.appendChild(el('div', '', t('review.scoreFormulaCleanMean', {
+            clean: fmtSignedFixed(mg.denoisedMeanEffectiveScore, 3),
+            eq10: Number.isFinite(Number(mg.denoisedEquivalentRating10)) ? Number(mg.denoisedEquivalentRating10).toFixed(2) : 'n/a',
+          })));
+        }
+      }
+      fBody.appendChild(fBox);
+
+      const notes = el('div', 'score-formula-notes');
+      if (Array.isArray(mg.capViolations) && mg.capViolations.length > 0) {
+        notes.appendChild(el('div', 'txt-warn', t('review.scoreFormulaClampedNote', { count: mg.capViolations.length })));
+      }
+      for (const k of ['review.scoreFormulaExplain1', 'review.scoreFormulaExplain2', 'review.scoreFormulaExplain3', 'review.scoreFormulaExplain4']) {
+        notes.appendChild(el('div', '', t(k)));
+      }
+      fBody.appendChild(notes);
+      details.appendChild(fBody);
+      hero.appendChild(details);
+    }
   }
 
   // OpenReview Meta Review by Area Chair Block
@@ -2000,6 +2501,12 @@ function renderReviewTab(report) {
     sumField.appendChild(el('div', 'or-kv-key', 'Meta-Review'));
     sumField.appendChild(el('p', 'ac-summary-text', ac.summary));
     mbBody.appendChild(sumField);
+  }
+  if (ac?.qualityDenoisingNote) {
+    const qNoteField = el('div', 'or-kv-field');
+    qNoteField.appendChild(el('div', 'or-kv-key', t('review.denoisingAuditLabel')));
+    qNoteField.appendChild(el('div', 'txt-muted', ac.qualityDenoisingNote));
+    mbBody.appendChild(qNoteField);
   }
   if (ac?.disagreementResolution) {
     const disField = el('div', 'or-kv-field');
@@ -2039,7 +2546,6 @@ function renderReviewTab(report) {
   goReviseBtn.type = 'button';
   goReviseBtn.addEventListener('click', () => {
     switchTab('revise');
-    switchSubtab('checklist');
   });
   actionRow.appendChild(goReviseBtn);
   mbBody.appendChild(actionRow);
@@ -2088,6 +2594,36 @@ function renderReviewTab(report) {
         const metaBadges = el('div', 'or-meta-badges');
         metaBadges.appendChild(el('span', `or-rating-badge ${activeInfo.toneClass}`, `${t('review.venueRatingLabel', { venue: venueName })}: ${activeInfo.fullText}`));
         metaBadges.appendChild(el('span', 'subtle-tag', `${t('review.confidenceLabel')}: ${bmg.confidence ?? '?'} / 5`));
+
+        const seatEval = evalBySeatGlobal.get(b.seatId) || null;
+        const seatAudit = auditBySeatGlobal[b.seatId] || null;
+        const qScore = seatEval?.qualityScore ?? seatAudit?.qualityScore ?? null;
+        const qTier = seatEval?.qualityTier || seatAudit?.qualityTier || null;
+        const qFlags = Array.isArray(seatEval?.qualityFlags)
+          ? seatEval.qualityFlags
+          : (Array.isArray(seatAudit?.flags) ? seatAudit.flags : []);
+        const qReasons = Array.isArray(seatEval?.qualityReasons)
+          ? seatEval.qualityReasons
+          : (Array.isArray(seatAudit?.reasons) ? seatAudit.reasons : []);
+        const lwProtected = Boolean(seatEval?.loneWolfProtected || seatAudit?.loneWolfProtected);
+        const lwReason = seatEval?.loneWolfProtectionReason || seatAudit?.loneWolfProtectionReason || '';
+        const aiSlop = seatEval?.aiSlopScore ?? seatAudit?.signals?.aiSlopReview?.aiSlopScore ?? null;
+        const downweighted = Boolean(seatEval?.downweighted || seatAudit?.downweighted);
+        const excludedClean = Boolean(seatEval?.excludedFromClean || seatAudit?.excludedFromClean || qTier === 'EXCLUDED');
+
+        if (qScore !== null && Number.isFinite(Number(qScore))) {
+          const qStr = Number(qScore).toFixed(2);
+          if (lwProtected) {
+            metaBadges.appendChild(el('span', 'pill pill-info', t('review.seatLoneWolfProtected', { score: qStr })));
+          } else if (excludedClean) {
+            metaBadges.appendChild(el('span', 'pill pill-bad', t('review.seatQualityExcluded', { score: qStr })));
+          } else if (downweighted || qTier === 'LOW_QUALITY' || qFlags.length > 0) {
+            metaBadges.appendChild(el('span', 'pill pill-warn', t('review.seatQualityLow', { score: qStr })));
+          } else {
+            metaBadges.appendChild(el('span', 'subtle-tag', t('review.seatQualityClean', { score: qStr })));
+          }
+        }
+
         if (flipped) {
           const fromTxt = vn.primaryRating !== undefined && vn.primaryRating !== null ? r1Info.valueText : fmtSigned(bmg.overallScore);
           const toTxt = r3Native !== undefined && r3Native !== null ? r3Info.valueText : fmtSigned(r3Gate);
@@ -2095,6 +2631,34 @@ function renderReviewTab(report) {
         }
         head.appendChild(metaBadges);
         card.appendChild(head);
+
+        if (lwProtected || excludedClean || downweighted || qFlags.length > 0 || (Number.isFinite(Number(aiSlop)) && Number(aiSlop) >= 25)) {
+          const bannerCls = lwProtected
+            ? 'or-quality-banner is-lonewolf'
+            : (excludedClean ? 'or-quality-banner is-excluded' : 'or-quality-banner');
+          const qBanner = el('div', bannerCls);
+          const qRow = el('div', 'or-quality-row');
+          for (const fl of qFlags) {
+            qRow.appendChild(el('span', `pill ${excludedClean ? 'pill-bad' : 'pill-warn'}`, tv(fl)));
+          }
+          if (Number.isFinite(Number(aiSlop)) && Number(aiSlop) >= 25) {
+            qRow.appendChild(el('span', 'pill pill-warn', t('review.seatAiSlopTag', { score: Math.round(Number(aiSlop)) })));
+          }
+          if (Number.isFinite(Number(seatEval?.qualityWeightMultiplier)) && Number.isFinite(Number(seatEval?.effectiveWeight))) {
+            qRow.appendChild(el('span', 'subtle-tag', t('review.seatWeightNote', {
+              mult: Number(seatEval.qualityWeightMultiplier).toFixed(2),
+              eff: Number(seatEval.effectiveWeight).toFixed(2),
+            })));
+          }
+          if (qRow.childNodes.length > 0) qBanner.appendChild(qRow);
+          const detailText = lwProtected && lwReason
+            ? lwReason
+            : qReasons.slice(0, 2).join(' · ');
+          if (detailText) {
+            qBanner.appendChild(el('div', 'txt-muted', detailText));
+          }
+          card.appendChild(qBanner);
+        }
 
         const body = el('div', 'or-review-body');
         const summaryText = vn.sections?.Summary || '';
@@ -2171,6 +2735,62 @@ function renderReviewTab(report) {
 
   // Roundtable room (Discussion / Arena / Audit Log)
   renderRoundtableViews(report, r1Ballots, r3BySeat, venueSpec);
+
+  // AC Math Gate Comparison & Calibrated Probability Strip
+  const compareSlot = document.getElementById('mathgate-compare-slot');
+  if (compareSlot) {
+    compareSlot.replaceChildren();
+    if (mg && (Number.isFinite(Number(mg.qualityWeightedMean)) || Number.isFinite(Number(mg.acceptProbability)))) {
+      const panel = el('div', 'gate-compare-panel');
+      const kGrid = el('div', 'diff-summary-grid');
+      const rawVal = mg.confidenceWeightedMean ?? mg.rawMeanEffectiveScore ?? 0;
+      const qwVal = mg.qualityWeightedMean ?? mg.meanEffectiveScore ?? 0;
+      const cleanVal = mg.denoisedMeanEffectiveScore ?? qwVal;
+      const deltaVal = mg.meanDeltaFromDenoising ?? (qwVal - rawVal);
+      const qa = mg.qualityAudit || null;
+
+      const kpiDefs = [
+        [t('review.mathGateCompareRaw'), fmtSignedFixed(rawVal, 3), Number.isFinite(Number(mg.rawEquivalentRating10)) ? `${Number(mg.rawEquivalentRating10).toFixed(2)} / 10` : ''],
+        [t('review.mathGateCompareDenoised'), fmtSignedFixed(qwVal, 3), `Δ ${fmtSignedFixed(deltaVal, 3)}`],
+        [t('review.mathGateCompareClean'), fmtSignedFixed(cleanVal, 3), Number.isFinite(Number(mg.denoisedEquivalentRating10)) ? `${Number(mg.denoisedEquivalentRating10).toFixed(2)} / 10` : ''],
+        [t('review.mathGateCompareQuality'), qa ? `${qa.flaggedSeatCount ?? 0} / ${qa.seatCount ?? 0}` : '0', qa ? t('review.mathGateQualitySummary', { clean: qa.cleanSeatCount ?? 0, total: qa.seatCount ?? 0, flagged: qa.flaggedSeatCount ?? 0, lw: qa.loneWolfProtectedCount ?? 0 }) : ''],
+      ];
+      for (const [lbl, val, sub] of kpiDefs) {
+        const box = el('div', 'diff-stat');
+        box.appendChild(el('span', 'metric-label', lbl));
+        box.appendChild(el('strong', '', val));
+        if (sub) box.appendChild(el('span', 'txt-muted', sub));
+        kGrid.appendChild(box);
+      }
+      panel.appendChild(kGrid);
+
+      if (mg.tierProbabilities && typeof mg.tierProbabilities === 'object') {
+        const tp = mg.tierProbabilities;
+        const headRow = el('div', 'finding-head');
+        headRow.appendChild(el('strong', '', t('review.mathGateCalTitle')));
+        if (Number.isFinite(Number(mg.acceptProbability))) {
+          const pAcc = Number(mg.acceptProbability);
+          headRow.appendChild(el('span', `pill ${pAcc >= 0.6 ? 'pill-good' : (pAcc >= 0.35 ? 'pill-warn' : 'pill-bad')}`, t('review.acceptProbLabel', { pct: fmtProbPct(pAcc) })));
+        }
+        panel.appendChild(headRow);
+
+        const tGrid = el('div', 'tier-prob-grid');
+        for (const [tk, tone] of [['oral', 'good'], ['spotlight', 'good'], ['poster', 'info'], ['reject', 'bad']]) {
+          const prob = Number(tp[tk]) || 0;
+          const item = el('div', 'tier-prob-item');
+          const tHead = el('div', 'tier-prob-head');
+          tHead.appendChild(el('span', '', tv(tk.toUpperCase())));
+          tHead.appendChild(el('strong', '', fmtProbPct(prob)));
+          item.appendChild(tHead);
+          item.appendChild(createBarSvg(Math.round(prob * 100), 100, tone));
+          tGrid.appendChild(item);
+        }
+        panel.appendChild(tGrid);
+        panel.appendChild(el('div', 'txt-muted', t('review.mathGateCalNote')));
+      }
+      compareSlot.appendChild(panel);
+    }
+  }
 
   // AC Math Gate Table (preserved intact)
   const tbody = document.getElementById('mathgate-tbody');
@@ -2256,6 +2876,8 @@ function renderRevisionChecklist() {
 
   const doneCount = allItems.filter((it) => state.checkedRevisionIds.has(it.id)).length;
   if (progPill) progPill.textContent = t('revise.checklistProgress', { done: doneCount, total: allItems.length });
+  const jumpCountEl = document.getElementById('rev-jump-count');
+  if (jumpCountEl) jumpCountEl.textContent = String(allItems.length);
 
   container.replaceChildren();
   if (allItems.length === 0) {
@@ -2446,6 +3068,8 @@ function deriveFallbackStoryRewritePlan(story, venueName) {
 }
 
 function renderStoryCoachPanel(story) {
+  const emptyCard = document.getElementById('story-empty');
+  const contentCard = document.getElementById('story-content');
   const pill = document.getElementById('story-score-pill');
   const body = document.getElementById('story-coach-body');
   if (!pill || !body) return;
@@ -2453,9 +3077,13 @@ function renderStoryCoachPanel(story) {
 
   if (!story) {
     pill.classList.add('is-hidden');
-    body.appendChild(el('div', 'txt-muted', t('revise.storyEmpty')));
+    if (emptyCard) emptyCard.classList.remove('is-hidden');
+    if (contentCard) contentCard.classList.add('is-hidden');
     return;
   }
+
+  if (emptyCard) emptyCard.classList.add('is-hidden');
+  if (contentCard) contentCard.classList.remove('is-hidden');
 
   const venueName = state.currentReport?.venue?.name || story.venue?.name || 'Target Venue';
   const storyExtra = {
@@ -2466,6 +3094,19 @@ function renderStoryCoachPanel(story) {
   pill.classList.remove('is-hidden');
   pill.className = `pill ${verdictToneClass(story.readinessBand)}`;
   pill.textContent = `${tv(story.readinessBand)} · ${story.overallNarrativeScore}/100`;
+
+  if (story.oralSpotlightAudit && typeof story.oralSpotlightAudit === 'object') {
+    const osa = story.oralSpotlightAudit;
+    const tierBar = el('div', 'story-tier-bar');
+    const left = el('div', 'finding-head');
+    left.appendChild(el('strong', '', t('revise.storyOralAuditLabel')));
+    left.appendChild(el('span', `pill ${verdictToneClass(osa.predictedNarrativeTier)}`, `${tv(osa.predictedNarrativeTier)} · ${osa.score ?? 0}/100`));
+    tierBar.appendChild(left);
+    if (Array.isArray(osa.missingOralPillars) && osa.missingOralPillars.length > 0) {
+      tierBar.appendChild(el('span', 'txt-muted', `${t('revise.storyOralMissingPrefix')} ${osa.missingOralPillars.length}`));
+    }
+    body.appendChild(tierBar);
+  }
 
   if (story.subfieldMismatch?.detected) {
     const warn = el('div', 'calm-banner calm-banner-warn');
@@ -2631,6 +3272,10 @@ function normalizeRebuttalSimBySeat(sim, report) {
         resolvedCount: s.resolvedCount ?? seatAudits.filter((a) => a.resolutionStatus === 'RESOLVED').length,
         totalConcerns: s.totalConcerns ?? seatAudits.length,
         simulatedReply: s.simulatedReply || s.rationale || '',
+        expectedScoreDelta10pt: s.expectedScoreDelta10pt ?? null,
+        winnability: s.winnability || null,
+        archetype: s.archetype || null,
+        engagementRisk: s.engagementRisk || null,
         concernEvaluations: seatAudits,
         venueSpec,
       });
@@ -2653,6 +3298,10 @@ function normalizeRebuttalSimBySeat(sim, report) {
       resolvedCount: sm.resolvedCount ?? resolvedCount,
       totalConcerns: sm.totalConcerns ?? seatAudits.length,
       simulatedReply: sm.simulatedReply || sm.rationale || '',
+      expectedScoreDelta10pt: sm.expectedScoreDelta10pt ?? null,
+      winnability: sm.winnability || null,
+      archetype: sm.archetype || null,
+      engagementRisk: sm.engagementRisk || null,
       concernEvaluations: seatAudits,
       venueSpec,
     });
@@ -2745,6 +3394,16 @@ function renderRebuttalThreads(report, sim = null) {
         ? formatNativeRating(seatSim.afterNativeRating, venueSpec, seatSim.afterScore).valueText
         : fmtSigned(seatSim.afterScore);
       badgeGroup.appendChild(el('span', `pill ${delta > 0 ? 'pill-good' : delta < 0 ? 'pill-bad' : 'pill-info'}`, t('revise.rebuttalScoreShift', { before: beforeTxt, after: afterTxt })));
+      if (Number.isFinite(Number(seatSim.expectedScoreDelta10pt))) {
+        const d10 = Number(seatSim.expectedScoreDelta10pt);
+        badgeGroup.appendChild(el('span', `pill ${d10 > 0.15 ? 'pill-good' : d10 < 0 ? 'pill-bad' : 'pill-info'}`, t('revise.rebuttalSeatDelta', { delta: fmtSignedFixed(d10, 2) })));
+      }
+      if (seatSim.winnability) {
+        badgeGroup.appendChild(el('span', `pill ${verdictToneClass(seatSim.winnability)}`, tv(seatSim.winnability)));
+      }
+      if (seatSim.engagementRisk === 'HIGH') {
+        badgeGroup.appendChild(el('span', 'pill pill-warn', t('revise.rebuttalSeatGhostRisk', { risk: tv('HIGH') })));
+      }
       badgeGroup.appendChild(el('span', 'subtle-tag', t('revise.rebuttalResolvedCount', {
         resolved: seatSim.resolvedCount ?? 0,
         total: seatSim.totalConcerns ?? 0,
@@ -2841,6 +3500,72 @@ function renderRebuttalResults(sim) {
   summary.appendChild(createBarSvg(flipPct, 100, sim.decisionFlipped ? 'good' : 'warn', true));
   box.appendChild(summary);
 
+  // Empirical Expected Score-Delta, Accept Prob Shift & Winnability Strip
+  const delta10 = sim.expectedScoreDelta10pt ?? sim.expectedNativeDelta ?? null;
+  const deltaRange = Array.isArray(sim.expectedScoreDeltaRange10pt)
+    ? sim.expectedScoreDeltaRange10pt
+    : (Array.isArray(sim.expectedDeltaRange) ? sim.expectedDeltaRange : null);
+  const hasProbShift = Number.isFinite(Number(sim.beforeAcceptProb)) && Number.isFinite(Number(sim.afterAcceptProb));
+  const winSum = sim.winnabilitySummary && typeof sim.winnabilitySummary === 'object' ? sim.winnabilitySummary : null;
+  if (delta10 !== null || hasProbShift || sim.winnability) {
+    const empGrid = el('div', 'diff-summary-grid');
+    if (delta10 !== null && Number.isFinite(Number(delta10))) {
+      const dCard = el('div', 'diff-stat');
+      dCard.appendChild(el('span', 'metric-label', t('revise.rebuttalDeltaLabel')));
+      const dVal = Number(delta10);
+      dCard.appendChild(el('span', `metric-value ${dVal > 0.1 ? 'txt-good' : dVal < 0 ? 'txt-bad' : ''}`, `${fmtSignedFixed(dVal, 2)} pts`));
+      if (deltaRange && deltaRange.length >= 2) {
+        dCard.appendChild(el('span', 'txt-muted', t('revise.rebuttalDeltaSub', {
+          lo: fmtSignedFixed(deltaRange[0], 2),
+          hi: fmtSignedFixed(deltaRange[1], 2),
+          cal: fmtSignedFixed(sim.expectedScoreDelta ?? 0, 2),
+        })));
+      }
+      empGrid.appendChild(dCard);
+    }
+    if (hasProbShift) {
+      const pCard = el('div', 'diff-stat');
+      pCard.appendChild(el('span', 'metric-label', t('revise.rebuttalProbShiftLabel')));
+      pCard.appendChild(el('span', 'metric-value', t('revise.rebuttalProbShiftVal', {
+        before: fmtProbPct(sim.beforeAcceptProb),
+        after: fmtProbPct(sim.afterAcceptProb),
+      })));
+      if (Number.isFinite(Number(sim.conditionalAcceptLiftPct))) {
+        pCard.appendChild(el('span', 'txt-muted', t('revise.rebuttalLiftSub', {
+          lift: `${fmtSignedFixed(sim.conditionalAcceptLiftPct, 1)} pp`,
+        })));
+      }
+      empGrid.appendChild(pCard);
+    }
+    if (sim.winnability) {
+      const wCard = el('div', 'diff-stat');
+      wCard.appendChild(el('span', 'metric-label', t('revise.rebuttalWinnabilityLabel')));
+      const wVal = el('span', `pill ${verdictToneClass(sim.winnability)}`, tv(sim.winnability));
+      wCard.appendChild(wVal);
+      if (winSum) {
+        wCard.appendChild(el('span', 'txt-muted', t('revise.rebuttalWinnabilitySub', {
+          winnable: winSum.winnableCount ?? 0,
+          moderate: winSum.moderateCount ?? 0,
+          hard: winSum.unwinnableCount ?? 0,
+        })));
+      }
+      empGrid.appendChild(wCard);
+    }
+    if (winSum && Number.isFinite(Number(sim.overallRebuttalScores.composite))) {
+      const cCard = el('div', 'diff-stat');
+      cCard.appendChild(el('span', 'metric-label', t('revise.rebuttalCompositeLabel')));
+      cCard.appendChild(el('span', 'metric-value', `${sim.overallRebuttalScores.composite}/100`));
+      if (Number.isFinite(Number(winSum.rebuttalWordCount)) && winSum.lengthSweetSpotStatus) {
+        cCard.appendChild(el('span', 'txt-muted', t('revise.rebuttalLengthStatus', {
+          words: winSum.rebuttalWordCount,
+          status: tv(winSum.lengthSweetSpotStatus),
+        })));
+      }
+      empGrid.appendChild(cCard);
+    }
+    box.appendChild(empGrid);
+  }
+
   const axes = sim.overallRebuttalScores;
   const axisGrid = el('div', 'diff-summary-grid');
   for (const [lbl, val] of [
@@ -2855,6 +3580,51 @@ function renderRebuttalResults(sim) {
     axisGrid.appendChild(k);
   }
   box.appendChild(axisGrid);
+
+  // Empirical Tactic Breakdown
+  const tactics = Array.isArray(sim.tacticBreakdown) ? sim.tacticBreakdown : [];
+  if (tactics.length > 0) {
+    const detectedTactics = tactics.filter((tk) => tk && tk.detected);
+    const missingHighLift = tactics
+      .filter((tk) => tk && !tk.detected && !tk.isNegative && Number(tk.empiricalDelta10pt ?? tk.expectedLift ?? 0) > 0.05)
+      .sort((a, b) => Number(b.empiricalDelta10pt ?? b.expectedLift ?? 0) - Number(a.empiricalDelta10pt ?? a.expectedLift ?? 0))
+      .slice(0, 3);
+    if (detectedTactics.length > 0 || missingHighLift.length > 0) {
+      const tBox = el('div', 'rebuttal-tactics-box');
+      tBox.appendChild(el('strong', '', t('revise.rebuttalTacticsTitle')));
+      if (detectedTactics.length > 0) {
+        const hitWrap = el('div', 'pill-wrap');
+        for (const tk of detectedTactics) {
+          const lift = Number(tk.empiricalDelta10pt ?? tk.expectedLift ?? 0);
+          const neg = Boolean(tk.isNegative) || lift < 0;
+          const chip = el('span', `tactic-chip ${neg ? 'tactic-chip-neg' : 'tactic-chip-hit'}`, `${tk.label || tk.name || tk.tacticId} (${fmtSignedFixed(lift, 2)})`);
+          hitWrap.appendChild(chip);
+        }
+        tBox.appendChild(hitWrap);
+      }
+      if (missingHighLift.length > 0) {
+        tBox.appendChild(el('span', 'txt-muted', t('revise.rebuttalTacticsMissing')));
+        const missWrap = el('div', 'pill-wrap');
+        for (const tk of missingHighLift) {
+          const lift = Number(tk.empiricalDelta10pt ?? tk.expectedLift ?? 0);
+          missWrap.appendChild(el('span', 'tactic-chip tactic-chip-miss', `+ ${tk.label || tk.name || tk.tacticId} (${fmtSignedFixed(lift, 2)})`));
+        }
+        tBox.appendChild(missWrap);
+      }
+      box.appendChild(tBox);
+    }
+  }
+
+  // Unwinnable Structural Objections Alert
+  const unwFlags = Array.isArray(sim.unwinnableFlags) ? sim.unwinnableFlags : [];
+  if (unwFlags.length > 0) {
+    const uBox = el('div', 'calm-banner calm-banner-bad');
+    uBox.appendChild(el('strong', '', t('revise.rebuttalUnwinnableTitle')));
+    const ul = el('ul', 'clean-list');
+    for (const u of unwFlags) ul.appendChild(el('li', '', u));
+    uBox.appendChild(ul);
+    box.appendChild(uBox);
+  }
 
   if (Array.isArray(sim.highLeverageNextSteps) && sim.highLeverageNextSteps.length > 0) {
     box.appendChild(el('h3', '', t('revise.rebuttalTipsTitle')));
@@ -2940,18 +3710,33 @@ async function refreshExportPreviews() {
 function buildMarkdownSummaryExport(report) {
   const mg = report.mathGate || {};
   const ac = report.acMetaReview || {};
+  const rdy = report.tier0?.readinessSignals || report.readinessSignals || null;
+  const reb = report.rebuttalSimulation || null;
   const items = report.revisionPlan?.items || [];
   const lines = [
     `# AreaChair Report — ${report.manuscript?.title || 'Manuscript'}`,
     '',
     `- **Venue**: ${report.venue?.name || 'n/a'} (${report.venue?.subfield || 'cs'})`,
     `- **Verdict**: ${mg.verdict || report.status} (${mg.venueNativeDecision || 'n/a'})`,
+    ...(Number.isFinite(Number(mg.qualityWeightedMean))
+      ? [`- **Raw vs Denoised Mean**: ${fmtSignedFixed(mg.confidenceWeightedMean ?? mg.rawMeanEffectiveScore ?? 0, 3)} -> ${fmtSignedFixed(mg.qualityWeightedMean, 3)} (Delta ${fmtSignedFixed(mg.meanDeltaFromDenoising ?? 0, 3)})`]
+      : []),
+    ...(Number.isFinite(Number(mg.acceptProbability))
+      ? [`- **Calibrated P(Accept) / Tier**: ${fmtProbPct(mg.acceptProbability)} (${String(mg.tierPrediction || 'n/a').toUpperCase()})`]
+      : []),
     `- **Tier-0**: ${report.tier0?.verdict || 'n/a'} (${report.tier0?.summary?.blockers ?? 0} blockers, ${report.tier0?.summary?.warnings ?? 0} warnings)`,
+    ...(rdy
+      ? [`- **Manuscript Readiness ($0)**: ${rdy.overallScore ?? rdy.readinessScore ?? 'n/a'}/100 (${rdy.readinessBand || 'n/a'})`]
+      : []),
     `- **Pre-2023 De-AI**: ${report.deai?.overallFlavorIndex ?? 'n/a'}/100 (${report.deai?.riskBand || 'n/a'})`,
+    ...(reb && Number.isFinite(Number(reb.expectedScoreDelta10pt ?? reb.expectedNativeDelta))
+      ? [`- **Rebuttal Forecast**: Expected Delta ${fmtSignedFixed(reb.expectedScoreDelta10pt ?? reb.expectedNativeDelta, 2)} pts (10-pt) · Winnability ${reb.winnability || 'n/a'}`]
+      : []),
     '',
     '## Area Chair Meta-Review',
     '',
     ac.summary || '(No meta-review summary)',
+    ...(ac.qualityDenoisingNote ? ['', `> **Quality & Denoising**: ${ac.qualityDenoisingNote}`] : []),
     '',
     '## Revision Checklist',
     '',
@@ -2965,6 +3750,8 @@ function buildMarkdownSummaryExport(report) {
 
 function applyFullReportToUi(report) {
   state.currentReport = report;
+  state.preflightForCurrentPaper = hasPreflight(report);
+  state.reviewForCurrentPaper = hasFullReview(report);
   clearHostPacketBox();
   if (report.manuscript) {
     state.currentManuscript = report.manuscript;
@@ -3001,6 +3788,8 @@ function applyFullReportToUi(report) {
   renderReviewTab(report);
   renderRevisionChecklist();
   renderStoryCoachPanel(report.storyAudit);
+  updateContextTopbars();
+  renderExistingReviewLink();
 
   const rebBox = document.getElementById('rebuttal-textarea');
   if (rebBox) {
@@ -3051,8 +3840,8 @@ async function ingestSelectedFiles(fileList) {
     clearHostPacketBox();
     state.currentManuscript = res.manuscript;
     state.currentVenueMatches = res.venueMatches;
-    state.activeDemoId = null;
-    updateDemoPillSelection();
+    state.preflightForCurrentPaper = false;
+    state.reviewForCurrentPaper = false;
     renderLoadedPaperBar();
     const topVenue = res.venueMatches?.matches?.[0]?.venueId;
     const sel = document.getElementById('venue-select');
@@ -3061,35 +3850,14 @@ async function ingestSelectedFiles(fileList) {
       renderSelectedVenuePreview();
     }
     renderVenueSuggestions();
+    updateContextTopbars();
+    renderExistingReviewLink();
     showToast(t('toasts.ingestedOk', {
       title: res.manuscript.title || res.manuscript.rootFile,
       venue: res.venueMatches?.matches?.[0]?.name || topVenue || '',
     }), 'good');
   } catch (err) {
     showToast(t('toasts.ingestFailed', { error: err.message }), 'bad');
-  }
-}
-
-function updateDemoPillSelection() {
-  for (const btn of document.querySelectorAll('.demo-pill')) {
-    btn.classList.toggle('is-active', btn.dataset.demo === state.activeDemoId);
-  }
-}
-
-async function loadDemoCase(caseId, label) {
-  showToast(t('toasts.loadingDemo', { label: label || caseId }), 'accent');
-  try {
-    const data = await apiGet(`/api/demo/${encodeURIComponent(caseId)}`);
-    state.activeDemoId = caseId;
-    updateDemoPillSelection();
-    applyFullReportToUi(data);
-    switchTab('review');
-    showToast(t('toasts.demoLoaded', {
-      venue: data.venue?.name || caseId,
-      verdict: tv(data.mathGate?.verdict || data.status),
-    }), 'good');
-  } catch (err) {
-    showToast(t('toasts.demoFailed', { error: err.message }), 'bad');
   }
 }
 
@@ -3192,8 +3960,11 @@ async function runHostPacketAction() {
       deaiRewritePlan: res.deaiRewritePlan,
       storyAudit: res.storyAudit,
     };
+    state.preflightForCurrentPaper = hasPreflight(state.currentReport);
     renderPreflightTab(state.currentReport);
     renderStoryCoachPanel(res.storyAudit);
+    updateContextTopbars();
+    renderExistingReviewLink();
 
     const box = document.getElementById('host-packet-box');
     const out = document.getElementById('host-packet-output');
@@ -3292,8 +4063,11 @@ async function runCheckAction() {
       deaiRewritePlan: data.deaiRewritePlan,
       storyAudit: data.storyAudit,
     };
+    state.preflightForCurrentPaper = hasPreflight(state.currentReport);
     renderPreflightTab(state.currentReport);
     renderStoryCoachPanel(data.storyAudit);
+    updateContextTopbars();
+    renderExistingReviewLink();
     switchTab('preflight');
     showToast(t('toasts.checkDone', {
       tier0: tv(data.tier0.verdict),
@@ -3307,12 +4081,14 @@ async function runCheckAction() {
 }
 
 async function runPrimaryAction() {
-  if (state.engineTab === 'none' && state.noneMode === 'host') {
-    await runHostPacketAction();
-    return;
-  }
   if (!state.currentManuscript) {
     showToast(t('toasts.needPaper'), 'bad');
+    return;
+  }
+
+  if (state.engineTab === 'none') {
+    openSettingsModal('none');
+    await runHostPacketAction();
     return;
   }
 
@@ -3369,14 +4145,37 @@ async function runCostEstimateAction() {
    =========================== */
 
 function bindEvents() {
-  // Primary nav tabs
+  // Brand home button
+  document.getElementById('brand-home-btn')?.addEventListener('click', () => switchTab('start'));
+
+  // Primary nav tabs (3 top-level tabs: Start, Storytelling, Retarget)
   for (const btn of document.querySelectorAll('.nav-btn')) {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   }
 
-  // Tab 4 sub-navigation
-  for (const btn of document.querySelectorAll('.subnav-btn')) {
-    btn.addEventListener('click', () => switchSubtab(btn.dataset.subtab));
+  // Contextual navigation buttons across per-page topbars, footers & start shortcuts
+  for (const btn of document.querySelectorAll('[data-goto-tab]')) {
+    btn.addEventListener('click', () => switchTab(btn.dataset.gotoTab));
+  }
+
+  // Preflight contextual continue button
+  document.getElementById('preflight-continue-btn')?.addEventListener('click', () => {
+    if (state.reviewForCurrentPaper && hasFullReview(state.currentReport)) {
+      switchTab('review');
+    } else {
+      runPrimaryAction();
+    }
+  });
+
+  // Revise & Rebuttal 2-pill jump bar
+  for (const pill of document.querySelectorAll('.rev-jump-pill')) {
+    pill.addEventListener('click', () => {
+      for (const p of document.querySelectorAll('.rev-jump-pill')) {
+        p.classList.toggle('is-active', p === pill);
+      }
+      const target = document.getElementById(pill.dataset.jumpTarget);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   // Roundtable mode switcher (Discussion / Arena / Audit Log)
@@ -3391,14 +4190,60 @@ function bindEvents() {
   document.getElementById('theme-toggle')?.addEventListener('click', () => {
     applyTheme(state.theme === 'dark' ? 'light' : 'dark');
   });
-  const statusBtn = document.getElementById('engine-status-btn');
+
+  // Settings Modal triggers & dismissal
+  document.getElementById('engine-settings-btn')?.addEventListener('click', () => openSettingsModal());
+  document.getElementById('open-settings-btn')?.addEventListener('click', () => openSettingsModal());
+  document.getElementById('settings-close-btn')?.addEventListener('click', closeSettingsModal);
+  document.getElementById('settings-done-btn')?.addEventListener('click', closeSettingsModal);
+  document.getElementById('settings-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeSettingsModal();
+  });
+
+  // Panel size & roundtable selects update Start summary live
+  document.getElementById('tier-select')?.addEventListener('change', renderStartEngineSummary);
+  document.getElementById('roundtable-select')?.addEventListener('change', renderStartEngineSummary);
+
+  // Activity stream drawer inside Settings modal
+  const actBtn = document.getElementById('activity-toggle-btn');
   const activityDrawer = document.getElementById('activity-drawer');
-  statusBtn?.addEventListener('click', () => {
+  actBtn?.addEventListener('click', () => {
     const hidden = activityDrawer.classList.toggle('is-hidden');
-    statusBtn.setAttribute('aria-expanded', String(!hidden));
+    actBtn.setAttribute('aria-expanded', String(!hidden));
   });
   document.getElementById('activity-clear-btn')?.addEventListener('click', () => {
     document.getElementById('activity-feed')?.replaceChildren();
+  });
+
+  // Navbar Export popover dropdown
+  document.getElementById('export-menu-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleExportMenu();
+  });
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('export-menu-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      closeExportMenu();
+    }
+  });
+
+  // Escape key closes topmost overlay
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const pop = document.getElementById('export-popover');
+    if (pop && !pop.classList.contains('is-hidden')) {
+      closeExportMenu();
+      return;
+    }
+    const modal = document.getElementById('settings-modal');
+    if (modal && !modal.classList.contains('is-hidden')) {
+      closeSettingsModal();
+      return;
+    }
+    const inspector = document.getElementById('anchor-inspector');
+    if (inspector && !inspector.classList.contains('is-hidden')) {
+      inspector.classList.add('is-hidden');
+    }
   });
 
   // Inspector close
@@ -3463,8 +4308,8 @@ function bindEvents() {
       clearHostPacketBox();
       state.currentManuscript = res.manuscript;
       state.currentVenueMatches = res.venueMatches;
-      state.activeDemoId = null;
-      updateDemoPillSelection();
+      state.preflightForCurrentPaper = false;
+      state.reviewForCurrentPaper = false;
       document.getElementById('paste-box')?.classList.add('is-hidden');
       const togglePasteBtn = document.getElementById('toggle-paste-btn');
       if (togglePasteBtn) togglePasteBtn.textContent = t('start.pasteToggle');
@@ -3476,6 +4321,8 @@ function bindEvents() {
         renderSelectedVenuePreview();
       }
       renderVenueSuggestions();
+      updateContextTopbars();
+      renderExistingReviewLink();
       showToast(t('toasts.ingestedOk', {
         title: res.manuscript.title || filename,
         venue: res.venueMatches?.matches?.[0]?.name || topVenue || '',
@@ -3485,19 +4332,16 @@ function bindEvents() {
     }
   });
 
-  // Quick showcase pills
-  for (const btn of document.querySelectorAll('.demo-pill')) {
-    btn.addEventListener('click', () => loadDemoCase(btn.dataset.demo, btn.textContent));
-  }
-
   // Venue search & selection
   document.getElementById('venue-search')?.addEventListener('input', (e) => {
     state.venueSearchQuery = e.target.value;
     populateVenueSelects();
+    updateContextTopbars();
   });
   document.getElementById('venue-select')?.addEventListener('change', () => {
     renderSelectedVenuePreview();
     renderVenueSuggestions();
+    updateContextTopbars();
   });
 
   // Engine tabs
@@ -3529,16 +4373,8 @@ function bindEvents() {
   });
   document.getElementById('api-estimate-btn')?.addEventListener('click', runCostEstimateAction);
 
-  // Zero-External-LLM radio cards
-  for (const card of document.querySelectorAll('.choice-card')) {
-    card.addEventListener('click', () => selectNoneMode(card.dataset.noneMode));
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        selectNoneMode(card.dataset.noneMode);
-      }
-    });
-  }
+  // Host Agent packet generator & import controls
+  document.getElementById('generate-host-packet-btn')?.addEventListener('click', runHostPacketAction);
   document.getElementById('copy-host-packet-btn')?.addEventListener('click', async () => {
     const txt = document.getElementById('host-packet-output')?.value || '';
     if (!txt) return;
@@ -3752,8 +4588,9 @@ function bindEvents() {
     });
   }
 
-  // Export Studio
+  // Export Popover actions
   document.getElementById('export-html-btn')?.addEventListener('click', async () => {
+    closeExportMenu();
     if (!state.currentReport) {
       showToast(t('toasts.exportNeedReport'), 'bad');
       return;
@@ -3768,6 +4605,7 @@ function bindEvents() {
     }
   });
   document.getElementById('export-md-btn')?.addEventListener('click', () => {
+    closeExportMenu();
     if (!state.currentReport) {
       showToast(t('toasts.exportNeedReport'), 'bad');
       return;
@@ -3777,6 +4615,7 @@ function bindEvents() {
     showToast(t('toasts.exportDone', { file: fname }), 'good');
   });
   document.getElementById('export-readiness-svg-btn')?.addEventListener('click', async () => {
+    closeExportMenu();
     if (!state.currentReport) {
       showToast(t('toasts.exportNeedReport'), 'bad');
       return;
@@ -3791,6 +4630,7 @@ function bindEvents() {
     }
   });
   document.getElementById('export-deai-svg-btn')?.addEventListener('click', async () => {
+    closeExportMenu();
     if (!state.currentReport) {
       showToast(t('toasts.exportNeedReport'), 'bad');
       return;
@@ -3805,6 +4645,7 @@ function bindEvents() {
     }
   });
   document.getElementById('export-json-btn')?.addEventListener('click', () => {
+    closeExportMenu();
     if (!state.currentReport) {
       showToast(t('toasts.exportNeedReport'), 'bad');
       return;
@@ -3853,6 +4694,8 @@ async function bootstrap() {
     renderStoryCoachPanel(null);
     renderRebuttalThreads(null, null);
     renderExportPlaceholderIfEmpty();
+    updateContextTopbars();
+    renderExistingReviewLink();
     await loadMethodsMatrix();
 
     // Hydrate latest in-memory review report on page load / reload so pushed reviews persist across refreshes

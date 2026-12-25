@@ -1,17 +1,23 @@
 {
   "schemaVersion": "1.0.0",
   "artifact": "corpus-manifest",
-  "curated_at": "2026-12-24",
+  "curated_at": "2026-12-26",
   "description": "Verifiable provenance manifest separating AreaChair Phase-1 clean pre-2023 stylometry baselines, matched post-2023 drift comparisons, real OpenReview peer-review/AC meta-review cohorts, community venue rubrics, and audited De-AI methodology datasets.",
   "data_taxonomy": {
     "clean_pre2023_baseline": {
       "role": "Uncontaminated human CS academic prose reference baseline (strictly pre-ChatGPT <= 2022-11-30).",
-      "used_by": ["src/coach/deai-scanner.mjs", "src/coach/deai-protocol.mjs", "registry/souls/*.yaml"],
+      "used_by": [
+        "src/coach/deai-scanner.mjs",
+        "src/coach/deai-protocol.mjs",
+        "registry/souls/*.yaml"
+      ],
       "allowed_as_human_ground_truth": true
     },
     "post2023_comparison": {
       "role": "Matched 2024-2025 venue slice used strictly to measure empirical post-ChatGPT stylistic lift ratios and refute myths. NEVER mixed into clean human training/reference baselines.",
-      "used_by": ["src/coach/deai-scanner.mjs"],
+      "used_by": [
+        "src/coach/deai-scanner.mjs"
+      ],
       "allowed_as_human_ground_truth": false
     },
     "empirical_peer_review_calibration": {
@@ -36,7 +42,10 @@
     },
     "deai_signals_and_myth_vs_evidence": {
       "role": "33 four-layer AI-paper flavor signals, 28 audited Tier A-D de-AI/evasion techniques, and 7-stage fidelity-locked rewrite protocol with anti-snake-oil guardrails.",
-      "used_by": ["src/coach/deai-scanner.mjs", "src/coach/deai-protocol.mjs"],
+      "used_by": [
+        "src/coach/deai-scanner.mjs",
+        "src/coach/deai-protocol.mjs"
+      ],
       "allowed_as_human_ground_truth": true
     }
   },
@@ -48,7 +57,12 @@
       "fulltext_excerpt_count": 100,
       "total_abstract_words": 116384,
       "total_excerpt_words": 107418,
-      "date_bounds": { "min": "2019-01-01", "max": "2022-10-31", "strict_cutoff": "2022-11-30", "verified_all_lte_cutoff": true },
+      "date_bounds": {
+        "min": "2019-01-01",
+        "max": "2022-10-31",
+        "strict_cutoff": "2022-11-30",
+        "verified_all_lte_cutoff": true
+      },
       "subfields_count": 10,
       "venue_count": 32,
       "venues": {
@@ -219,7 +233,10 @@
       "date_bounds": {
         "min": "2024-01-05",
         "max": "2025-12-15",
-        "window": ["2024-01-01", "2025-12-31"],
+        "window": [
+          "2024-01-01",
+          "2025-12-31"
+        ],
         "verified_all_in_window": true
       },
       "subfields_count": 10,
@@ -486,13 +503,72 @@
           "title": "Leveraging Generative Models for Unsupervised Alignment of Neural Time Series Data"
         }
       ]
+    },
+    "iclr_multiyear_calibration_dev_val": {
+      "role": "Large-scale 9-year per-year cluster-atomic stratified ICLR 2018-2026 Dev (60%) & Val (20%) peer-review, rebuttal, full-text PDF, and cross-venue temporal calibration cohort (raw multi-GB JSONLs stored outside git; compact verified statistics frozen in data/*.json; sealed 20% stratified test untouched during calibration).",
+      "protocol": "per_year_stratified_60_20_20_cluster_atomic",
+      "zero_leakage_test_excluded": true,
+      "years": [
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "dev_total_papers": 32519,
+      "dev_decided_papers": 24950,
+      "dev_total_reviews": 119039,
+      "dev_decided_reviews": 95179,
+      "dev_meta_reviews": 16800,
+      "val_total_papers": 10841,
+      "val_decided_papers": 8314,
+      "val_total_reviews": 39850,
+      "val_decided_reviews": 31819,
+      "val_meta_reviews": 5608,
+      "fulltext_dev_pdfs": 315,
+      "fulltext_val_pdfs": 109,
+      "cross_venue_temporal_papers": 4445,
+      "cross_venue_pre2023_clean_papers": 2311,
+      "cross_venue_post2023_papers": 2134,
+      "public_archives": [
+        "ulab-ai/ResearchArcade-openreview-papers",
+        "ulab-ai/ResearchArcade-openreview-reviews",
+        "papercopilot/openreview",
+        "papercopilot/iclr-insights",
+        "P0u4a/openreview_raw",
+        "smallari/openreview-iclr2024-peer-reviews-RAW",
+        "Vidushee/openreview-peer-reviews",
+        "Samarth0710/reviewbench",
+        "nhop/OpenReview",
+        "OpenReview API v2 (ICLR 2025 & 2026)",
+        "arXiv / OpenAlex / ACL Anthology / PMLR / NeurIPS / CVF / USENIX"
+      ]
     }
   },
   "frozen_data_files": {
-    "stylometry-baselines.json": { "bytes": 632005, "sha256": "ccd3d1aebefcc2a658cf785d34ec09e1e2950d8b028a4f902b52a477eccfe32e" },
-    "openreview-calibration.json": { "bytes": 47430, "sha256": "b0a8aa2410ac1d1f2e921c1ccfa94a162cce259d3b28dc84ca6e4e4d07fdaade" },
-    "ai-signals-catalog.json": { "bytes": 57008, "sha256": "7716ae18dd3a7f0094a86ceadfa715c1070c67bce307dc5035f2eebfe83da9db" },
-    "deai-myth-vs-evidence.json": { "bytes": 42396, "sha256": "876770445099983acb3892953bd28e21e5e14cf1769f27679adccef24a3de547" },
-    "deai-rewrite-protocol.json": { "bytes": 25521, "sha256": "15330cd7f788caef2d1eac36fbb9fe340a688ab8c33280923d6fcbee4c45aa1e" }
+    "ai-signals-catalog.json": {
+      "bytes": 90171,
+      "sha256": "1eeaacd1bf204098ce86e95e28b6c325badc70f1e04c617a2051655b2e03f19b"
+    },
+    "deai-myth-vs-evidence.json": {
+      "bytes": 42396,
+      "sha256": "876770445099983acb3892953bd28e21e5e14cf1769f27679adccef24a3de547"
+    },
+    "deai-rewrite-protocol.json": {
+      "bytes": 25521,
+      "sha256": "15330cd7f788caef2d1eac36fbb9fe340a688ab8c33280923d6fcbee4c45aa1e"
+    },
+    "openreview-calibration.json": {
+      "bytes": 242424,
+      "sha256": "0c25e7c8c92b81ae828952634e583fe8e37b3aba739831c4b5069c38365c812d"
+    },
+    "stylometry-baselines.json": {
+      "bytes": 946236,
+      "sha256": "6732587aa9f3199237dbd38d5bfa8aa68e5e0281fb368704ad61449564e64a2c"
+    }
   }
 }

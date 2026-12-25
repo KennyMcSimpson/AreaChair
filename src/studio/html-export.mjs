@@ -20,9 +20,24 @@ function fmtSigned(n) {
 
 function verdictTone(verdict) {
   const v = String(verdict || '').toUpperCase();
-  if (v === 'ACCEPT' || v === 'PASS' || v === 'LOW' || v === 'STRONG' || v === 'CHAMPION_READY') return 'good';
-  if (v === 'MINOR_REVISION' || v === 'WARN' || v === 'MODERATE' || v === 'PARTIAL' || v === 'SOLID_NEEDS_SHARPENING' || v === 'INFO') return 'warn';
+  if ([
+    'ACCEPT', 'PASS', 'PASSED', 'LOW', 'STRONG', 'CHAMPION_READY', 'COMPETITIVE',
+    'HIGH', 'WINNABLE', 'HIGH_WINNABLE', 'ORAL', 'SPOTLIGHT', 'POSTER',
+    'ORAL_SPOTLIGHT_CONTENDER', 'POSTER_COMPETITIVE',
+  ].includes(v)) return 'good';
+  if ([
+    'MINOR_REVISION', 'WARN', 'WARNING', 'MODERATE', 'PARTIAL', 'ADEQUATE',
+    'SOLID_NEEDS_SHARPENING', 'INFO', 'STANDARD', 'BORDERLINE', 'BORDERLINE_RISK',
+    'MODERATE_WINNABLE', 'NOT_APPLICABLE',
+  ].includes(v)) return 'warn';
   return 'bad';
+}
+
+function fmtPct(prob) {
+  const num = Number(prob);
+  if (!Number.isFinite(num)) return 'n/a';
+  const pct = num <= 1.0001 && num >= 0 ? num * 100 : num;
+  return `${pct.toFixed(1)}%`;
 }
 
 function pctBar(value, max = 100, tone = 'accent') {
@@ -54,6 +69,33 @@ function renderTier0Section(tier0) {
       </tr>`).join('\n')
     : '<tr><td colspan="5" class="muted">Zero desk-reject blockers or warnings detected in Tier-0 preflight.</td></tr>';
 
+  const readiness = tier0.readinessSignals || null;
+  const readinessBlock = readiness && Array.isArray(readiness.signals) && readiness.signals.length > 0
+    ? `
+    <h3>Manuscript Readiness Signals ($0 Empirical Correlates)</h3>
+    <p class="muted">
+      Overall Readiness: <span class="pill pill-${verdictTone(readiness.readinessBand)}">${escapeHtml(readiness.readinessBand)} · ${escapeHtml(readiness.overallScore ?? readiness.readinessScore ?? 'n/a')}/100</span>
+      · Scope: <code>${escapeHtml(readiness.inputScope || 'full_text')}</code>
+      ${readiness.tierHint ? `· Signal: <strong>${escapeHtml(readiness.tierHint)}</strong>` : ''}
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Signal</th><th>Status</th><th>Score</th><th>Anchor</th><th>Evidence &amp; Advice</th></tr></thead>
+        <tbody>
+          ${readiness.signals.map((sig) => `
+            <tr>
+              <td><strong>${escapeHtml(sig.name || sig.id)}</strong><div class="muted">${escapeHtml(sig.targetRange || '')}</div></td>
+              <td><span class="pill pill-${verdictTone(sig.status)}">${escapeHtml(sig.status)}</span></td>
+              <td><code>${escapeHtml(sig.applicable === false ? 'N/A' : `${sig.score}/100`)}</code></td>
+              <td><code>${escapeHtml(sig.anchor || '[SEC:1]')}</code></td>
+              <td><div>${escapeHtml(sig.evidenceFound || '')}</div><div class="muted">${escapeHtml(sig.advice || '')}</div></td>
+            </tr>`).join('\n')}
+        </tbody>
+      </table>
+    </div>
+    ${readiness.calibrationNote ? `<p class="muted">${escapeHtml(readiness.calibrationNote)}</p>` : ''}`
+    : '';
+
   return `
   <section class="panel" id="tier0">
     <div class="panel-head">
@@ -66,6 +108,7 @@ function renderTier0Section(tier0) {
       <div class="kpi"><div class="kpi-label">Est. Body Pages</div><div class="kpi-val">${escapeHtml(s.estimatedBodyPages ?? 'n/a')}</div></div>
       <div class="kpi"><div class="kpi-label">Body Words</div><div class="kpi-val">${escapeHtml(s.bodyWords ?? 'n/a')}</div></div>
       <div class="kpi"><div class="kpi-label">Statcheck / Leaks</div><div class="kpi-val">${escapeHtml(s.statInconsistencies ?? 0)} / ${escapeHtml(s.codeLeakFindings ?? 0)}</div></div>
+      ${readiness ? `<div class="kpi"><div class="kpi-label">Readiness ($0)</div><div class="kpi-val">${escapeHtml(readiness.overallScore ?? 'n/a')}/100</div></div>` : ''}
     </div>
     <div class="table-wrap">
       <table>
@@ -73,6 +116,7 @@ function renderTier0Section(tier0) {
         <tbody>${rows}</tbody>
       </table>
     </div>
+    ${readinessBlock}
   </section>`;
 }
 
@@ -149,17 +193,41 @@ function renderDeAiSection(deai) {
   </section>`;
 }
 
-function renderBallotCards(ballots, heading, seal) {
+function renderBallotCards(ballots, heading, seal, mathGate = null) {
   if (!Array.isArray(ballots) || ballots.length === 0) return '';
   const sealPill = seal?.sealSha256
     ? `<span class="mono-pill">SHA-256 Seal: ${escapeHtml(String(seal.sealSha256).slice(0, 16))}...</span>`
     : '';
+  const evalBySeat = new Map((mathGate?.seatEvaluations || []).map((s) => [s.seatId, s]));
+  const auditBySeat = mathGate?.qualityAudit?.bySeatId || {};
 
   const cards = ballots.map((b) => {
     const mg = b.mathGateBallot || {};
     const vn = b.venueNative || {};
     const dims = mg.dimensions || {};
     const findings = Array.isArray(mg.findings) ? mg.findings : [];
+    const seatEval = evalBySeat.get(b.seatId) || null;
+    const seatAudit = auditBySeat[b.seatId] || null;
+    const qScore = seatEval?.qualityScore ?? seatAudit?.qualityScore ?? null;
+    const qTier = seatEval?.qualityTier || seatAudit?.qualityTier || null;
+    const qFlags = Array.isArray(seatEval?.qualityFlags) ? seatEval.qualityFlags : (Array.isArray(seatAudit?.flags) ? seatAudit.flags : []);
+    const lwProtected = Boolean(seatEval?.loneWolfProtected || seatAudit?.loneWolfProtected);
+    const aiSlop = seatEval?.aiSlopScore ?? seatAudit?.signals?.aiSlopReview?.aiSlopScore ?? null;
+
+    let qualityHtml = '';
+    if (qScore !== null && Number.isFinite(Number(qScore))) {
+      const qBadgeTone = lwProtected ? 'good' : (qTier === 'LOW_QUALITY' || qTier === 'EXCLUDED' || qFlags.length > 0 ? 'bad' : 'good');
+      const qLabel = lwProtected
+        ? `Lone-Wolf Protected · Q ${Number(qScore).toFixed(2)}`
+        : (qTier === 'EXCLUDED' || qTier === 'LOW_QUALITY'
+          ? `${qTier} · Q ${Number(qScore).toFixed(2)}`
+          : `Quality ${Number(qScore).toFixed(2)}`);
+      const flagPills = qFlags.map((fl) => `<span class="pill pill-warn">${escapeHtml(fl)}</span>`).join(' ');
+      const slopNote = Number.isFinite(Number(aiSlop)) && Number(aiSlop) >= 25
+        ? ` <span class="mono-pill">AI-Slop ${escapeHtml(Math.round(Number(aiSlop)))}/100</span>`
+        : '';
+      qualityHtml = `<div class="ballot-quality-row muted"><span class="pill pill-${qBadgeTone}">${escapeHtml(qLabel)}</span> ${flagPills}${slopNote}</div>`;
+    }
 
     const dimBars = Object.entries(dims).map(([k, v]) => `
       <div class="dim-row">
@@ -184,6 +252,7 @@ function renderBallotCards(ballots, heading, seal) {
           <span class="mono-pill">Venue: ${escapeHtml(vn.primaryRating ?? 'n/a')} · Conf ${escapeHtml(mg.confidence ?? vn.confidence ?? 'n/a')}/5</span>
         </div>
       </div>
+      ${qualityHtml}
       <div class="dim-grid">${dimBars}</div>
       <h4>Anchored Findings</h4>
       ${findingsList}
@@ -277,6 +346,16 @@ function renderMathGateAndAcSection(mathGate, acMetaReview, rubberStamp) {
       <td>${escapeHtml(r.summary)}</td>
     </tr>`).join('\n');
 
+  const hasDenoising = Number.isFinite(Number(mathGate.qualityWeightedMean)) || Number.isFinite(Number(mathGate.acceptProbability));
+  const tierProbs = mathGate.tierProbabilities && typeof mathGate.tierProbabilities === 'object' ? mathGate.tierProbabilities : null;
+  const denoisingStrip = hasDenoising ? `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Raw vs Denoised Mean</div><div class="kpi-val">${escapeHtml(fmtSigned(mathGate.confidenceWeightedMean ?? mathGate.rawMeanEffectiveScore))} -&gt; ${escapeHtml(fmtSigned(mathGate.qualityWeightedMean ?? mathGate.meanEffectiveScore))}</div><div class="muted">Delta ${escapeHtml(fmtSigned(mathGate.meanDeltaFromDenoising ?? 0))} · Clean ${escapeHtml(fmtSigned(mathGate.denoisedMeanEffectiveScore ?? mathGate.qualityWeightedMean))}</div></div>
+      ${Number.isFinite(Number(mathGate.acceptProbability)) ? `<div class="kpi"><div class="kpi-label">Calibrated P(Accept)</div><div class="kpi-val">${escapeHtml(fmtPct(mathGate.acceptProbability))}</div><div class="muted">Predicted Tier: ${escapeHtml(String(mathGate.tierPrediction || 'n/a').toUpperCase())}</div></div>` : ''}
+      ${tierProbs ? `<div class="kpi"><div class="kpi-label">Tier Probabilities</div><div class="muted">Oral ${escapeHtml(fmtPct(tierProbs.oral))} · Spot ${escapeHtml(fmtPct(tierProbs.spotlight))} · Poster ${escapeHtml(fmtPct(tierProbs.poster))} · Reject ${escapeHtml(fmtPct(tierProbs.reject))}</div></div>` : ''}
+      ${mathGate.qualityAudit ? `<div class="kpi"><div class="kpi-label">Panel Denoising Audit</div><div class="kpi-val">${escapeHtml(mathGate.qualityAudit.flaggedSeatCount ?? 0)} Flagged</div><div class="muted">${escapeHtml(mathGate.qualityAudit.cleanSeatCount ?? 0)}/${escapeHtml(mathGate.qualityAudit.seatCount ?? 0)} clean · ${escapeHtml(mathGate.qualityAudit.loneWolfProtectedCount ?? 0)} lone-wolf protected</div></div>` : ''}
+    </div>` : '';
+
   const acBlock = acMetaReview ? `
     <div class="ac-box">
       <div class="panel-head">
@@ -284,6 +363,7 @@ function renderMathGateAndAcSection(mathGate, acMetaReview, rubberStamp) {
         <span class="mono-pill">cannotOverrideMathGate: ${escapeHtml(String(Boolean(acMetaReview.cannotOverrideMathGate)))}</span>
       </div>
       <p><strong>Executive Summary:</strong> ${escapeHtml(acMetaReview.summary)}</p>
+      ${acMetaReview.qualityDenoisingNote ? `<p><strong>Reviewer Quality &amp; Denoising Audit:</strong> ${escapeHtml(acMetaReview.qualityDenoisingNote)}</p>` : ''}
       <p><strong>Disagreement Resolution:</strong> ${escapeHtml(acMetaReview.disagreementResolution)}</p>
       ${Array.isArray(acMetaReview.decisiveWeaknesses) && acMetaReview.decisiveWeaknesses.length > 0
         ? `<h4>Decisive Weaknesses</h4><ul>${acMetaReview.decisiveWeaknesses.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}</ul>`
@@ -304,12 +384,13 @@ function renderMathGateAndAcSection(mathGate, acMetaReview, rubberStamp) {
       <span class="pill pill-${verdictTone(mathGate.verdict)}">${escapeHtml(mathGate.verdict)} · ${escapeHtml(mathGate.venueNativeDecision || '')}</span>
     </div>
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Conf-Weighted Mean</div><div class="kpi-val">${escapeHtml(fmtSigned(mathGate.meanEffectiveScore))}</div></div>
+      <div class="kpi"><div class="kpi-label">Active Gate Mean</div><div class="kpi-val">${escapeHtml(fmtSigned(mathGate.meanEffectiveScore))}</div></div>
       <div class="kpi"><div class="kpi-label">Score Spread</div><div class="kpi-val">${escapeHtml(mathGate.scoreSpread ?? 0)}</div></div>
       <div class="kpi"><div class="kpi-label">Global D_min</div><div class="kpi-val ${(mathGate.globalDMin ?? 0) < 1 ? 'txt-bad' : 'txt-good'}">${escapeHtml(mathGate.globalDMin ?? 0)}/3</div></div>
       <div class="kpi"><div class="kpi-label">High-Conf Veto</div><div class="kpi-val ${mathGate.highConfidenceRejectVeto ? 'txt-bad' : 'txt-good'}">${mathGate.highConfidenceRejectVeto ? 'ACTIVE' : 'NONE'}</div></div>
       <div class="kpi"><div class="kpi-label">Spread Arbitration</div><div class="kpi-val">${mathGate.arbitrationTriggered ? 'TRIGGERED' : 'NO'}</div></div>
     </div>
+    ${denoisingStrip}
     <div class="table-wrap">
       <table>
         <thead><tr><th>Rule ID</th><th>Invariant</th><th>Status</th><th>Deterministic Trace</th></tr></thead>
@@ -329,12 +410,18 @@ function renderStorySection(storyAudit) {
     ? `<div class="alert-bad"><strong>Subfield Narrative Mismatch:</strong> ${escapeHtml(storyAudit.subfieldMismatch.diagnosis)}</div>`
     : '';
 
+  const oralAudit = storyAudit.oralSpotlightAudit || null;
+  const oralLine = oralAudit
+    ? `<p class="muted"><strong>Oral/Spotlight Narrative Audit:</strong> <span class="pill pill-${verdictTone(oralAudit.predictedNarrativeTier)}">${escapeHtml(oralAudit.predictedNarrativeTier)} · ${escapeHtml(oralAudit.score ?? 'n/a')}/100</span></p>`
+    : '';
+
   return `
   <section class="panel" id="storytelling">
     <div class="panel-head">
       <h2>6. Venue Storytelling Arc &amp; Champion Coaching</h2>
       <span class="pill pill-${verdictTone(storyAudit.readinessBand)}">${escapeHtml(storyAudit.readinessBand)} · ${escapeHtml(storyAudit.overallNarrativeScore ?? 0)}/100</span>
     </div>
+    ${oralLine}
     ${mismatch}
     <p><strong>${escapeHtml(storyAudit.winningStoryBlueprint?.headline || 'Winning Story Blueprint')}:</strong> ${escapeHtml(storyAudit.winningStoryBlueprint?.coreCommunityRule || '')}</p>
     <div class="table-wrap">
@@ -380,6 +467,10 @@ function renderRevisionSection(revisionPlan) {
 
 function renderRebuttalSection(sim) {
   if (!sim || !sim.overallRebuttalScores) return '';
+  const delta10 = sim.expectedScoreDelta10pt ?? sim.expectedNativeDelta ?? null;
+  const deltaRange = Array.isArray(sim.expectedScoreDeltaRange10pt) ? sim.expectedScoreDeltaRange10pt : (Array.isArray(sim.expectedDeltaRange) ? sim.expectedDeltaRange : null);
+  const tactics = Array.isArray(sim.tacticBreakdown) ? sim.tacticBreakdown.filter((x) => x && x.detected) : [];
+  const unwinnable = Array.isArray(sim.unwinnableFlags) ? sim.unwinnableFlags : [];
   return `
   <section class="panel" id="rebuttal">
     <div class="panel-head">
@@ -387,12 +478,15 @@ function renderRebuttalSection(sim) {
       <span class="pill pill-${sim.decisionFlipped ? 'good' : 'warn'}">${sim.decisionFlipped ? 'DECISION FLIPPED' : 'HELD'} · Flip Prob ${escapeHtml(Math.round((sim.flipProbability || 0) * 100))}%</span>
     </div>
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Before Verdict</div><div class="kpi-val">${escapeHtml(sim.beforeDecision?.verdict || 'n/a')}</div></div>
-      <div class="kpi"><div class="kpi-label">Predicted After</div><div class="kpi-val">${escapeHtml(sim.predictedAfterDecision?.verdict || 'n/a')}</div></div>
-      <div class="kpi"><div class="kpi-label">Directness</div><div class="kpi-val">${escapeHtml(sim.overallRebuttalScores.directness)}/100</div></div>
-      <div class="kpi"><div class="kpi-label">Evidence Grounding</div><div class="kpi-val">${escapeHtml(sim.overallRebuttalScores.evidenceGrounding)}/100</div></div>
+      <div class="kpi"><div class="kpi-label">Before -&gt; Predicted</div><div class="kpi-val">${escapeHtml(sim.beforeDecision?.verdict || 'n/a')} -&gt; ${escapeHtml(sim.predictedAfterDecision?.verdict || 'n/a')}</div></div>
+      ${delta10 !== null ? `<div class="kpi"><div class="kpi-label">Expected Score Delta (10pt)</div><div class="kpi-val">${escapeHtml(fmtSigned(Number(delta10).toFixed(2)))}</div>${deltaRange ? `<div class="muted">Range [${escapeHtml(fmtSigned(deltaRange[0]))}, ${escapeHtml(fmtSigned(deltaRange[1]))}]</div>` : ''}</div>` : ''}
+      ${Number.isFinite(Number(sim.beforeAcceptProb)) && Number.isFinite(Number(sim.afterAcceptProb)) ? `<div class="kpi"><div class="kpi-label">Accept Prob Shift</div><div class="kpi-val">${escapeHtml(fmtPct(sim.beforeAcceptProb))} -&gt; ${escapeHtml(fmtPct(sim.afterAcceptProb))}</div></div>` : ''}
+      ${sim.winnability ? `<div class="kpi"><div class="kpi-label">Winnability</div><div class="kpi-val">${escapeHtml(sim.winnability)}</div></div>` : ''}
+      <div class="kpi"><div class="kpi-label">Directness / Evidence</div><div class="kpi-val">${escapeHtml(sim.overallRebuttalScores.directness)} / ${escapeHtml(sim.overallRebuttalScores.evidenceGrounding)}</div></div>
       <div class="kpi"><div class="kpi-label">Tone / Scope</div><div class="kpi-val">${escapeHtml(sim.overallRebuttalScores.toneCalibration)} / ${escapeHtml(sim.overallRebuttalScores.scopeHonesty)}</div></div>
     </div>
+    ${tactics.length > 0 ? `<p class="muted"><strong>Detected Empirical Tactics:</strong> ${tactics.map((tk) => `${escapeHtml(tk.label || tk.name || tk.tacticId)} (${escapeHtml(fmtSigned(Number(tk.empiricalDelta10pt ?? tk.expectedLift ?? 0).toFixed(2)))})`).join(' · ')}</p>` : ''}
+    ${unwinnable.length > 0 ? `<div class="alert-bad"><strong>Structurally Hard / Unwinnable Objection(s):</strong> ${unwinnable.map((u) => escapeHtml(u)).join(' | ')}</div>` : ''}
   </section>`;
 }
 
@@ -446,6 +540,7 @@ code { font-family: var(--mono); font-size: 12.5px; background: var(--recessed);
 .ballot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
 .ballot-card { background: var(--recessed); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
 .ballot-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.ballot-quality-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .score-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .dim-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; margin: 10px 0; font-size: 12px; }
 .dim-row { display: grid; grid-template-columns: 1fr 56px 26px; align-items: center; gap: 6px; }
@@ -511,9 +606,9 @@ export function exportHtmlReport(report) {
     </header>
     ${renderTier0Section(safe.tier0)}
     ${renderDeAiSection(safe.deai)}
-    ${renderBallotCards(safe.r1BlindBallots, '3. Act 1 — Blind Isolated Round-1 Ballots', safe.seal)}
+    ${renderBallotCards(safe.r1BlindBallots, '3. Act 1 — Blind Isolated Round-1 Ballots', safe.seal, safe.mathGate)}
     ${renderRoundtableSection(safe.roundtableTrace)}
-    ${finalBallots && finalBallots !== safe.r1BlindBallots ? renderBallotCards(finalBallots, '4b. Round-3 Post-Deliberation Final Ballots', null) : ''}
+    ${finalBallots && finalBallots !== safe.r1BlindBallots ? renderBallotCards(finalBallots, '4b. Round-3 Post-Deliberation Final Ballots', null, safe.mathGate) : ''}
     ${renderMathGateAndAcSection(safe.mathGate, safe.acMetaReview, safe.rubberStampHealth)}
     ${renderStorySection(safe.storyAudit)}
     ${renderRevisionSection(safe.revisionPlan)}

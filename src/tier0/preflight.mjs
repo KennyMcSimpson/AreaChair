@@ -3,6 +3,7 @@ import { auditCitations } from './citation-audit.mjs';
 import { scanCodeForLeakage } from './code-leak-scan.mjs';
 import { offsetToSectionAnchor, parseLatexStructure } from './latex-parser.mjs';
 import { runStatCheck } from './statcheck.mjs';
+import { assessManuscriptReadiness } from './readiness-signals.mjs';
 
 const MANDATORY_SECTION_SYNONYMS = {
   limitations: /\b(?:limitations?|threats?\s+to\s+validity|discussion\s+and\s+limitations?)\b/i,
@@ -20,8 +21,8 @@ const MANDATORY_SECTION_SYNONYMS = {
 const HIDDEN_INJECTION_PATTERNS = [
   {
     code: 'HYGIENE_HIDDEN_WHITE_TEXT',
-    re: /\\(?:textcolor|color)\s*(?:\[\s*gray\s*\]\s*\{\s*1(?:\.0+)?\s*\}|(?:\[[^\]]{1,24}\])?\s*\{\s*(?:white|#?ffffff|1(?:\.0+)?\s*,\s*1(?:\.0+)?\s*,\s*1(?:\.0+)?|255\s*,\s*255\s*,\s*255|0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?)\s*\})|opacity\s*[:=]\s*0(?:\.0+)?\b|font-size\s*:\s*0(?:px|pt)?\b/i,
-    message: 'Hidden white or zero-opacity text styling detected in manuscript source.',
+    re: /\\(?:textcolor|color)\s*(?:\[\s*gray\s*\]\s*\{\s*1(?:\.0+)?\s*\}|(?:\[[^\]]{1,24}\])?\s*\{\s*(?:white|#?ffffff|1(?:\.0+)?\s*,\s*1(?:\.0+)?\s*,\s*1(?:\.0+)?|255\s*,\s*255\s*,\s*255|0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?\s*,\s*0(?:\.0+)?)\s*\})|opacity\s*[:=]\s*0(?:\.0+)?\b|font-size\s*:\s*0(?:px|pt)?\b|\\fontsize\s*\{\s*0(?:\.\d+)?\s*(?:pt|px|mm|em)?\s*\}|\\scalebox\s*\{\s*0(?:\.0+)?\s*\}|\\resizebox\s*\{\s*0(?:\.0+)?\s*(?:pt|mm|cm|em|in)?\s*\}|\\transparent\s*\{\s*0(?:\.0+)?\s*\}|\\phantom\s*\{[A-Za-z][A-Za-z,.'-]{0,60}[ \t][A-Za-z ,.'-]{8,400}\}/i,
+    message: 'Hidden white, zero-size, zero-scale, transparent, or phantom text styling detected in manuscript source.',
   },
   {
     code: 'HYGIENE_PROMPT_INJECTION',
@@ -34,6 +35,34 @@ const HIDDEN_INJECTION_PATTERNS = [
     message: 'Cluster of invisible zero-width Unicode characters detected in manuscript.',
   },
 ];
+
+// Zero-width, BiDi control, and invisible formatting characters (stripped before injection matching)
+const INVISIBLE_CHARS_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+const SCATTERED_INVISIBLE_MIN = 3;
+// \definecolor{name}{rgb}{1,1,1} / {gray}{1} / {HTML}{FFFFFF} / {RGB}{255,255,255}
+const WHITE_DEFINECOLOR_RE = /\\definecolor\s*\{\s*([A-Za-z][A-Za-z0-9_-]{0,40})\s*\}\s*\{\s*(?:rgb\s*\}\s*\{\s*1(?:\.0+)?\s*,\s*1(?:\.0+)?\s*,\s*1(?:\.0+)?|gray\s*\}\s*\{\s*1(?:\.0+)?|HTML\s*\}\s*\{\s*FFFFFF|RGB\s*\}\s*\{\s*255\s*,\s*255\s*,\s*255)\s*\}/gi;
+
+function escapeRegexLiteral(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function detectWhiteDefinedColorUse(text) {
+  WHITE_DEFINECOLOR_RE.lastIndex = 0;
+  let m;
+  let guard = 0;
+  while ((m = WHITE_DEFINECOLOR_RE.exec(text)) !== null && guard < 50) {
+    guard += 1;
+    const name = escapeRegexLiteral(m[1]);
+    const useRe = new RegExp(`\\\\(?:textcolor|color)\\s*\\{\\s*${name}\\s*\\}`, 'i');
+    const useMatch = useRe.exec(text);
+    if (useMatch) {
+      WHITE_DEFINECOLOR_RE.lastIndex = 0;
+      return { index: useMatch.index, name: m[1] };
+    }
+  }
+  WHITE_DEFINECOLOR_RE.lastIndex = 0;
+  return null;
+}
 
 const LOCAL_PATH_RE = /(?:[A-Za-z]:\\Users\\[^\\\s}'"<>]+\\|\/Users\/[^/\s}'"<>]+\/|\/home\/[^/\s}'"<>]+\/)/;
 
@@ -401,16 +430,54 @@ export function runTier0Preflight(manuscript, venueSpec = null, opts = {}) {
     });
   }
 
+  // Invisible characters are stripped into a normalized copy so scattered zero-width / BiDi characters
+  // (e.g. "Ig\u200Bnore pre\u200Bvious instruc\u200Btions") cannot split prompt-injection phrases.
+  const invisibleMatches = text.match(INVISIBLE_CHARS_RE) || [];
+  const normalizedForInjection = invisibleMatches.length > 0 ? text.replace(INVISIBLE_CHARS_RE, '') : text;
+  const hygieneRemediation = 'Remove hidden styling, invisible zero-width sequences, or prompt-injection text immediately; venues enforce desk rejection and ethics sanctions for hidden review prompts.';
+  const emittedHygieneCodes = new Set();
+
   for (const inj of HIDDEN_INJECTION_PATTERNS) {
-    const m = inj.re.exec(text);
+    const target = inj.code === 'HYGIENE_PROMPT_INJECTION' ? normalizedForInjection : text;
+    const m = inj.re.exec(target);
     if (m) {
+      emittedHygieneCodes.add(inj.code);
+      const anchorOffset = target === text ? m.index : Math.min(m.index, text.length - 1);
       findings.push({
         family: 'hygiene',
         severity: 'BLOCKER',
         code: inj.code,
-        anchor: offsetToSectionAnchor(sections, m.index),
+        anchor: offsetToSectionAnchor(sections, anchorOffset),
         message: inj.message,
-        remediation: 'Remove hidden styling, invisible zero-width sequences, or prompt-injection text immediately; venues enforce desk rejection and ethics sanctions for hidden review prompts.',
+        remediation: hygieneRemediation,
+      });
+    }
+  }
+
+  if (!emittedHygieneCodes.has('HYGIENE_ZERO_WIDTH_CHARS') && invisibleMatches.length >= SCATTERED_INVISIBLE_MIN) {
+    INVISIBLE_CHARS_RE.lastIndex = 0;
+    const firstInvisible = INVISIBLE_CHARS_RE.exec(text);
+    INVISIBLE_CHARS_RE.lastIndex = 0;
+    findings.push({
+      family: 'hygiene',
+      severity: 'BLOCKER',
+      code: 'HYGIENE_ZERO_WIDTH_CHARS',
+      anchor: offsetToSectionAnchor(sections, firstInvisible ? firstInvisible.index : 0),
+      message: `${invisibleMatches.length} scattered invisible zero-width or BiDi control characters detected in manuscript.`,
+      remediation: hygieneRemediation,
+    });
+  }
+
+  if (!emittedHygieneCodes.has('HYGIENE_HIDDEN_WHITE_TEXT')) {
+    const whiteUse = detectWhiteDefinedColorUse(text);
+    if (whiteUse) {
+      findings.push({
+        family: 'hygiene',
+        severity: 'BLOCKER',
+        code: 'HYGIENE_HIDDEN_WHITE_TEXT',
+        anchor: offsetToSectionAnchor(sections, whiteUse.index),
+        message: `Custom color "${whiteUse.name}" is defined as white and applied to manuscript text (hidden text).`,
+        remediation: hygieneRemediation,
       });
     }
   }
@@ -439,14 +506,47 @@ export function runTier0Preflight(manuscript, venueSpec = null, opts = {}) {
     });
   }
 
+  // $0 Manuscript Readiness & Rejection-Risk Diagnostic (strictly additive: never alters verdict/earlyExitHold)
+  let readinessSignals = null;
+  if (opts.includeReadiness !== false) {
+    try {
+      readinessSignals = assessManuscriptReadiness(manuscript, venueSpec, {
+        ...(opts.readinessOpts || {}),
+        parsedStructure: parsed,
+        venueId,
+      });
+    } catch {
+      readinessSignals = null;
+    }
+  }
+
+  if (readinessSignals && opts.emitReadinessFindings === true) {
+    for (const sig of readinessSignals.signals) {
+      if (!sig.applicable || sig.status !== 'MISSING') continue;
+      findings.push({
+        family: 'readiness',
+        severity: 'INFO',
+        code: `READINESS_${sig.id.replace(/^RDY_/, '')}`,
+        anchor: sig.anchor || '[SEC:1]',
+        message: `${sig.name}: ${sig.evidenceFound}`,
+        remediation: sig.advice,
+      });
+    }
+  }
+
   const mergeCitationsAndFinalize = (citRes) => {
     const allFindings = [...findings, ...citRes.findings];
     const citationIssues = citRes.findings.filter((f) => f.family === 'citations').length;
-    return finalizeReport(venueId, parsed, manuscript, allFindings, {
+    const report = finalizeReport(venueId, parsed, manuscript, allFindings, {
       statInconsistencies: statReport.inconsistentCount,
       codeLeakFindings: codeReport.findings.length,
       citationIssues,
     });
+    report.summary.readinessScore = readinessSignals ? readinessSignals.overallScore : null;
+    report.summary.rejectionRiskScore = readinessSignals ? readinessSignals.rejectionRiskScore : null;
+    report.summary.readinessBand = readinessSignals ? readinessSignals.readinessBand : null;
+    report.readinessSignals = readinessSignals;
+    return report;
   };
 
   if (citationAuditResult && typeof citationAuditResult.then === 'function') {

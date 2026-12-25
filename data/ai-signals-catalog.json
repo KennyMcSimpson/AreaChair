@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "project": "AreaChair",
   "artifact": "ai-signals-catalog",
-  "curated_at": "2026-12-24",
+  "curated_at": "2026-12-26",
   "signal_count": 33,
   "verified_direct_regex_count": 12,
   "description": "Four-layer machine-readable taxonomy of LLM writing signatures and scientific-substance red flags in computer science manuscripts, calibrated against published post-2023 bibliometric studies and pre-2023 (2015-2022) top-venue human CS prose baselines.",
@@ -185,7 +185,10 @@
       "severity": "high",
       "detection_mode": "deterministic_regex",
       "regex_or_heuristic_hint": "\\b(?:(?:(?:it|this|that)(?:'s|\\s+is)\\s+not|(?:is|are)\\s+not|(?:isn't|aren't))\\s+(?:just|merely|simply|only)\\s+(?:about\\s+)?[^—.,;\\n]{2,55}[,;—.]\\s*(?:(?:it|this|that)(?:'s|\\s+is)(?!\\s+also\\b)|(?:they(?:'re|\\s+are))(?!\\s+also\\b)|rather\\s*,?\\s*(?:it|this)\\s+is|but\\s+(?:rather\\s+)?(?:a|an|the)\\b)|rather\\s+than\\s+(?:just\\s+|merely\\s+|simply\\s+)?[^—.,;\\n]{2,40},\\s*(?:it|this|that)(?:'s|\\s+is)\\b|less\\s+about\\s+[^—.,;\\n]{2,35},?\\s+and\\s+more\\s+about\\b)",
-      "empirical_basis": ["Wikipedia:Signs of AI writing (WP:AISIGNS)", "Shaib et al. (EMNLP 2024, arXiv:2407.00211)"],
+      "empirical_basis": [
+        "Wikipedia:Signs of AI writing (WP:AISIGNS)",
+        "Shaib et al. (EMNLP 2024, arXiv:2407.00211)"
+      ],
       "false_positive_caveats": "Exempt ordinary factual additive uses of 'not only X, but also Y' when reporting two concrete experimental findings (e.g., 'reduces latency and lowers peak memory') unless repeated >=2 times in the same section.",
       "bad_ai_example": "Attention sink collapse is not just a numerical quirk—it is a fundamental structural bottleneck that reshapes how transformers allocate context.",
       "calibrated_human_rewrite": "Attention sink collapse degrades long-context perplexity because evicted initial tokens disrupt softmax normalization across all downstream heads."
@@ -276,7 +279,9 @@
       "severity": "medium",
       "detection_mode": "density_threshold",
       "regex_or_heuristic_hint": "After masking LaTeX math, multi-citations '(Smith, 2020; Lee, 2021)', and code, count prose semicolons per paragraph. Flag >= 3 semicolons in standard paragraphs (< 900 chars) or >= 4 in long paragraphs.",
-      "empirical_basis": ["Empirical calibration on 33,818 pre-ChatGPT (2015-2022) top-venue human records."],
+      "empirical_basis": [
+        "Empirical calibration on 33,818 pre-ChatGPT (2015-2022) top-venue human records."
+      ],
       "false_positive_caveats": "Exempt semicolons separating multiple citations inside parentheses or separating complex list items that contain internal commas.",
       "bad_ai_example": "The encoder extracts spectral features; furthermore, the projector aligns channel manifolds; moreover, the classifier outputs calibrated probabilities; consequently, cross-subject accuracy improves.",
       "calibrated_human_rewrite": "The encoder extracts spectral features and the projector aligns channel manifolds. A linear classifier then maps these features to calibrated class probabilities, improving cross-subject accuracy."
@@ -416,7 +421,9 @@
       "severity": "medium",
       "detection_mode": "deterministic_regex",
       "regex_or_heuristic_hint": "\\b(?:both\\s+[A-Za-z0-9_ .-]{2,48}\\s+and\\s+[A-Za-z0-9_ .-]{2,48}\\s+(?:are\\s+(?:mature|viable|solid)\\s+(?:choices|options|approaches)|have\\s+(?:their\\s+(?:own\\s+)?)?(?:pros|merits|strengths))|(?:ultimately,?\\s+)?the\\s+(?:right|best|optimal)\\s+choice\\s+(?:ultimately\\s+)?(?:comes\\s+down\\s+to|depends\\s+on)|offers?\\s+a\\s+(?:balanced|favorable|compelling)\\s+trade-?off\\s+between\\b)",
-      "empirical_basis": ["RLHF sycophancy & hedging analyses in academic discussion/rebuttal benchmarks"],
+      "empirical_basis": [
+        "RLHF sycophancy & hedging analyses in academic discussion/rebuttal benchmarks"
+      ],
       "false_positive_caveats": "Explicit quantitative Pareto trade-offs ('Method A reduces memory by 40% at a 0.6-point accuracy cost, making it preferable below 16 GB VRAM') are strong scientific writing and must NOT be flagged.",
       "bad_ai_example": "Both dense retrieval and sparse lexical matching have their own strengths, and the right choice ultimately depends on the specific application scenario.",
       "calibrated_human_rewrite": "BM25 outperforms dense retrieval by 4.8 nDCG@10 on exact identifier queries, whereas dense embeddings win by 7.2 points on paraphrased technical queries."
@@ -540,10 +547,1104 @@
       "severity": "medium",
       "detection_mode": "llm_rubric",
       "regex_or_heuristic_hint": "Cross-check figure captions and component labels against Method text and equations: every block in Figure 1/2 should map 1-to-1 to a concrete tensor transformation, equation number, or Algorithm line.",
-      "empirical_basis": ["CS peer-review audits of LLM-assisted papers and Mermaid/AI-generated architecture diagrams"],
+      "empirical_basis": [
+        "CS peer-review audits of LLM-assisted papers and Mermaid/AI-generated architecture diagrams"
+      ],
       "false_positive_caveats": "High-level teaser figures on page 1 may abstract low-level tensor dimensions as long as the main Method figure specifies exact shapes, inputs, losses, and section pointers.",
       "bad_ai_example": "Figure 1 illustrates our Holistic Synergy Engine processing inputs through the Adaptive Intelligence Core to generate Enhanced Outputs.",
       "calibrated_human_rewrite": "Figure 1 traces an input tensor $X \\in \\mathbb{R}^{C \\times T}$ through the temporal conv stem (Sec. 3.1), spectral router (Eq. 3), and prototype classifier (Eq. 5)."
     }
-  ]
+  ],
+  "v03_empirical_calibration_audit": {
+    "calibrationVersion": "iclr-2018-2026-stratified-v0.3.1",
+    "paperDeAiTrackA": {
+      "signalsToZeroWeightInFulltextIndex": [
+        "L2_LOW_BURSTINESS_UNIFORM_CADENCE",
+        "L2_EM_DASH_AND_REVEAL_COLON_CLUTTER",
+        "L2_PARENTHETICAL_SUPPLEMENT_CLUTTER",
+        "L2_STACKED_SEMICOLONS",
+        "L2_SYNTACTIC_TEMPLATE_AND_OPENER_RECYCLING",
+        "L4_MISSING_NEGATIVE_RESULTS_AND_FAILURE_MODES",
+        "L4_UNANALYZED_TABLE_NUMBER_DUMP",
+        "L2_FAKE_BALANCED_WHILE_OPENING",
+        "L3_GRANDIOSE_MACRO_OPENING"
+      ],
+      "abstractCountDriftThresholds": {
+        "elevatedMinHits": 2,
+        "highDriftMinHits": 3
+      },
+      "v020AuditFindings": {
+        "abstract_overallFlavor_modOrHigh_pct": {
+          "abstract_pre2018_2022": 0.029,
+          "abstract_2023_holdout": 0.082,
+          "abstract_2024": 1.959,
+          "iclr_fulltext_pre2023": 12.136,
+          "iclr_fulltext_2024": 36.296,
+          "xvenue_pre2023": 0.649,
+          "xvenue_2024_2025": 2.621
+        },
+        "abstract_overallFlavor_high_pct": {
+          "abstract_pre2018_2022": 0,
+          "abstract_2023_holdout": 0.02,
+          "abstract_2024": 0.014,
+          "iclr_fulltext_pre2023": 2.913,
+          "iclr_fulltext_2024": 6.667,
+          "xvenue_pre2023": 0.26,
+          "xvenue_2024_2025": 0.175
+        },
+        "aiLexicalRate_HIGH_DRIFT_pct_pre2018_2022_abstracts": 27.783,
+        "aiLexicalRate_HIGH_DRIFT_pct_2024_abstracts": 56.452,
+        "iclrFulltextPre2023_modOrHigh_pct": 12.136,
+        "iclrFulltextPre2023_high_pct": 2.913
+      }
+    },
+    "peerReviewAiSlopTrackB": {
+      "functionExport": "scoreReviewAiSlop(reviewInput, opts)",
+      "scoring": {
+        "formula": "raw = (lexical + tier2Drift + template) * specificityMultiplier + generic + anchorDeficit; score = clamp(round(raw), 0, 100). lexical = 15*min(#tier1Families,4) + 3*min(tier1Repeats,5) + 12*min(#phrases,3); tier2Drift = (tier2Count>=3) ? min(12, max(0,(tier2Per1k-6)*1.5)) : 0; template = (bold>=5 ? 20 : bold>=3 ? 10 : 0) + (unicodeEmDash>=5 ? 18 : unicodeEmDash>=3 ? 10 : 0) + 16*[symmetric] + 14*[emDashStructSynergy] + 5*[connectiveStack>=3]; generic = 4*min(genericFiller,3); anchorDeficit = 8*[anchors==0 && words>=60]; specificityMultiplier = 0.6 if anchors>=8, 0.8 if anchors>=4, else 1.0.",
+        "emDashStructSynergyRule": "(unicodeEmDashes >= 2 && boldBullets >= 3) || (unicodeEmDashes >= 3 && (boldBullets >= 2 || symmetricTemplate || tier1DistinctFamilies >= 1 || phraseDistinct >= 1)); strictly Unicode U+2014 (NEVER ASCII ---).",
+        "weights": {
+          "tier1PerDistinctFamily": 15,
+          "tier1DistinctCap": 4,
+          "tier1PerRepeat": 3,
+          "tier1RepeatCap": 5,
+          "phrasePerDistinct": 12,
+          "phraseDistinctCap": 3,
+          "tier2MinCount": 3,
+          "tier2ExcessBasePer1k": 6,
+          "tier2PointsPerUnitExcess": 1.5,
+          "tier2Cap": 12,
+          "boldBulletMin": 3,
+          "boldBulletPoints": 10,
+          "boldBulletHighMin": 5,
+          "boldBulletHighPoints": 20,
+          "symmetricTemplatePoints": 16,
+          "unicodeEmDashMin": 3,
+          "unicodeEmDashPoints": 10,
+          "unicodeEmDashHighMin": 5,
+          "unicodeEmDashHighPoints": 18,
+          "emDashStructSynergyPoints": 14,
+          "connectiveStackMin": 3,
+          "connectiveStackPoints": 5,
+          "genericFillerPerHit": 4,
+          "genericFillerCap": 3,
+          "anchorDeficitMinWords": 60,
+          "anchorDeficitPoints": 8,
+          "specificityStrongAnchors": 8,
+          "specificityStrongMultiplier": 0.6,
+          "specificityModerateAnchors": 4,
+          "specificityModerateMultiplier": 0.8,
+          "minWordsForFlag": 40,
+          "flagThreshold": 45,
+          "moderateThreshold": 25
+        },
+        "bands": {
+          "LOW": "score < 25",
+          "MODERATE": "25 <= score < 45",
+          "HIGH_AI_SLOP": "score >= 45 AND words >= 40 (flagged=true)"
+        },
+        "flagThreshold": 45,
+        "moderateThreshold": 25
+      },
+      "calibration": {
+        "thresholdSweep": [
+          {
+            "threshold": 20,
+            "pre_fpr_pct": 1.612,
+            "pre_fpr_wilson95": [
+              1.483,
+              1.751
+            ],
+            "y2023_holdout_fpr_pct": 2.749,
+            "y2023_wilson95": [
+              2.493,
+              3.029
+            ],
+            "max_single_year_fpr_2018_2023_pct": 2.749,
+            "y2024_flag_pct": 14.083,
+            "y2024_flag_n": 3947,
+            "excess_over_baseline_pct": 12.472
+          },
+          {
+            "threshold": 25,
+            "pre_fpr_pct": 0.308,
+            "pre_fpr_wilson95": [
+              0.255,
+              0.373
+            ],
+            "y2023_holdout_fpr_pct": 0.781,
+            "y2023_wilson95": [
+              0.65,
+              0.939
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.781,
+            "y2024_flag_pct": 9.637,
+            "y2024_flag_n": 2701,
+            "excess_over_baseline_pct": 9.329
+          },
+          {
+            "threshold": 30,
+            "pre_fpr_pct": 0.138,
+            "pre_fpr_wilson95": [
+              0.104,
+              0.183
+            ],
+            "y2023_holdout_fpr_pct": 0.398,
+            "y2023_wilson95": [
+              0.307,
+              0.515
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.398,
+            "y2024_flag_pct": 7.839,
+            "y2024_flag_n": 2197,
+            "excess_over_baseline_pct": 7.701
+          },
+          {
+            "threshold": 35,
+            "pre_fpr_pct": 0.053,
+            "pre_fpr_wilson95": [
+              0.033,
+              0.084
+            ],
+            "y2023_holdout_fpr_pct": 0.209,
+            "y2023_wilson95": [
+              0.147,
+              0.299
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.209,
+            "y2024_flag_pct": 6.319,
+            "y2024_flag_n": 1771,
+            "excess_over_baseline_pct": 6.266
+          },
+          {
+            "threshold": 40,
+            "pre_fpr_pct": 0.018,
+            "pre_fpr_wilson95": [
+              0.008,
+              0.038
+            ],
+            "y2023_holdout_fpr_pct": 0.063,
+            "y2023_wilson95": [
+              0.033,
+              0.119
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.072,
+            "y2024_flag_pct": 4.778,
+            "y2024_flag_n": 1339,
+            "excess_over_baseline_pct": 4.76
+          },
+          {
+            "threshold": 45,
+            "pre_fpr_pct": 0.012,
+            "pre_fpr_wilson95": [
+              0.005,
+              0.03
+            ],
+            "y2023_holdout_fpr_pct": 0.028,
+            "y2023_wilson95": [
+              0.011,
+              0.072
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.036,
+            "y2024_flag_pct": 3.943,
+            "y2024_flag_n": 1105,
+            "excess_over_baseline_pct": 3.931
+          },
+          {
+            "threshold": 50,
+            "pre_fpr_pct": 0.009,
+            "pre_fpr_wilson95": [
+              0.003,
+              0.026
+            ],
+            "y2023_holdout_fpr_pct": 0.028,
+            "y2023_wilson95": [
+              0.011,
+              0.072
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.036,
+            "y2024_flag_pct": 3.165,
+            "y2024_flag_n": 887,
+            "excess_over_baseline_pct": 3.156
+          },
+          {
+            "threshold": 55,
+            "pre_fpr_pct": 0,
+            "pre_fpr_wilson95": [
+              0,
+              0.011
+            ],
+            "y2023_holdout_fpr_pct": 0.014,
+            "y2023_wilson95": [
+              0.004,
+              0.051
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.014,
+            "y2024_flag_pct": 2.498,
+            "y2024_flag_n": 700,
+            "excess_over_baseline_pct": 2.498
+          },
+          {
+            "threshold": 60,
+            "pre_fpr_pct": 0,
+            "pre_fpr_wilson95": [
+              0,
+              0.011
+            ],
+            "y2023_holdout_fpr_pct": 0.007,
+            "y2023_wilson95": [
+              0.001,
+              0.04
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0.007,
+            "y2024_flag_pct": 1.98,
+            "y2024_flag_n": 555,
+            "excess_over_baseline_pct": 1.98
+          },
+          {
+            "threshold": 65,
+            "pre_fpr_pct": 0,
+            "pre_fpr_wilson95": [
+              0,
+              0.011
+            ],
+            "y2023_holdout_fpr_pct": 0,
+            "y2023_wilson95": [
+              0,
+              0.027
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0,
+            "y2024_flag_pct": 1.559,
+            "y2024_flag_n": 437,
+            "excess_over_baseline_pct": 1.559
+          },
+          {
+            "threshold": 70,
+            "pre_fpr_pct": 0,
+            "pre_fpr_wilson95": [
+              0,
+              0.011
+            ],
+            "y2023_holdout_fpr_pct": 0,
+            "y2023_wilson95": [
+              0,
+              0.027
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0,
+            "y2024_flag_pct": 1.188,
+            "y2024_flag_n": 333,
+            "excess_over_baseline_pct": 1.188
+          },
+          {
+            "threshold": 75,
+            "pre_fpr_pct": 0,
+            "pre_fpr_wilson95": [
+              0,
+              0.011
+            ],
+            "y2023_holdout_fpr_pct": 0,
+            "y2023_wilson95": [
+              0,
+              0.027
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0,
+            "y2024_flag_pct": 0.881,
+            "y2024_flag_n": 247,
+            "excess_over_baseline_pct": 0.881
+          },
+          {
+            "threshold": 80,
+            "pre_fpr_pct": 0,
+            "pre_fpr_wilson95": [
+              0,
+              0.011
+            ],
+            "y2023_holdout_fpr_pct": 0,
+            "y2023_wilson95": [
+              0,
+              0.027
+            ],
+            "max_single_year_fpr_2018_2023_pct": 0,
+            "y2024_flag_pct": 0.706,
+            "y2024_flag_n": 198,
+            "excess_over_baseline_pct": 0.706
+          }
+        ],
+        "fprAtFlagThreshold45": {
+          "pre2018_2022_pct": 0.012,
+          "pre_wilson95": [
+            0.005,
+            0.03
+          ],
+          "y2023_holdout_pct": 0.028,
+          "y2023_wilson95": [
+            0.011,
+            0.072
+          ],
+          "maxSingleYear2018_2023_pct": 0.036,
+          "y2024_flag_pct": 3.943,
+          "y2024_flag_n": 1105
+        },
+        "fprAtModerateThreshold25": {
+          "pre2018_2022_pct": 0.308,
+          "pre_wilson95": [
+            0.255,
+            0.373
+          ],
+          "y2023_holdout_pct": 0.781,
+          "y2023_wilson95": [
+            0.65,
+            0.939
+          ],
+          "maxSingleYear2018_2023_pct": 0.781,
+          "y2024_flag_pct": 9.637
+        },
+        "perYearDistribution": {
+          "2018": {
+            "n": 2784,
+            "mean": 2.733,
+            "p50": 0,
+            "p90": 8,
+            "p95": 12,
+            "p98": 15.340000000000146,
+            "p99": 20,
+            "pct_moderate": 0.216,
+            "pct_flagged": 0.036
+          },
+          "2019": {
+            "n": 4332,
+            "mean": 2.582,
+            "p50": 0,
+            "p90": 8,
+            "p95": 12,
+            "p98": 15,
+            "p99": 20,
+            "pct_moderate": 0.185,
+            "pct_flagged": 0
+          },
+          "2020": {
+            "n": 6721,
+            "mean": 2.75,
+            "p50": 0,
+            "p90": 8,
+            "p95": 12,
+            "p98": 18,
+            "p99": 22,
+            "pct_moderate": 0.238,
+            "pct_flagged": 0
+          },
+          "2021": {
+            "n": 10022,
+            "mean": 2.593,
+            "p50": 0,
+            "p90": 8,
+            "p95": 12,
+            "p98": 15,
+            "p99": 20,
+            "pct_moderate": 0.369,
+            "pct_flagged": 0.02
+          },
+          "2022": {
+            "n": 10202,
+            "mean": 3.025,
+            "p50": 0,
+            "p90": 10,
+            "p95": 12,
+            "p98": 19,
+            "p99": 20,
+            "pct_moderate": 0.333,
+            "pct_flagged": 0.01
+          },
+          "2023": {
+            "n": 14335,
+            "mean": 3.586,
+            "p50": 0,
+            "p90": 11,
+            "p95": 15,
+            "p98": 20,
+            "p99": 23,
+            "pct_moderate": 0.753,
+            "pct_flagged": 0.028
+          },
+          "2024": {
+            "n": 28026,
+            "mean": 8.407,
+            "p50": 0,
+            "p90": 24,
+            "p95": 39,
+            "p98": 59,
+            "p99": 72,
+            "pct_moderate": 5.695,
+            "pct_flagged": 3.943
+          }
+        },
+        "lengthStratifiedFpr": [
+          {
+            "words": "0-150",
+            "n_human": 2120,
+            "human_fpr_pct": 0,
+            "wilson95": [
+              0,
+              0.181
+            ],
+            "n_2024": 980,
+            "flag_2024_pct": 0.306
+          },
+          {
+            "words": "150-300",
+            "n_human": 12852,
+            "human_fpr_pct": 0.023,
+            "wilson95": [
+              0.008,
+              0.069
+            ],
+            "n_2024": 8695,
+            "flag_2024_pct": 2.059
+          },
+          {
+            "words": "300-500",
+            "n_human": 17855,
+            "human_fpr_pct": 0.011,
+            "wilson95": [
+              0.003,
+              0.041
+            ],
+            "n_2024": 11160,
+            "flag_2024_pct": 5.054
+          },
+          {
+            "words": "500-800",
+            "n_human": 11256,
+            "human_fpr_pct": 0.009,
+            "wilson95": [
+              0.002,
+              0.05
+            ],
+            "n_2024": 5523,
+            "flag_2024_pct": 5.287
+          },
+          {
+            "words": "800-inf",
+            "n_human": 4313,
+            "human_fpr_pct": 0.046,
+            "wilson95": [
+              0.013,
+              0.169
+            ],
+            "n_2024": 1668,
+            "flag_2024_pct": 4.017
+          }
+        ],
+        "negativeControls": {
+          "highAnchorHumanReviews_anchors_ge8": {
+            "n": 10668,
+            "false_flag": 0,
+            "pct": 0
+          },
+          "devLegitimateLoneWolves_2018_2023": {
+            "n": 1380,
+            "false_flag": 0,
+            "pct": 0
+          },
+          "valLegitimateLoneWolves_2024_flaggedPct": 3.254,
+          "valLegitimateLoneWolves_2024_n": 676,
+          "humanFalsePositivesAt45_n": 8
+        }
+      },
+      "stratified9YrWindShiftSummary": {
+        "totals": {
+          "papers": 43342,
+          "reviews": 158881
+        },
+        "trackB_fprProof_v031": {
+          "strat_dev": {
+            "pre_2018_2022": {
+              "n": 20423,
+              "fpr_45_pct": 0.024,
+              "wilson_45": [
+                0.01,
+                0.057
+              ],
+              "fpr_25_pct": 0.436,
+              "wilson_25": [
+                0.354,
+                0.536
+              ]
+            },
+            "y2023_clean": {
+              "n": 8603,
+              "fpr_45_pct": 0.058,
+              "wilson_45": [
+                0.025,
+                0.136
+              ],
+              "fpr_25_pct": 0.918,
+              "wilson_25": [
+                0.737,
+                1.143
+              ]
+            },
+            "high_anchor_ge8_human_2018_2023": {
+              "n": 6481,
+              "fpr_45_pct": 0,
+              "wilson_45": [
+                0,
+                0.059
+              ],
+              "fpr_25_pct": 0.231,
+              "wilson_25": [
+                0.14,
+                0.382
+              ]
+            }
+          },
+          "strat_val": {
+            "pre_2018_2022": {
+              "n": 6825,
+              "fpr_45_pct": 0.029,
+              "wilson_45": [
+                0.008,
+                0.107
+              ],
+              "fpr_25_pct": 0.366,
+              "wilson_25": [
+                0.248,
+                0.54
+              ]
+            },
+            "y2023_clean": {
+              "n": 2859,
+              "fpr_45_pct": 0.07,
+              "wilson_45": [
+                0.019,
+                0.255
+              ],
+              "fpr_25_pct": 0.944,
+              "wilson_25": [
+                0.65,
+                1.371
+              ]
+            },
+            "high_anchor_ge8_human_2018_2023": {
+              "n": 2109,
+              "fpr_45_pct": 0,
+              "wilson_45": [
+                0,
+                0.182
+              ],
+              "fpr_25_pct": 0.19,
+              "wilson_25": [
+                0.074,
+                0.487
+              ]
+            }
+          },
+          "combined_dev_val": {
+            "pre_2018_2022": {
+              "n": 27248,
+              "fpr_45_pct": 0.026,
+              "wilson_45": [
+                0.012,
+                0.053
+              ],
+              "fpr_25_pct": 0.418,
+              "wilson_25": [
+                0.348,
+                0.502
+              ]
+            },
+            "y2023_clean": {
+              "n": 11462,
+              "fpr_45_pct": 0.061,
+              "wilson_45": [
+                0.03,
+                0.126
+              ],
+              "fpr_25_pct": 0.925,
+              "wilson_25": [
+                0.765,
+                1.117
+              ]
+            },
+            "high_anchor_ge8_human_2018_2023": {
+              "n": 8590,
+              "fpr_45_pct": 0,
+              "wilson_45": [
+                0,
+                0.045
+              ],
+              "fpr_25_pct": 0.221,
+              "wilson_25": [
+                0.142,
+                0.345
+              ]
+            }
+          }
+        },
+        "tier1LexicalDecay2024To2026": [
+          {
+            "family": "adaptability",
+            "pre_pct": 0.081,
+            "y23_pct": 0.14,
+            "y24_pct": 0.96,
+            "y25_pct": 2.601,
+            "y26_pct": 1.353,
+            "ratio_26_to_24": 1.41
+          },
+          {
+            "family": "delve",
+            "pre_pct": 0.187,
+            "y23_pct": 0.14,
+            "y24_pct": 2.241,
+            "y25_pct": 0.605,
+            "y26_pct": 0.231,
+            "ratio_26_to_24": 0.1
+          },
+          {
+            "family": "versatile",
+            "pre_pct": 0.239,
+            "y23_pct": 0.297,
+            "y24_pct": 1.514,
+            "y25_pct": 2.009,
+            "y26_pct": 0.804,
+            "ratio_26_to_24": 0.53
+          },
+          {
+            "family": "encompass",
+            "pre_pct": 0.261,
+            "y23_pct": 0.27,
+            "y24_pct": 1.853,
+            "y25_pct": 1.092,
+            "y26_pct": 0.754,
+            "ratio_26_to_24": 0.41
+          },
+          {
+            "family": "elucidate",
+            "pre_pct": 0.294,
+            "y23_pct": 0.401,
+            "y24_pct": 1.701,
+            "y25_pct": 0.667,
+            "y26_pct": 0.267,
+            "ratio_26_to_24": 0.16
+          },
+          {
+            "family": "advancements",
+            "pre_pct": 0.136,
+            "y23_pct": 0.113,
+            "y24_pct": 0.933,
+            "y25_pct": 1.662,
+            "y26_pct": 0.332,
+            "ratio_26_to_24": 0.36
+          },
+          {
+            "family": "methodologies",
+            "pre_pct": 0.319,
+            "y23_pct": 0.445,
+            "y24_pct": 1.603,
+            "y25_pct": 1.372,
+            "y26_pct": 0.48,
+            "ratio_26_to_24": 0.3
+          },
+          {
+            "family": "commendable",
+            "pre_pct": 0.217,
+            "y23_pct": 0.192,
+            "y24_pct": 1.362,
+            "y25_pct": 0.888,
+            "y26_pct": 0.833,
+            "ratio_26_to_24": 0.61
+          },
+          {
+            "family": "underscore",
+            "pre_pct": 0.037,
+            "y23_pct": 0.105,
+            "y24_pct": 1.272,
+            "y25_pct": 1.175,
+            "y26_pct": 0.55,
+            "ratio_26_to_24": 0.43
+          },
+          {
+            "family": "foundational",
+            "pre_pct": 0.077,
+            "y23_pct": 0.14,
+            "y24_pct": 0.978,
+            "y25_pct": 1.192,
+            "y26_pct": 1.262,
+            "ratio_26_to_24": 1.29
+          },
+          {
+            "family": "intricate",
+            "pre_pct": 0.117,
+            "y23_pct": 0.131,
+            "y24_pct": 1.223,
+            "y25_pct": 0.718,
+            "y26_pct": 0.314,
+            "ratio_26_to_24": 0.26
+          },
+          {
+            "family": "necessitate",
+            "pre_pct": 0.217,
+            "y23_pct": 0.209,
+            "y24_pct": 1.125,
+            "y25_pct": 0.788,
+            "y26_pct": 0.459,
+            "ratio_26_to_24": 0.41
+          },
+          {
+            "family": "holistic",
+            "pre_pct": 0.161,
+            "y23_pct": 0.227,
+            "y24_pct": 0.625,
+            "y25_pct": 0.643,
+            "y26_pct": 0.939,
+            "ratio_26_to_24": 1.5
+          },
+          {
+            "family": "realm",
+            "pre_pct": 0.176,
+            "y23_pct": 0.166,
+            "y24_pct": 0.875,
+            "y25_pct": 0.221,
+            "y26_pct": 0.097,
+            "ratio_26_to_24": 0.11
+          },
+          {
+            "family": "seamless",
+            "pre_pct": 0.139,
+            "y23_pct": 0.166,
+            "y24_pct": 0.692,
+            "y25_pct": 0.823,
+            "y26_pct": 0.812,
+            "ratio_26_to_24": 1.17
+          },
+          {
+            "family": "noteworthy",
+            "pre_pct": 0.161,
+            "y23_pct": 0.157,
+            "y24_pct": 0.768,
+            "y25_pct": 0.506,
+            "y26_pct": 0.271,
+            "ratio_26_to_24": 0.35
+          },
+          {
+            "family": "pivotal",
+            "pre_pct": 0.033,
+            "y23_pct": 0.035,
+            "y24_pct": 0.723,
+            "y25_pct": 0.108,
+            "y26_pct": 0.107,
+            "ratio_26_to_24": 0.15
+          },
+          {
+            "family": "meticulous",
+            "pre_pct": 0.033,
+            "y23_pct": 0.044,
+            "y24_pct": 0.688,
+            "y25_pct": 0.393,
+            "y26_pct": 0.307,
+            "ratio_26_to_24": 0.45
+          },
+          {
+            "family": "harness",
+            "pre_pct": 0.143,
+            "y23_pct": 0.14,
+            "y24_pct": 0.652,
+            "y25_pct": 0.315,
+            "y26_pct": 0.284,
+            "ratio_26_to_24": 0.44
+          },
+          {
+            "family": "advisable",
+            "pre_pct": 0.051,
+            "y23_pct": 0.017,
+            "y24_pct": 0.603,
+            "y25_pct": 0.178,
+            "y26_pct": 0.081,
+            "ratio_26_to_24": 0.13
+          },
+          {
+            "family": "bolster",
+            "pre_pct": 0.07,
+            "y23_pct": 0.122,
+            "y24_pct": 0.594,
+            "y25_pct": 0.245,
+            "y26_pct": 0.175,
+            "ratio_26_to_24": 0.29
+          },
+          {
+            "family": "predominantly",
+            "pre_pct": 0.066,
+            "y23_pct": 0.113,
+            "y24_pct": 0.505,
+            "y25_pct": 0.39,
+            "y26_pct": 0.365,
+            "ratio_26_to_24": 0.72
+          },
+          {
+            "family": "adept",
+            "pre_pct": 0.007,
+            "y23_pct": 0.017,
+            "y24_pct": 0.464,
+            "y25_pct": 0.097,
+            "y26_pct": 0.053,
+            "ratio_26_to_24": 0.11
+          },
+          {
+            "family": "imperative",
+            "pre_pct": 0.084,
+            "y23_pct": 0.061,
+            "y24_pct": 0.451,
+            "y25_pct": 0.081,
+            "y26_pct": 0.063,
+            "ratio_26_to_24": 0.14
+          },
+          {
+            "family": "pioneering",
+            "pre_pct": 0.084,
+            "y23_pct": 0.113,
+            "y24_pct": 0.42,
+            "y25_pct": 0.304,
+            "y26_pct": 0.206,
+            "ratio_26_to_24": 0.49
+          },
+          {
+            "family": "inadvertently",
+            "pre_pct": 0.004,
+            "y23_pct": 0.044,
+            "y24_pct": 0.219,
+            "y25_pct": 0.215,
+            "y26_pct": 0.37,
+            "ratio_26_to_24": 1.69
+          },
+          {
+            "family": "proficiency",
+            "pre_pct": 0.007,
+            "y23_pct": 0,
+            "y24_pct": 0.29,
+            "y25_pct": 0.134,
+            "y26_pct": 0.083,
+            "ratio_26_to_24": 0.29
+          },
+          {
+            "family": "empower",
+            "pre_pct": 0.048,
+            "y23_pct": 0.113,
+            "y24_pct": 0.277,
+            "y25_pct": 0.266,
+            "y26_pct": 0.244,
+            "ratio_26_to_24": 0.88
+          },
+          {
+            "family": "paramount",
+            "pre_pct": 0.051,
+            "y23_pct": 0.096,
+            "y24_pct": 0.268,
+            "y25_pct": 0.075,
+            "y26_pct": 0.127,
+            "ratio_26_to_24": 0.47
+          },
+          {
+            "family": "lucid",
+            "pre_pct": 0.066,
+            "y23_pct": 0.079,
+            "y24_pct": 0.263,
+            "y25_pct": 0.054,
+            "y26_pct": 0.059,
+            "ratio_26_to_24": 0.22
+          },
+          {
+            "family": "boast",
+            "pre_pct": 0.029,
+            "y23_pct": 0.026,
+            "y24_pct": 0.121,
+            "y25_pct": 0.04,
+            "y26_pct": 0.031,
+            "ratio_26_to_24": 0.26
+          }
+        ],
+        "unicodeEmDashVsAsciiDash_stratDev": {
+          "2018": {
+            "u_em_ge1": 2.16,
+            "u_em_ge3": 0.96,
+            "u_em_ge5": 0.3,
+            "ascii_dash3_ge1": 2.16
+          },
+          "2019": {
+            "u_em_ge1": 1.58,
+            "u_em_ge3": 0.54,
+            "u_em_ge5": 0.27,
+            "ascii_dash3_ge1": 2.42
+          },
+          "2020": {
+            "u_em_ge1": 1.44,
+            "u_em_ge3": 0.5,
+            "u_em_ge5": 0.22,
+            "ascii_dash3_ge1": 3.11
+          },
+          "2021": {
+            "u_em_ge1": 1.84,
+            "u_em_ge3": 0.43,
+            "u_em_ge5": 0.13,
+            "ascii_dash3_ge1": 4.37
+          },
+          "2022": {
+            "u_em_ge1": 1.83,
+            "u_em_ge3": 0.54,
+            "u_em_ge5": 0.21,
+            "ascii_dash3_ge1": 3.57
+          },
+          "2023": {
+            "u_em_ge1": 1.62,
+            "u_em_ge3": 0.42,
+            "u_em_ge5": 0.17,
+            "ascii_dash3_ge1": 3.57
+          },
+          "2024": {
+            "u_em_ge1": 2.14,
+            "u_em_ge3": 0.43,
+            "u_em_ge5": 0.16,
+            "ascii_dash3_ge1": 2.11
+          },
+          "2025": {
+            "u_em_ge1": 6.86,
+            "u_em_ge3": 0.92,
+            "u_em_ge5": 0.18,
+            "ascii_dash3_ge1": 1.87
+          },
+          "2026": {
+            "u_em_ge1": 21.48,
+            "u_em_ge3": 6.16,
+            "u_em_ge5": 1.87,
+            "ascii_dash3_ge1": 1.77
+          }
+        },
+        "keyFinding": "Between ICLR 2024 and ICLR 2026, LLM peer-review fingerprints rotated sharply from 2024 GPT-4 lexical cliches (delve -90%, realm -89%, pivotal -85%, elucidate -84%, intricate -74%) to 2025-2026 structural formatting tells: Unicode em-dash U+2014 exploded 12.6x (1.7% pre-2023 -> 2.14% [2024] -> 6.86% [2025] -> 21.48% [2026], while ASCII '---' declined), bold-lead bullets (>=3) rose to 5.88% (bold>=5: 3.95% vs 0.00-0.22% pre-2023), and symmetrical bold S/W templates rose from 0.00% -> 2.18%. Upgrading v0.3.1 with guarded Unicode em-dash + bold-bullet synergy increases 2026 HIGH_AI_SLOP capture 3.5x (0.50% -> 1.74%, MOD+HIGH 4.29% -> 7.74%) while keeping strat_val pre-2023 FPR at 0.029%, 2023 holdout FPR at 0.070%, and high-anchor human negative control at 0.000% (0/8,590)."
+      },
+      "surge2024": {
+        "reviewsFlaggedHigh_pct": 3.943,
+        "reviewsModerateOrHigh_pct": 9.637,
+        "excessOverHumanBaseline_pp_at25": 9.329,
+        "papersWithGe1FlaggedReview": {
+          "decided_papers": 5780,
+          "papers_with_ge1_flagged_review": 829,
+          "pct": 14.343
+        },
+        "componentPrevalence": {
+          "pre2018_2022": {
+            "tier1_ge1": 3.376,
+            "tier1_ge2": 0.147,
+            "tier1_ge3": 0.012,
+            "phrase_ge1": 5.904,
+            "phrase_ge2": 0.191,
+            "bold_ge3": 0.109,
+            "symmetric": 0,
+            "generic_ge1": 6.071,
+            "zero_anchor": 15.176,
+            "tier2_per1k_mean": 1.514
+          },
+          "y2023_holdout": {
+            "tier1_ge1": 4.067,
+            "tier1_ge2": 0.195,
+            "tier1_ge3": 0.014,
+            "phrase_ge1": 7.234,
+            "phrase_ge2": 0.216,
+            "bold_ge3": 1.039,
+            "symmetric": 0.167,
+            "generic_ge1": 9.655,
+            "zero_anchor": 17.084,
+            "tier2_per1k_mean": 1.814
+          },
+          "y2024": {
+            "tier1_ge1": 15.992,
+            "tier1_ge2": 5.424,
+            "tier1_ge3": 2.38,
+            "phrase_ge1": 14.918,
+            "phrase_ge2": 2.776,
+            "bold_ge3": 1.731,
+            "symmetric": 0.507,
+            "generic_ge1": 6.094,
+            "zero_anchor": 17.812,
+            "tier2_per1k_mean": 3.7
+          }
+        },
+        "topFlaggedFamilies": {
+          "delve": 297,
+          "elucidate": 193,
+          "encompass": 190,
+          "underscore": 186,
+          "methodologies": 186,
+          "commendable": 179,
+          "intricate": 160,
+          "versatile": 157,
+          "advancements": 139,
+          "adaptability": 137,
+          "realm": 124,
+          "necessitate": 115,
+          "pivotal": 111,
+          "meticulous": 109,
+          "foundational": 101,
+          "noteworthy": 88,
+          "bolster": 83,
+          "seamless": 76,
+          "harness": 73,
+          "holistic": 65
+        },
+        "topFlaggedPhrases": {
+          "study_introduces": 295,
+          "valuable_insights": 197,
+          "would_enhance": 188,
+          "paper_delves": 134,
+          "innovative_approach": 110,
+          "comprehensive_understanding": 99,
+          "sheds_light": 95,
+          "enhance_clarity": 70,
+          "making_it_challenging": 66,
+          "participial_tail": 54,
+          "paves_the_way": 35,
+          "areas_for_improvement": 24,
+          "plays_crucial_role": 22,
+          "significant_contribution_field": 22,
+          "deepen_understanding": 22
+        }
+      },
+      "integrationGuidance": {
+        "reviewerQuality_AI_SLOP_REVIEW": {
+          "flagWhen": "scoreReviewAiSlop(review).flagged === true (score >= 45 and words >= 40)",
+          "softSignalWhen": "riskBand === 'MODERATE' (25..44): report only, zero or very small weight",
+          "recommendedPenalty": "Soft downweight only (e.g. quality multiplier 0.85 for HIGH_AI_SLOP), NEVER exclusion on its own. Empirically AI-slop is a distinct axis: flagged 2024 reviews are NOT more often AC-discounted (OR 1.26, p=0.16) and have identical |rating - LOO median| (p=0.96); they ARE less anchored (2.3 vs 4.5 anchors, p=6e-65), slightly more positive (5.37 vs 5.14, p=6e-5) and reply slightly less in rebuttal (45.4% vs 49.0%, p=0.036).",
+          "combineWith": "Only escalate to exclusion when AI_SLOP_REVIEW co-occurs with EFFORT_SHALLOW or ROGUE_OUTLIER (unsubstantiated).",
+          "loneWolfInvariant": "AI_SLOP_REVIEW must never remove lone-wolf protection: 22/676 (3.25%) legitimate 2024 lone-wolf reviewers are flagged (likely LLM-polished but substantively right); 0/1,380 in 2018-2023."
+        },
+        "killCamGate6_ai_slop_filler": "Block a roundtable submission when scoreReviewAiSlop(prose).flagged is true AND the submission has < 2 manuscript anchors; otherwise attach aiSlopAudit as a warning.",
+        "seatPromptBanList": [
+          "underscore",
+          "adept",
+          "pivotal",
+          "meticulous",
+          "delve",
+          "advisable",
+          "adaptability",
+          "foundational",
+          "proficiency",
+          "intricate",
+          "inadvertently",
+          "advancements",
+          "encompass",
+          "predominantly",
+          "seamless",
+          "commendable",
+          "versatile",
+          "elucidate",
+          "bolster",
+          "necessitate"
+        ]
+      },
+      "limitations": [
+        "Detector measures LLM *style*, not authorship. Human reviewers who adopted these words after 2023 will score higher; non-native writers using grammar tools may be flagged MODERATE.",
+        "2024 flag rate is a LOWER bound on LLM-assisted reviews (high-precision operating point); light LLM polish without signature vocabulary is invisible to it.",
+        "Lexicon is calibrated on ICLR (ML) reviews; other venues need a held-out FPR check before relying on thresholds.",
+        "Adversaries can evade by deleting the listed words; this is a reviewer-quality hint, not an integrity verdict."
+      ]
+    }
+  }
 }

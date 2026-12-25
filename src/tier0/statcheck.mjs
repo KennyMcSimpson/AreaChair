@@ -173,13 +173,64 @@ export function pValueFromChi2(chi2, df) {
   return regularizedGammaQ(df / 2, chi2 / 2);
 }
 
-function normalizeMathText(text) {
-  return text
-    .replace(/[−–—]/g, '-')
-    .replace(/\\le\b|≤/g, '<=')
-    .replace(/\\ge\b|≥/g, '>=')
-    .replace(/\\times\s*10\^\{?\s*([+-]?\d+)\s*\}?/g, 'e$1')
-    .replace(/\*/g, '');
+function normalizeMathTextWithMap(text) {
+  const src = String(text || '');
+  const chars = [];
+  const map = [];
+  const push = (str, origIdx) => {
+    for (let k = 0; k < str.length; k += 1) {
+      chars.push(str[k]);
+      map.push(origIdx);
+    }
+  };
+  const len = src.length;
+  let i = 0;
+  while (i < len) {
+    const ch = src[i];
+    if (ch === '\u2212' || ch === '\u2013' || ch === '\u2014') {
+      push('-', i);
+      i += 1;
+      continue;
+    }
+    if (ch === '\u2264') {
+      push('<=', i);
+      i += 1;
+      continue;
+    }
+    if (ch === '\u2265') {
+      push('>=', i);
+      i += 1;
+      continue;
+    }
+    if (ch === '*') {
+      i += 1;
+      continue;
+    }
+    if (ch === '\\') {
+      const rest = src.slice(i);
+      const leMatch = /^\\le\b/.exec(rest);
+      if (leMatch) {
+        push('<=', i);
+        i += leMatch[0].length;
+        continue;
+      }
+      const geMatch = /^\\ge\b/.exec(rest);
+      if (geMatch) {
+        push('>=', i);
+        i += geMatch[0].length;
+        continue;
+      }
+      const timesMatch = /^\\times\s*10\^\{?\s*([+-]?\d+)\s*\}?/.exec(rest);
+      if (timesMatch) {
+        push(`e${timesMatch[1]}`, i);
+        i += timesMatch[0].length;
+        continue;
+      }
+    }
+    push(ch, i);
+    i += 1;
+  }
+  return { text: chars.join(''), map };
 }
 
 function parseNumericToken(raw) {
@@ -310,7 +361,8 @@ export function runStatCheck(text) {
     };
   }
 
-  const normalized = normalizeMathText(text);
+  const { text: normalized, map: offsetMap } = normalizeMathTextWithMap(text);
+  const toOrigOffset = (normIdx) => (normIdx >= 0 && normIdx < offsetMap.length ? offsetMap[normIdx] : normIdx);
   const results = [];
   const seenSpans = new Set();
 
@@ -352,7 +404,7 @@ export function runStatCheck(text) {
           oneTailedMatch: false,
           impossibleValue: true,
           severity: 'BLOCKER',
-          offset: m.index,
+          offset: toOrigOffset(m.index),
           message: `Mathematically impossible statistical value in "${m[0].trim()}".`,
         });
         continue;
@@ -388,7 +440,7 @@ export function runStatCheck(text) {
         oneTailedMatch,
         impossibleValue: false,
         severity,
-        offset: m.index,
+        offset: toOrigOffset(m.index),
         message,
       });
     }

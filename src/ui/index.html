@@ -4,50 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AreaChair</title>
-  <link rel="stylesheet" href="/app.css?v=0.2.2">
-  <script type="module" src="/app.js?v=0.2.2"></script>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=0.3.0">
+  <link rel="stylesheet" href="/app.css?v=0.3.0">
+  <script type="module" src="/app.js?v=0.3.0"></script>
 </head>
 <body>
   <header class="studio-header">
     <div class="header-inner">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+      <button type="button" class="brand-btn" id="brand-home-btn" aria-label="AreaChair Home">
+        <svg class="brand-mark" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
           <rect x="2" y="2" width="32" height="32" rx="6" class="mark-frame"/>
           <path d="M10 25.5 L18 9.5 L26 25.5" class="mark-stroke" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
           <line x1="13" y1="20" x2="23" y2="20" class="mark-accent" stroke-width="2.4" stroke-linecap="round"/>
           <circle cx="18" cy="25.5" r="2" class="mark-dot"/>
         </svg>
         <span class="brand-name" data-i18n="meta.brandName">AreaChair</span>
-      </div>
+      </button>
       <span class="brand-divider" aria-hidden="true"></span>
 
       <nav class="nav-steps" role="tablist" aria-label="Workspace Steps">
         <button type="button" class="nav-btn is-active" role="tab" aria-selected="true" data-tab="start" data-i18n="nav.start">Start</button>
-        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="preflight" data-i18n="nav.preflight">Preflight &amp; De-AI</button>
-        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="review" data-i18n="nav.review">Review &amp; Verdict</button>
-        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="revise" data-i18n="nav.revise">Revise &amp; Retarget</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="story" data-i18n="nav.story">Storytelling</button>
+        <button type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="retarget" data-i18n="nav.retarget">Retarget</button>
       </nav>
 
       <div class="header-controls">
-        <button type="button" class="engine-status-btn" id="engine-status-btn" aria-expanded="false">
+        <button type="button" class="engine-status-btn" id="engine-settings-btn" aria-haspopup="dialog" aria-controls="settings-modal">
           <span class="status-dot" id="engine-status-dot"></span>
           <span id="engine-status-label">Local CLI</span>
+          <svg class="ctrl-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" fill="none" stroke="currentColor" stroke-width="1.9"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </button>
-        <button type="button" class="ctrl-btn" id="lang-toggle" data-i18n="header.langBtn">EN / ZH</button>
-        <button type="button" class="ctrl-btn" id="theme-toggle" data-i18n="header.themeToDark">Dark</button>
-      </div>
-    </div>
 
-    <div class="activity-drawer is-hidden" id="activity-drawer" aria-live="polite">
-      <div class="activity-drawer-inner">
-        <div class="activity-head">
-          <span class="activity-title" data-i18n="header.activityTitle">Live Activity Stream</span>
-          <div class="activity-actions">
-            <span class="subtle-tag" id="sse-state-tag">Connected</span>
-            <button type="button" class="btn-link" id="activity-clear-btn" data-i18n="header.activityClear">Clear</button>
+        <div class="export-menu-wrap" id="export-menu-wrap">
+          <button type="button" class="ctrl-btn export-trigger-btn" id="export-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="export-popover">
+            <svg class="ctrl-icon" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span data-i18n="header.exportBtn">Export</span>
+            <svg class="ctrl-icon-caret" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <div class="export-popover is-hidden" id="export-popover" role="menu" aria-labelledby="export-menu-btn">
+            <div class="export-popover-head">
+              <strong data-i18n="revise.exportTitle">Export Reports &amp; Badges</strong>
+              <span class="txt-muted" data-i18n="revise.exportSub">Secret-redacted, self-contained offline deliverables.</span>
+            </div>
+            <div class="export-badge-preview" id="export-badge-preview"></div>
+            <div class="export-menu-list">
+              <button type="button" class="export-menu-item" role="menuitem" id="export-html-btn" data-i18n="revise.exportHtmlBtn">Download Standalone HTML Report</button>
+              <button type="button" class="export-menu-item" role="menuitem" id="export-md-btn" data-i18n="revise.exportMdBtn">Download Markdown Summary (.md)</button>
+              <button type="button" class="export-menu-item" role="menuitem" id="export-readiness-svg-btn" data-i18n="revise.exportReadinessBtn">Download Readiness Badge (.svg)</button>
+              <button type="button" class="export-menu-item" role="menuitem" id="export-deai-svg-btn" data-i18n="revise.exportDeaiBtn">Download De-AI Badge (.svg)</button>
+              <button type="button" class="export-menu-item export-menu-sep" role="menuitem" id="export-json-btn" data-i18n="revise.exportJsonBtn">Download Contract-7 JSON</button>
+            </div>
           </div>
         </div>
-        <div class="activity-feed" id="activity-feed"></div>
+
+        <button type="button" class="ctrl-btn" id="lang-toggle" data-i18n="header.langBtn">EN / ZH</button>
+        <button type="button" class="ctrl-btn" id="theme-toggle" data-i18n="header.themeToDark">Dark</button>
       </div>
     </div>
   </header>
@@ -57,53 +76,43 @@
   <main class="studio-main">
     <!-- TAB 1: START -->
     <section class="tab-panel is-active" id="panel-start" role="tabpanel">
-      <article class="card intake-card">
-        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop manuscript files or browse">
-          <svg class="dropzone-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-            <path d="M16 21V9M11 13.5L16 8.5L21 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M7 22.5v1.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-          <div class="dropzone-title" data-i18n="start.dropTitle">Drop your manuscript here, or browse files</div>
-          <div class="dropzone-sub" data-i18n="start.dropSub">Supports .zip, .tar.gz, .pdf, .docx, .tex, .md, .ipynb</div>
-          <input type="file" id="file-input" class="visually-hidden" multiple accept=".zip,.gz,.tgz,.tar,.pdf,.docx,.tex,.ltx,.md,.markdown,.txt,.ipynb,.bib,.log,.py,.r">
-          <div class="dropzone-actions">
-            <button type="button" class="btn btn-secondary" id="browse-btn" data-i18n="start.chooseFiles">Choose Files</button>
-            <button type="button" class="btn btn-ghost" id="toggle-paste-btn" data-i18n="start.pasteToggle">Paste Text</button>
+      <div class="start-shell">
+        <article class="card intake-card">
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop manuscript files or browse">
+            <svg class="dropzone-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+              <path d="M16 21V9M11 13.5L16 8.5L21 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M7 22.5v1.5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <div class="dropzone-title" data-i18n="start.dropTitle">Drop your manuscript here, or browse files</div>
+            <div class="dropzone-sub" data-i18n="start.dropSub">Supports .zip, .tar.gz, .pdf, .docx, .tex, .md, .ipynb</div>
+            <input type="file" id="file-input" class="visually-hidden" multiple accept=".zip,.gz,.tgz,.tar,.pdf,.docx,.tex,.ltx,.md,.markdown,.txt,.ipynb,.bib,.log,.py,.r">
+            <div class="dropzone-actions">
+              <button type="button" class="btn btn-secondary" id="browse-btn" data-i18n="start.chooseFiles">Choose Files</button>
+              <button type="button" class="btn btn-ghost" id="toggle-paste-btn" data-i18n="start.pasteToggle">Paste Text</button>
+            </div>
           </div>
-        </div>
 
-        <div class="loaded-paper-bar is-hidden" id="loaded-paper-bar">
-          <div class="loaded-paper-info">
-            <div class="loaded-paper-title" id="loaded-paper-title"></div>
-            <div class="loaded-paper-meta" id="loaded-paper-meta"></div>
+          <div class="loaded-paper-bar is-hidden" id="loaded-paper-bar">
+            <div class="loaded-paper-info">
+              <div class="loaded-paper-title" id="loaded-paper-title"></div>
+              <div class="loaded-paper-meta" id="loaded-paper-meta"></div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="change-paper-btn" data-i18n="start.changePaper">Replace Paper</button>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="change-paper-btn" data-i18n="start.changePaper">Replace Paper</button>
-        </div>
 
-        <div class="paste-box is-hidden" id="paste-box">
-          <div class="paste-row">
-            <label class="field-label" for="paste-filename" data-i18n="start.pasteFilenameLabel">Virtual Filename</label>
-            <input type="text" id="paste-filename" class="input input-sm" value="draft.tex" placeholder="main.tex">
+          <div class="paste-box is-hidden" id="paste-box">
+            <div class="paste-row">
+              <label class="field-label" for="paste-filename" data-i18n="start.pasteFilenameLabel">Virtual Filename</label>
+              <input type="text" id="paste-filename" class="input input-sm" value="draft.tex" placeholder="main.tex">
+            </div>
+            <label class="field-label" for="paste-text" data-i18n="start.pasteSourceLabel">Manuscript Source</label>
+            <textarea id="paste-text" class="textarea" rows="6" data-i18n-placeholder="start.pastePlaceholder" placeholder="Paste LaTeX or Markdown here..."></textarea>
+            <div class="row-actions">
+              <button type="button" class="btn btn-secondary" id="ingest-paste-btn" data-i18n="start.pasteIngestBtn">Parse &amp; Auto-Match</button>
+            </div>
           </div>
-          <label class="field-label" for="paste-text" data-i18n="start.pasteSourceLabel">Manuscript Source</label>
-          <textarea id="paste-text" class="textarea" rows="6" data-i18n-placeholder="start.pastePlaceholder" placeholder="Paste LaTeX or Markdown here..."></textarea>
-          <div class="row-actions">
-            <button type="button" class="btn btn-secondary" id="ingest-paste-btn" data-i18n="start.pasteIngestBtn">Parse &amp; Auto-Match</button>
-          </div>
-        </div>
+        </article>
 
-        <div class="demo-strip" id="demo-strip">
-          <span class="demo-prefix" data-i18n="start.demoPrefix">Quick showcase:</span>
-          <button type="button" class="demo-pill" data-demo="ml-iclr" data-i18n="start.demoMl">ICLR ML</button>
-          <span class="demo-sep" aria-hidden="true">&middot;</span>
-          <button type="button" class="demo-pill" data-demo="sys-osdi" data-i18n="start.demoSys">OSDI Systems</button>
-          <span class="demo-sep" aria-hidden="true">&middot;</span>
-          <button type="button" class="demo-pill" data-demo="sec-sp" data-i18n="start.demoSec">IEEE S&amp;P Security</button>
-        </div>
-      </article>
-
-      <div class="setup-grid">
-        <!-- Left Column: Target Venue -->
         <article class="card">
           <div class="card-head">
             <h2 data-i18n="start.step2VenueTitle">Target Venue</h2>
@@ -123,180 +132,52 @@
 
           <div class="venue-preview" id="venue-preview"></div>
 
-          <details class="quiet-details">
-            <summary data-i18n="start.venueOptionsToggle">Panel size &amp; options</summary>
-            <div class="details-inner stack-sm">
-              <div class="field-group">
-                <label class="field-label" for="tier-select" data-i18n="start.tierLabel">Blind panel size</label>
-                <select id="tier-select" class="select">
-                  <option value="fast" data-i18n="start.tierFast">Fast (3 blind seats)</option>
-                  <option value="standard" selected data-i18n="start.tierStandard">Standard (4 blind seats)</option>
-                  <option value="deep" data-i18n="start.tierDeep">Deep (5 blind seats)</option>
-                </select>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="roundtable-select" data-i18n="start.roundtableLabel">Deliberation mode</label>
-                <select id="roundtable-select" class="select">
-                  <option value="api" selected data-i18n="start.roundtableFull">Blind R1 + Mini-Roundtable + R3 + Math Gate</option>
-                  <option value="none" data-i18n="start.roundtableNone">Blind R1 + AC Math Gate only</option>
-                </select>
-              </div>
-              <label class="check-label">
-                <input type="checkbox" id="force-past-tier0">
-                <span data-i18n="start.forcePastTier0">Continue even if Tier-0 finds a blocker</span>
-              </label>
+          <hr class="hairline start-card-divider">
+
+          <div class="engine-summary-strip">
+            <div class="engine-summary-left">
+              <span class="status-dot" id="start-engine-dot"></span>
+              <span class="engine-summary-text" id="start-engine-summary"></span>
             </div>
-          </details>
-        </article>
-
-        <!-- Right Column: Review Engine -->
-        <article class="card">
-          <div class="card-head">
-            <h2 data-i18n="start.step2EngineTitle">Review Engine</h2>
-            <span class="subtle-tag" id="engine-active-tag">Local CLI</span>
-          </div>
-
-          <div class="segmented-tabs" role="tablist" aria-label="Review Engine Mode">
-            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-engine-tab="cli" data-i18n="start.engineTabCli">Local Agent CLI</button>
-            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="api" data-i18n="start.engineTabApi">API / Providers</button>
-            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="none" data-i18n="start.engineTabNone">No External LLM</button>
-          </div>
-
-          <!-- Engine Tab 1: Local Agent CLI -->
-          <div class="engine-panel" id="engine-panel-cli">
-            <div class="engine-bar">
-              <span class="txt-muted" id="cli-summary-text" data-i18n="start.cliSubtitle">Detect local coding agent CLIs</span>
-              <button type="button" class="btn btn-ghost btn-sm" id="cli-rescan-btn" data-i18n="start.cliRescan">Rescan</button>
-            </div>
-
-            <div class="agent-grid" id="cli-agent-grid"></div>
-
-            <div class="ollama-wrap is-hidden" id="cli-ollama-wrap">
-              <div class="field-label" data-i18n="start.cliOllamaTitle">Local Ollama Models</div>
-              <div class="pill-wrap" id="cli-ollama-pills"></div>
-            </div>
-
-            <details class="quiet-details" id="cli-advanced-drawer">
-              <summary data-i18n="start.cliAdvancedToggle">Advanced: Custom CLI path &amp; multi-seat mix</summary>
-              <div class="details-inner stack-md">
-                <div>
-                  <div class="field-label" data-i18n="start.cliCustomPathsTitle">Custom CLI Path</div>
-                  <div class="stack-xs" id="cli-custom-paths-list"></div>
-                  <div class="kv-row custom-other-row">
-                    <input type="text" id="cli-other-id" class="input input-sm" data-i18n-placeholder="start.cliOtherIdPlaceholder" placeholder="CLI id (e.g. iflow)">
-                    <input type="text" id="cli-other-path" class="input input-sm" data-i18n-placeholder="start.cliOtherPathPlaceholder" placeholder="Absolute path to CLI executable">
-                  </div>
-                  <div class="row-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" id="cli-apply-paths-btn" data-i18n="start.cliSaveRescanBtn">Apply &amp; Rescan</button>
-                  </div>
-                </div>
-                <div>
-                  <div class="field-label" data-i18n="start.cliSeatMixTitle">Per-seat model mix</div>
-                  <div class="stack-xs" id="cli-seat-mix-list"></div>
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <!-- Engine Tab 2: API / Providers -->
-          <div class="engine-panel is-hidden" id="engine-panel-api">
-            <div class="txt-muted engine-sub" data-i18n="start.apiSubtitle">1-click presets for global &amp; compatible endpoints</div>
-            <div class="preset-pills" id="api-preset-pills"></div>
-
-            <div class="stack-sm api-form">
-              <div class="field-group">
-                <label class="field-label" for="api-model-input" data-i18n="start.apiModelLabel">Model Name</label>
-                <input type="text" id="api-model-input" class="input" data-i18n-placeholder="start.apiModelPlaceholder" placeholder="deepseek-chat">
-                <div class="model-chips" id="api-model-chips"></div>
-              </div>
-
-              <div class="field-group">
-                <label class="field-label" for="api-base-url-input" data-i18n="start.apiBaseUrlLabel">Base URL</label>
-                <input type="url" id="api-base-url-input" class="input" data-i18n-placeholder="start.apiBaseUrlPlaceholder" placeholder="https://api.deepseek.com/v1">
-              </div>
-
-              <div class="field-group">
-                <label class="field-label" for="api-key-input" data-i18n="start.apiKeyLabel">Session API Key</label>
-                <input type="password" id="api-key-input" class="input" autocomplete="off" data-i18n-placeholder="start.apiKeyPlaceholder" placeholder="sk-...">
-                <div class="env-status-note" id="api-env-note"></div>
-              </div>
-
-              <div class="budget-row">
-                <div class="field-group budget-field">
-                  <label class="field-label" for="api-budget-input" data-i18n="start.apiBudgetLabel">Max Budget (USD)</label>
-                  <input type="number" id="api-budget-input" class="input" value="0.50" min="0.05" max="20" step="0.05">
-                </div>
-                <button type="button" class="btn btn-secondary budget-btn" id="api-estimate-btn" data-i18n="start.apiEstimateBtn">Estimate Cost</button>
-              </div>
-
-              <div class="estimate-note is-hidden" id="api-estimate-output"></div>
-
-              <label class="check-label is-hidden" id="api-free-privacy-row">
-                <input type="checkbox" id="api-free-privacy-check">
-                <span data-i18n="start.apiFreeConfirm">Confirm manuscript is non-confidential</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Engine Tab 3: No External LLM -->
-          <div class="engine-panel is-hidden" id="engine-panel-none">
-            <div class="choice-stack" role="radiogroup" aria-label="Zero External LLM Options">
-              <div class="choice-card is-selected" id="none-choice-host" role="radio" aria-checked="true" tabindex="0" data-none-mode="host">
-                <div class="choice-head">
-                  <span class="choice-radio"></span>
-                  <strong data-i18n="start.noneHostTitle">Generate Host-Agent Blind Review Packet</strong>
-                </div>
-                <p class="choice-desc" data-i18n="start.noneHostDesc">Generate a 1-click Markdown prompt pack for your active coding agent.</p>
-              </div>
-
-              <div class="choice-card" id="none-choice-offline" role="radio" aria-checked="false" tabindex="0" data-none-mode="offline">
-                <div class="choice-head">
-                  <span class="choice-radio"></span>
-                  <strong data-i18n="start.noneOfflineTitle">$0 Offline Calibrated Preview</strong>
-                </div>
-                <p class="choice-desc" data-i18n="start.noneOfflineDesc">Experience the full workflow deterministically without any LLM.</p>
-              </div>
-            </div>
-
-            <div class="host-packet-box is-hidden" id="host-packet-box">
-              <div class="host-packet-head">
-                <span class="txt-good" id="host-packet-hint"></span>
-                <div class="row-actions-inline">
-                  <button type="button" class="btn btn-primary btn-sm" id="copy-host-packet-btn" data-i18n="start.noneHostCopyBtn">Copy Prompt Packet</button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="download-host-packet-btn" data-i18n="start.noneHostDownloadBtn">Download .md</button>
-                </div>
-              </div>
-              <textarea id="host-packet-output" class="textarea packet-textarea" rows="7" readonly></textarea>
-            </div>
-
-            <div class="host-import-box" id="host-import-box">
-              <div class="host-import-head">
-                <strong data-i18n="start.noneImportTitle">Sync Agent Review Back Into Studio</strong>
-                <span class="live-sync-pill"><span class="status-dot"></span><span id="host-sync-badge">SSE</span></span>
-              </div>
-              <p class="txt-muted host-import-hint" data-i18n="start.noneImportLiveHint">Live sync active: agent push-review auto-updates this window, or paste a chat reply below.</p>
-              <textarea id="host-import-input" class="textarea packet-textarea" rows="4" data-i18n-placeholder="start.noneImportPlaceholder" placeholder="Paste Agent JSON block..."></textarea>
-              <input type="file" id="host-import-file" class="visually-hidden" accept=".json,.md,.txt">
-              <div class="row-actions">
-                <button type="button" class="btn btn-secondary btn-sm" id="host-import-btn" data-i18n="start.noneImportBtn">Render in Studio</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="host-import-file-btn" data-i18n="start.noneImportFileBtn">Load .json</button>
-              </div>
-            </div>
+            <button type="button" class="btn-link engine-settings-link" id="open-settings-btn" data-i18n="start.openSettingsLink">Engine &amp; Panel Settings →</button>
           </div>
         </article>
-      </div>
 
-      <div class="cta-bar">
-        <button type="button" class="btn btn-primary btn-lg" id="run-primary-btn" data-i18n="start.ctaPrimaryReview">Start Preflight &amp; Review</button>
-        <button type="button" class="btn btn-secondary btn-lg" id="run-check-btn" data-i18n="start.ctaSecondaryCheck">$0 Preflight &amp; De-AI Only</button>
+        <div class="cta-bar">
+          <button type="button" class="btn btn-secondary btn-lg" id="run-check-btn" data-i18n="start.ctaSecondaryCheck">Preflight &amp; De-AI</button>
+          <button type="button" class="btn btn-primary btn-lg" id="run-primary-btn" data-i18n="start.ctaPrimaryReview">Peer Review &amp; Verdict</button>
+        </div>
+
+        <div class="start-shortcuts is-hidden" id="start-existing-review-wrap">
+          <span class="txt-muted" data-i18n="start.shortcutsPrefix">Ready for this paper:</span>
+          <button type="button" class="btn-link is-hidden" id="start-shortcut-preflight" data-goto-tab="preflight" data-i18n="start.shortcutPreflight">Preflight &amp; De-AI</button>
+          <span class="shortcut-sep is-hidden" id="start-shortcut-sep-1" aria-hidden="true">·</span>
+          <button type="button" class="btn-link is-hidden" id="start-shortcut-review" data-goto-tab="review" data-i18n="start.shortcutReview">Review &amp; Verdict</button>
+          <span class="shortcut-sep is-hidden" id="start-shortcut-sep-2" aria-hidden="true">·</span>
+          <button type="button" class="btn-link is-hidden" id="start-shortcut-revise" data-goto-tab="revise" data-i18n="start.shortcutRevise">Revise &amp; Rebuttal</button>
+        </div>
       </div>
     </section>
 
     <!-- TAB 2: PREFLIGHT & DE-AI -->
     <section class="tab-panel" id="panel-preflight" role="tabpanel">
+      <div class="page-topbar">
+        <div class="page-topbar-left">
+          <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+          <span class="page-topbar-paper" data-context-paper></span>
+          <span class="subtle-tag" data-context-venue>ICLR</span>
+        </div>
+        <div class="page-topbar-right">
+          <button type="button" class="btn btn-primary btn-sm" id="preflight-continue-btn" data-i18n="topbar.toReview">Continue to Review &amp; Verdict →</button>
+        </div>
+      </div>
+
       <div class="empty-card" id="preflight-empty">
         <h2 data-i18n="preflight.emptyTitle">No Preflight Run Yet</h2>
-        <p class="txt-muted" data-i18n="preflight.emptyDesc">Upload a manuscript or launch a showcase in Start.</p>
+        <p class="txt-muted" data-i18n="preflight.emptyDesc">Upload a manuscript in Start to inspect Tier-0 checks and Pre-2023 De-AI analysis.</p>
+        <div class="empty-card-actions">
+          <button type="button" class="btn btn-secondary" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+        </div>
       </div>
 
       <div class="stack-lg is-hidden" id="preflight-content">
@@ -320,6 +201,8 @@
           </div>
           <div id="deai-snakeoil-slot"></div>
         </article>
+
+        <article class="card stack-md is-hidden" id="readiness-card"></article>
 
         <article class="card stack-md">
           <div id="t0-findings-slot" class="stack-sm"></div>
@@ -346,7 +229,7 @@
 
         <details class="card-drawer" id="drawer-fidelity">
           <summary>
-            <span data-i18n="preflight.fidelityDrawerTitle">Expand Scientific Fidelity Lock Verifier ($0)</span>
+            <span data-i18n="preflight.fidelityDrawerTitle">Scientific Fidelity Lock Verifier</span>
           </summary>
           <div class="drawer-body stack-sm">
             <div class="guide-banner">
@@ -411,9 +294,27 @@
 
     <!-- TAB 3: REVIEW & VERDICT -->
     <section class="tab-panel" id="panel-review" role="tabpanel">
+      <div class="page-topbar">
+        <div class="page-topbar-left">
+          <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+          <span class="page-topbar-paper" data-context-paper></span>
+          <span class="subtle-tag" data-context-venue>ICLR</span>
+        </div>
+        <div class="page-topbar-right">
+          <button type="button" class="btn btn-ghost btn-sm is-hidden" id="review-to-preflight-btn" data-goto-tab="preflight" data-i18n="topbar.viewPreflight">Preflight &amp; De-AI</button>
+          <div class="topbar-seg" role="tablist" aria-label="Review and Revision">
+            <button type="button" class="topbar-seg-btn is-active" role="tab" aria-selected="true" data-goto-tab="review" data-i18n="nav.review">Review &amp; Verdict</button>
+            <button type="button" class="topbar-seg-btn" role="tab" aria-selected="false" data-goto-tab="revise" data-i18n="nav.revise">Revise &amp; Rebuttal</button>
+          </div>
+        </div>
+      </div>
+
       <div class="empty-card" id="review-empty">
         <h2 data-i18n="review.emptyTitle">No Review Verdict Yet</h2>
-        <p class="txt-muted" data-i18n="review.emptyDesc">Run a review or quick showcase in Start to see the verdict.</p>
+        <p class="txt-muted" data-i18n="review.emptyDesc">Run a peer review in Start to see the verdict, blind ballots, and roundtable.</p>
+        <div class="empty-card-actions">
+          <button type="button" class="btn btn-secondary" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+        </div>
       </div>
 
       <div class="stack-lg is-hidden" id="review-content">
@@ -464,6 +365,7 @@
             <span class="subtle-tag" data-i18n="review.mathGateLocked">Un-overridable Math Gate</span>
           </summary>
           <div class="drawer-body stack-md">
+            <div id="mathgate-compare-slot" class="stack-sm"></div>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
@@ -480,134 +382,349 @@
             <div class="txt-muted" id="mathgate-meta-footer"></div>
           </div>
         </details>
+
+        <div class="panel-footer-bar">
+          <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-goto-tab="story" data-i18n="topbar.toStory">View Storytelling →</button>
+            <button type="button" class="btn btn-primary btn-sm" data-goto-tab="revise" data-i18n="topbar.toRevise">Next: Revision &amp; Rebuttal →</button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 4: REVISE & RETARGET -->
+    <!-- TAB 4: REVISE & REBUTTAL -->
     <section class="tab-panel" id="panel-revise" role="tabpanel">
-      <div class="subnav-pills" role="tablist" aria-label="Revision & Retargeting Views">
-        <button type="button" class="subnav-btn is-active" role="tab" aria-selected="true" data-subtab="checklist" data-i18n="revise.subChecklist">Revision Checklist</button>
-        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="story" data-i18n="revise.subStory">Storytelling Coach</button>
-        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="rebuttal" data-i18n="revise.subRebuttal">Rebuttal Simulator</button>
-        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="diff" data-i18n="revise.subDiff">Retarget Diff</button>
-        <button type="button" class="subnav-btn" role="tab" aria-selected="false" data-subtab="export" data-i18n="revise.subExport">Export Report</button>
+      <div class="page-topbar">
+        <div class="page-topbar-left">
+          <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+          <span class="page-topbar-paper" data-context-paper></span>
+          <span class="subtle-tag" data-context-venue>ICLR</span>
+        </div>
+        <div class="page-topbar-right">
+          <button type="button" class="btn btn-ghost btn-sm is-hidden" id="revise-to-preflight-btn" data-goto-tab="preflight" data-i18n="topbar.viewPreflight">Preflight &amp; De-AI</button>
+          <div class="topbar-seg" role="tablist" aria-label="Review and Revision">
+            <button type="button" class="topbar-seg-btn" role="tab" aria-selected="false" data-goto-tab="review" data-i18n="nav.review">Review &amp; Verdict</button>
+            <button type="button" class="topbar-seg-btn is-active" role="tab" aria-selected="true" data-goto-tab="revise" data-i18n="nav.revise">Revise &amp; Rebuttal</button>
+          </div>
+        </div>
       </div>
 
-      <!-- Sub-panel 1: Revision Checklist -->
-      <div class="sub-panel is-active" id="subpanel-checklist">
-        <article class="card stack-md">
-          <div class="card-head">
-            <div class="pill-wrap" id="rev-route-filters">
-              <button type="button" class="filter-chip is-active" data-rev-filter="all" data-i18n="revise.filterAll">All Items</button>
-              <button type="button" class="filter-chip" data-rev-filter="author" data-i18n="revise.filterAuthor">Experiments / Proofs Needed</button>
-              <button type="button" class="filter-chip" data-rev-filter="prose" data-i18n="revise.filterProse">Prose / Framing Only</button>
-            </div>
-            <span class="subtle-tag" id="rev-progress-pill">0 / 0</span>
-          </div>
-          <div id="rev-checklist-container" class="stack-lg"></div>
-        </article>
+      <div class="rev-jump-bar" role="navigation" aria-label="Revision sections">
+        <button type="button" class="rev-jump-pill is-active" id="jump-rev-checklist" data-jump-target="rev-section-checklist">
+          <span data-i18n="revise.jumpChecklist">1. Revision Checklist</span>
+          <span class="subtle-tag" id="rev-jump-count">0</span>
+        </button>
+        <button type="button" class="rev-jump-pill" id="jump-rev-rebuttal" data-jump-target="rev-section-rebuttal" data-i18n="revise.jumpRebuttal">2. Rebuttal &amp; Flip Simulator</button>
       </div>
 
-      <!-- Sub-panel 2: Storytelling Coach -->
-      <div class="sub-panel is-hidden" id="subpanel-story">
-        <article class="card stack-md">
-          <div class="card-head">
-            <h2 data-i18n="revise.subStory">Storytelling Coach</h2>
-            <span class="pill pill-info is-hidden" id="story-score-pill"></span>
+      <article class="card stack-md" id="rev-section-checklist">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="revise.subChecklist">Revision Checklist</h2>
+            <p class="card-sub" data-i18n="revise.checklistSub">Prioritized P0 → P1 → P2 action items grouped by author experiments vs. prose edits.</p>
           </div>
-          <div id="story-coach-body" class="stack-lg"></div>
-        </article>
-      </div>
+          <span class="subtle-tag" id="rev-progress-pill">0 / 0</span>
+        </div>
+        <div class="pill-wrap" id="rev-route-filters">
+          <button type="button" class="filter-chip is-active" data-rev-filter="all" data-i18n="revise.filterAll">All Items</button>
+          <button type="button" class="filter-chip" data-rev-filter="author" data-i18n="revise.filterAuthor">Experiments / Proofs Needed</button>
+          <button type="button" class="filter-chip" data-rev-filter="prose" data-i18n="revise.filterProse">Prose / Framing Only</button>
+        </div>
+        <div id="rev-checklist-container" class="stack-lg"></div>
+      </article>
 
-      <!-- Sub-panel 3: Rebuttal Simulator -->
-      <div class="sub-panel is-hidden" id="subpanel-rebuttal">
-        <article class="card stack-md">
-          <div class="card-head">
-            <div>
-              <h2 data-i18n="revise.rebuttalTitle">OpenReview Author Rebuttal &amp; Discussion Thread</h2>
-              <p class="card-sub" data-i18n="revise.rebuttalSub">Stress-test your rebuttal draft against sealed ballots.</p>
-            </div>
-            <span class="pill pill-info is-hidden" id="rebuttal-flip-pill"></span>
+      <article class="card stack-md" id="rev-section-rebuttal">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="revise.rebuttalTitle">OpenReview Author Rebuttal &amp; Discussion Thread</h2>
+            <p class="card-sub" data-i18n="revise.rebuttalSub">Stress-test your rebuttal draft against sealed ballots.</p>
           </div>
+          <span class="pill pill-info is-hidden" id="rebuttal-flip-pill"></span>
+        </div>
 
-          <div id="rebuttal-results" class="stack-md"></div>
+        <div id="rebuttal-results" class="stack-md"></div>
 
-          <div class="or-general-card stack-sm">
-            <div>
-              <h3 data-i18n="revise.rebuttalGeneralTitle">General Response (to Area Chair &amp; All Reviewers)</h3>
-              <p class="card-sub" data-i18n="revise.rebuttalGeneralSub">Summarize headline new experiments, clarifications, and revised sections.</p>
-            </div>
-            <label class="visually-hidden" for="rebuttal-textarea" data-i18n="revise.rebuttalDraftLabel">General Response</label>
-            <textarea id="rebuttal-textarea" class="textarea" rows="5" data-i18n-placeholder="revise.rebuttalPlaceholder"></textarea>
-            <div class="row-actions">
-              <button type="button" class="btn btn-primary" id="run-rebuttal-btn" data-i18n="revise.rebuttalRunBtn">Simulate Rebuttal Flip</button>
-              <button type="button" class="btn btn-secondary" id="load-sample-rebuttal-btn" data-i18n="revise.rebuttalSampleBtn">Generate Point-by-Point Draft</button>
-            </div>
+        <div class="or-general-card stack-sm">
+          <div>
+            <h3 data-i18n="revise.rebuttalGeneralTitle">General Response (to Area Chair &amp; All Reviewers)</h3>
+            <p class="card-sub" data-i18n="revise.rebuttalGeneralSub">Summarize headline new experiments, clarifications, and revised sections.</p>
           </div>
-
-          <div id="rebuttal-threads" class="or-thread"></div>
-        </article>
-      </div>
-
-      <!-- Sub-panel 4: Cross-Venue Retarget Diff -->
-      <div class="sub-panel is-hidden" id="subpanel-diff">
-        <article class="card stack-md">
-          <div class="card-head">
-            <div>
-              <h2 data-i18n="revise.diffTitle">Cross-Venue Retargeting Diff</h2>
-              <p class="card-sub" data-i18n="revise.diffSub">Compare page caps, layout, packages, and blinding rules.</p>
-            </div>
-          </div>
-
-          <div class="diff-controls">
-            <div>
-              <label class="field-label" for="diff-from-select" data-i18n="revise.diffFromLabel">Source Venue</label>
-              <select id="diff-from-select" class="select"></select>
-            </div>
-            <button type="button" class="btn btn-ghost swap-btn" id="diff-swap-btn" data-i18n="revise.diffSwapBtn">Swap</button>
-            <div>
-              <label class="field-label" for="diff-to-select" data-i18n="revise.diffToLabel">Target Venue</label>
-              <select id="diff-to-select" class="select"></select>
-            </div>
-            <button type="button" class="btn btn-primary" id="run-diff-btn" data-i18n="revise.diffRunBtn">Compute Diff</button>
-          </div>
-
-          <div class="pill-wrap" id="diff-presets">
-            <button type="button" class="filter-chip" data-from="neurips" data-to="tpami">NeurIPS &rarr; IEEE TPAMI</button>
-            <button type="button" class="filter-chip" data-from="osdi" data-to="tocs">OSDI &rarr; ACM TOCS</button>
-            <button type="button" class="filter-chip" data-from="iclr" data-to="icml">ICLR &rarr; ICML</button>
-            <button type="button" class="filter-chip" data-from="ieee-sp" data-to="ccs">IEEE S&amp;P &rarr; ACM CCS</button>
-            <button type="button" class="filter-chip" data-from="cvpr" data-to="eccv">CVPR &rarr; ECCV</button>
-            <button type="button" class="filter-chip" data-from="acl" data-to="tacl">ACL &rarr; TACL</button>
-          </div>
-
-          <div id="diff-results" class="stack-md"></div>
-        </article>
-      </div>
-
-      <!-- Sub-panel 5: Export Report -->
-      <div class="sub-panel is-hidden" id="subpanel-export">
-        <article class="card stack-md">
-          <div class="card-head">
-            <div>
-              <h2 data-i18n="revise.exportTitle">Export Reports &amp; Badges</h2>
-              <p class="card-sub" data-i18n="revise.exportSub">Secret-redacted, self-contained offline deliverables.</p>
-            </div>
-          </div>
-
-          <div class="export-badge-preview" id="export-badge-preview"></div>
-
+          <label class="visually-hidden" for="rebuttal-textarea" data-i18n="revise.rebuttalDraftLabel">General Response</label>
+          <textarea id="rebuttal-textarea" class="textarea" rows="5" data-i18n-placeholder="revise.rebuttalPlaceholder"></textarea>
           <div class="row-actions">
-            <button type="button" class="btn btn-primary" id="export-html-btn" data-i18n="revise.exportHtmlBtn">Download Standalone HTML Report</button>
-            <button type="button" class="btn btn-secondary" id="export-md-btn" data-i18n="revise.exportMdBtn">Download Markdown Summary (.md)</button>
-            <button type="button" class="btn btn-secondary" id="export-readiness-svg-btn" data-i18n="revise.exportReadinessBtn">Download Readiness Badge (.svg)</button>
-            <button type="button" class="btn btn-secondary" id="export-deai-svg-btn" data-i18n="revise.exportDeaiBtn">Download De-AI Badge (.svg)</button>
-            <button type="button" class="btn btn-ghost" id="export-json-btn" data-i18n="revise.exportJsonBtn">Download Contract-7 JSON</button>
+            <button type="button" class="btn btn-primary" id="run-rebuttal-btn" data-i18n="revise.rebuttalRunBtn">Simulate Rebuttal Flip</button>
+            <button type="button" class="btn btn-secondary" id="load-sample-rebuttal-btn" data-i18n="revise.rebuttalSampleBtn">Generate Point-by-Point Draft</button>
           </div>
-        </article>
+        </div>
+
+        <div id="rebuttal-threads" class="or-thread"></div>
+      </article>
+    </section>
+
+    <!-- TAB 5: STORYTELLING -->
+    <section class="tab-panel" id="panel-story" role="tabpanel">
+      <div class="page-topbar">
+        <div class="page-topbar-left">
+          <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+          <span class="page-topbar-paper" data-context-paper></span>
+          <span class="subtle-tag" data-context-venue>ICLR</span>
+        </div>
+        <div class="page-topbar-right">
+          <button type="button" class="btn btn-ghost btn-sm is-hidden" id="story-back-review-btn" data-goto-tab="review" data-i18n="topbar.backReview">← Back to Review</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-goto-tab="retarget" data-i18n="topbar.toRetarget">Retarget Diff →</button>
+        </div>
       </div>
+
+      <div class="empty-card" id="story-empty">
+        <h2 data-i18n="story.emptyTitle">No Storytelling Diagnosis Yet</h2>
+        <p class="txt-muted" data-i18n="revise.storyEmpty">Run a preflight check or review to inspect venue-specific narrative blueprints.</p>
+        <div class="empty-card-actions">
+          <button type="button" class="btn btn-secondary" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+        </div>
+      </div>
+
+      <article class="card stack-md is-hidden" id="story-content">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="revise.subStory">Storytelling Coach</h2>
+            <p class="card-sub" data-i18n="story.subtitle">Five-step narrative arc, venue blueprint, and concrete rewrite moves tailored to your target community.</p>
+          </div>
+          <span class="pill pill-info is-hidden" id="story-score-pill"></span>
+        </div>
+        <div id="story-coach-body" class="stack-lg"></div>
+      </article>
+    </section>
+
+    <!-- TAB 6: RETARGET -->
+    <section class="tab-panel" id="panel-retarget" role="tabpanel">
+      <div class="page-topbar">
+        <div class="page-topbar-left">
+          <button type="button" class="btn btn-ghost btn-sm" data-goto-tab="start" data-i18n="topbar.backStart">← Back to Start</button>
+          <span class="page-topbar-paper" data-context-paper></span>
+          <span class="subtle-tag" data-context-venue>ICLR</span>
+        </div>
+        <div class="page-topbar-right">
+          <button type="button" class="btn btn-ghost btn-sm is-hidden" id="retarget-back-review-btn" data-goto-tab="review" data-i18n="topbar.backReview">← Back to Review</button>
+        </div>
+      </div>
+
+      <article class="card stack-md">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="revise.diffTitle">Cross-Venue Retargeting Diff</h2>
+            <p class="card-sub" data-i18n="revise.diffSub">Compare page caps, layout, packages, and blinding rules.</p>
+          </div>
+        </div>
+
+        <div class="diff-controls">
+          <div>
+            <label class="field-label" for="diff-from-select" data-i18n="revise.diffFromLabel">Source Venue</label>
+            <select id="diff-from-select" class="select"></select>
+          </div>
+          <button type="button" class="btn btn-ghost swap-btn" id="diff-swap-btn" data-i18n="revise.diffSwapBtn">Swap</button>
+          <div>
+            <label class="field-label" for="diff-to-select" data-i18n="revise.diffToLabel">Target Venue</label>
+            <select id="diff-to-select" class="select"></select>
+          </div>
+          <button type="button" class="btn btn-primary" id="run-diff-btn" data-i18n="revise.diffRunBtn">Compute Diff</button>
+        </div>
+
+        <div class="pill-wrap" id="diff-presets">
+          <button type="button" class="filter-chip" data-from="neurips" data-to="tpami">NeurIPS &rarr; IEEE TPAMI</button>
+          <button type="button" class="filter-chip" data-from="osdi" data-to="tocs">OSDI &rarr; ACM TOCS</button>
+          <button type="button" class="filter-chip" data-from="iclr" data-to="icml">ICLR &rarr; ICML</button>
+          <button type="button" class="filter-chip" data-from="ieee-sp" data-to="ccs">IEEE S&amp;P &rarr; ACM CCS</button>
+          <button type="button" class="filter-chip" data-from="cvpr" data-to="eccv">CVPR &rarr; ECCV</button>
+          <button type="button" class="filter-chip" data-from="acl" data-to="tacl">ACL &rarr; TACL</button>
+        </div>
+
+        <div id="diff-results" class="stack-md"></div>
+      </article>
     </section>
   </main>
+
+  <!-- SETTINGS MODAL: ENGINE & PANEL SIZE -->
+  <div class="modal-backdrop is-hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="settings-modal-title" data-i18n="settings.title">Review Engine &amp; Panel Settings</h2>
+          <p class="modal-sub" data-i18n="settings.subtitle">Configure your local CLI, API endpoint, Host Agent workflow, and blind panel size.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="settings-close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body stack-lg">
+        <section class="modal-section stack-sm">
+          <div class="modal-section-head">
+            <h3 data-i18n="start.step2EngineTitle">Review Engine</h3>
+            <span class="subtle-tag" id="engine-active-tag">Local CLI</span>
+          </div>
+
+          <div class="segmented-tabs" role="tablist" aria-label="Review Engine Mode">
+            <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-engine-tab="cli" data-i18n="start.engineTabCli">Local Agent CLI</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="api" data-i18n="start.engineTabApi">API</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="none" data-i18n="start.engineTabNone">Host Agent</button>
+          </div>
+
+          <!-- Engine Tab 1: Local Agent CLI -->
+          <div class="engine-panel" id="engine-panel-cli">
+            <div class="engine-bar">
+              <span class="txt-muted" id="cli-summary-text" data-i18n="start.cliSubtitle">Detect local coding agent CLIs</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="cli-rescan-btn" data-i18n="start.cliRescan">Rescan</button>
+            </div>
+
+            <div class="agent-grid" id="cli-agent-grid"></div>
+
+            <div class="ollama-wrap is-hidden" id="cli-ollama-wrap">
+              <div class="field-label" data-i18n="start.cliOllamaTitle">Local Ollama Models</div>
+              <div class="pill-wrap" id="cli-ollama-pills"></div>
+            </div>
+
+            <details class="quiet-details" id="cli-advanced-drawer">
+              <summary data-i18n="start.cliAdvancedToggle">Advanced: Custom CLI path &amp; multi-seat mix</summary>
+              <div class="details-inner stack-md">
+                <div>
+                  <div class="field-label" data-i18n="start.cliCustomPathsTitle">Custom CLI Path</div>
+                  <div class="stack-xs" id="cli-custom-paths-list"></div>
+                  <div class="kv-row custom-other-row">
+                    <input type="text" id="cli-other-id" class="input input-sm" data-i18n-placeholder="start.cliOtherIdPlaceholder" placeholder="CLI id (e.g. iflow)">
+                    <input type="text" id="cli-other-path" class="input input-sm" data-i18n-placeholder="start.cliOtherPathPlaceholder" placeholder="Absolute path to CLI executable">
+                  </div>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="cli-apply-paths-btn" data-i18n="start.cliSaveRescanBtn">Apply &amp; Rescan</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="field-label" data-i18n="start.cliSeatMixTitle">Per-seat model mix</div>
+                  <div class="stack-xs" id="cli-seat-mix-list"></div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Engine Tab 2: API -->
+          <div class="engine-panel is-hidden" id="engine-panel-api">
+            <div class="txt-muted engine-sub" data-i18n="start.apiSubtitle">1-click presets for OpenAI-compatible and native LLM endpoints</div>
+            <div class="preset-pills" id="api-preset-pills"></div>
+
+            <div class="stack-sm api-form">
+              <div class="field-group">
+                <label class="field-label" for="api-model-input" data-i18n="start.apiModelLabel">Model Name</label>
+                <input type="text" id="api-model-input" class="input" data-i18n-placeholder="start.apiModelPlaceholder" placeholder="deepseek-chat">
+                <div class="model-chips" id="api-model-chips"></div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="api-base-url-input" data-i18n="start.apiBaseUrlLabel">Base URL</label>
+                <input type="url" id="api-base-url-input" class="input" data-i18n-placeholder="start.apiBaseUrlPlaceholder" placeholder="https://api.deepseek.com/v1">
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="api-key-input" data-i18n="start.apiKeyLabel">Session API Key</label>
+                <input type="password" id="api-key-input" class="input" autocomplete="off" data-i18n-placeholder="start.apiKeyPlaceholder" placeholder="sk-...">
+                <div class="env-status-note" id="api-env-note"></div>
+              </div>
+
+              <div class="budget-row">
+                <div class="field-group budget-field">
+                  <label class="field-label" for="api-budget-input" data-i18n="start.apiBudgetLabel">Max Budget (USD)</label>
+                  <input type="number" id="api-budget-input" class="input" value="0.50" min="0.05" max="20" step="0.05">
+                </div>
+                <button type="button" class="btn btn-secondary budget-btn" id="api-estimate-btn" data-i18n="start.apiEstimateBtn">Estimate Cost</button>
+              </div>
+
+              <div class="estimate-note is-hidden" id="api-estimate-output"></div>
+
+              <label class="check-label is-hidden" id="api-free-privacy-row">
+                <input type="checkbox" id="api-free-privacy-check">
+                <span data-i18n="start.apiFreeConfirm">Confirm manuscript is non-confidential</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Engine Tab 3: Host Agent -->
+          <div class="engine-panel is-hidden" id="engine-panel-none">
+            <div class="host-step-card stack-sm">
+              <div class="host-step-head">
+                <strong data-i18n="start.noneStep1Title">1. Generate Blind Review Packet</strong>
+                <button type="button" class="btn btn-primary btn-sm" id="generate-host-packet-btn" data-i18n="start.noneHostGenerateBtn">Generate Prompt Packet</button>
+              </div>
+              <p class="txt-muted host-step-desc" data-i18n="start.noneHostDesc">Generate a 1-click Markdown prompt pack for your active coding agent.</p>
+              <div class="host-packet-box is-hidden" id="host-packet-box">
+                <div class="host-packet-head">
+                  <span class="txt-good" id="host-packet-hint"></span>
+                  <div class="row-actions-inline">
+                    <button type="button" class="btn btn-secondary btn-sm" id="copy-host-packet-btn" data-i18n="start.noneHostCopyBtn">Copy Prompt Packet</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="download-host-packet-btn" data-i18n="start.noneHostDownloadBtn">Download .md</button>
+                  </div>
+                </div>
+                <textarea id="host-packet-output" class="textarea packet-textarea" rows="7" readonly></textarea>
+              </div>
+            </div>
+
+            <div class="host-import-box" id="host-import-box">
+              <div class="host-import-head">
+                <strong data-i18n="start.noneImportTitle">2. Sync Agent Review Back Into Studio</strong>
+                <span class="live-sync-pill"><span class="status-dot"></span><span id="host-sync-badge">SSE</span></span>
+              </div>
+              <p class="txt-muted host-import-hint" data-i18n="start.noneImportLiveHint">Live sync active: agent push-review auto-updates this window, or paste a chat reply below.</p>
+              <textarea id="host-import-input" class="textarea packet-textarea" rows="4" data-i18n-placeholder="start.noneImportPlaceholder" placeholder="Paste Agent JSON block..."></textarea>
+              <input type="file" id="host-import-file" class="visually-hidden" accept=".json,.md,.txt">
+              <div class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="host-import-btn" data-i18n="start.noneImportBtn">Render in Studio</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="host-import-file-btn" data-i18n="start.noneImportFileBtn">Load .json</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <hr class="hairline">
+
+        <section class="modal-section stack-sm">
+          <h3 data-i18n="start.venueOptionsToggle">Panel Size &amp; Deliberation Options</h3>
+          <div class="panel-options-grid">
+            <div class="field-group">
+              <label class="field-label" for="tier-select" data-i18n="start.tierLabel">Blind panel size</label>
+              <select id="tier-select" class="select">
+                <option value="fast" data-i18n="start.tierFast">Fast (3 blind seats)</option>
+                <option value="standard" selected data-i18n="start.tierStandard">Standard (4 blind seats)</option>
+                <option value="deep" data-i18n="start.tierDeep">Deep (5 blind seats)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="roundtable-select" data-i18n="start.roundtableLabel">Deliberation mode</label>
+              <select id="roundtable-select" class="select">
+                <option value="api" selected data-i18n="start.roundtableFull">Blind R1 + Mini-Roundtable + R3 + Math Gate</option>
+                <option value="none" data-i18n="start.roundtableNone">Blind R1 + AC Math Gate only</option>
+              </select>
+            </div>
+          </div>
+          <label class="check-label">
+            <input type="checkbox" id="force-past-tier0">
+            <span data-i18n="start.forcePastTier0">Continue even if Tier-0 finds a blocker</span>
+          </label>
+        </section>
+
+        <div class="activity-drawer is-hidden" id="activity-drawer" aria-live="polite">
+          <div class="activity-head">
+            <span class="activity-title" data-i18n="header.activityTitle">Live Activity Stream</span>
+            <div class="activity-actions">
+              <span class="subtle-tag" id="sse-state-tag">Connected</span>
+              <button type="button" class="btn-link" id="activity-clear-btn" data-i18n="header.activityClear">Clear</button>
+            </div>
+          </div>
+          <div class="activity-feed" id="activity-feed"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" id="activity-toggle-btn" aria-expanded="false" aria-controls="activity-drawer" data-i18n="settings.activityToggle">Live Activity Stream</button>
+        <button type="button" class="btn btn-primary" id="settings-done-btn" data-i18n="settings.done">Done</button>
+      </div>
+    </div>
+  </div>
 
   <aside class="inspector-drawer is-hidden" id="anchor-inspector" aria-label="Manuscript Anchor Inspector">
     <div class="inspector-head">

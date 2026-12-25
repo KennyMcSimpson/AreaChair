@@ -105,7 +105,9 @@ describe('Hardened 127.0.0.1 Editorial Review Studio HTTP server & security cont
     assert.equal(health.headers['x-frame-options'], 'DENY');
     assert.equal(health.headers['x-content-type-options'], 'nosniff');
     const healthJson = JSON.parse(health.body);
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
     assert.equal(healthJson.ok, true);
+    assert.equal(healthJson.version, pkgJson.version);
     assert.equal(healthJson.venueCount, 52);
     assert.equal(healthJson.subfieldCount, 9);
 
@@ -239,6 +241,89 @@ describe('Hardened 127.0.0.1 Editorial Review Studio HTTP server & security cont
     const checkJson = JSON.parse(okCheck.body);
     assert.equal(checkJson.venueId, 'osdi');
     assert.ok(checkJson.tier0 && checkJson.deai && checkJson.storyAudit);
+    assert.ok(checkJson.readinessSignals && checkJson.tier0.readinessSignals, 'POST /api/check must expose readinessSignals');
+    assert.ok(Array.isArray(checkJson.readinessSignals.signals) && checkJson.readinessSignals.signals.length >= 6);
+  });
+
+  it('closes P1-UI-1 (valid JSON braces), P1-UI-2 (resolved P0/P1), and runs real Kill Cam & quality gate on /api/host-import', async () => {
+    const { port, token } = studio;
+    const validHost = `127.0.0.1:${port}`;
+
+    const importPayload = {
+      venueId: 'iclr',
+      text: '\\documentclass{article}\\title{SetOps}\\begin{document}\\begin{abstract}We evaluate set operations on 5 seeds.\\end{abstract}\\section{Introduction}Handles sets cleanly.\\section{Evaluation}Results in Table 1.\\end{document}',
+      rawText: JSON.stringify({
+        agentModel: 'host-test-agent',
+        ballots: [
+          {
+            seatId: 'empirical-skeptic',
+            overallScore: 2,
+            confidence: 4,
+            subscores: { soundness: 3, presentation: 3, contribution: 3 },
+            summary: 'Handles sets like {a, } and arrays like [x, ] cleanly across 5 random seeds in [SEC:2].',
+            strengths: ['Preserves syntax {a, } and [x, ] verbatim.'],
+            findings: [
+              {
+                id: 'F1',
+                severity: 'P0',
+                evidenceAnchor: '[SEC:2]',
+                summary: 'Initial missing ablation already resolved in revision',
+                resolved: true,
+              },
+            ],
+            flipIf: 'Already resolved.',
+          },
+          {
+            seatId: 'methods-rigor',
+            overallScore: 2,
+            confidence: 4,
+            subscores: { soundness: 4, presentation: 3, contribution: 3 },
+            summary: 'Solid derivations in [SEC:1] and [SEC:2] with verified variance.',
+            strengths: ['Clear evaluation protocol.'],
+            findings: [],
+            flipIf: 'No blocking issues.',
+          },
+        ],
+        roundtable: [
+          {
+            seatId: 'empirical-skeptic',
+            phase: 'r2_cross_exam',
+            body: 'Great point! I completely agree with Reviewer 1.',
+          },
+        ],
+      }),
+    };
+
+    const res = await rawHttpRequest({
+      port,
+      method: 'POST',
+      reqPath: '/api/host-import',
+      headers: {
+        Host: validHost,
+        'Content-Type': 'application/json',
+        'X-AreaChair-Token': token,
+      },
+      body: JSON.stringify(importPayload),
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    const data = JSON.parse(res.body);
+
+    // P1-UI-1: valid JSON string literals with ", }" and ", ]" must NOT be corrupted
+    assert.ok(
+      data.r3FinalBallots[0].venueNative.sections.Summary.includes('{a, }')
+        && data.r3FinalBallots[0].venueNative.sections.Summary.includes('[x, ]'),
+      `P1-UI-1 regression: string was mutated to: ${data.r3FinalBallots[0].venueNative.sections.Summary}`,
+    );
+
+    // P1-UI-2: resolved P0 finding must NOT auto-emit [P0] into Weaknesses or trigger REJECT
+    assert.equal(data.r3FinalBallots[0].venueNative.sections.Weaknesses.length, 0);
+    assert.equal(data.mathGate.verdict, 'ACCEPT', `P1-UI-2 regression: expected ACCEPT, got ${data.mathGate.verdict}`);
+
+    // Host-Agent Kill Cam + Quality Audit parity
+    assert.ok(data.roundtableTrace.killCamStrikes >= 1, 'Imported fluff turn must trigger Kill Cam strike');
+    assert.ok(data.roundtableTrace.events.some((ev) => ev.type === 'gate_blocked'), 'Expected gate_blocked event in imported roundtable');
+    assert.ok(data.mathGate.qualityAudit && typeof data.mathGate.acceptProbability === 'number');
+    assert.ok(data.mathGate.ruleTrace.length >= 9);
   });
 
   it('rejects cross-site Sec-Fetch-Site header on mutating requests with 403', async () => {
@@ -269,6 +354,47 @@ describe('HTML export, SVG readiness/De-AI badges & ANSI TUI renderer', () => {
     assert.ok(html.includes('AreaChair'));
     assert.ok(html.includes('ICLR'));
     assert.ok(!html.includes('https://cdn.'), 'Exported HTML must be self-contained with zero CDN scripts');
+    assert.ok(html.includes('Manuscript Readiness Signals'), 'Exported HTML must include Manuscript Readiness Signals');
+    assert.ok(html.includes('Raw vs Denoised Mean'), 'Exported HTML must include Raw vs Denoised comparison');
+    assert.ok(html.includes('Calibrated P(Accept)'), 'Exported HTML must include Calibrated P(Accept)');
+    assert.ok(html.includes('Expected Score Delta'), 'Exported HTML must include Rebuttal Expected Score Delta');
+
+    // Negative XSS check on standalone HTML export
+    const xssReport = structuredClone(report);
+    xssReport.acMetaReview.qualityDenoisingNote = '<script>alert("xss")</script>" onclick="bad()';
+    const xssHtml = exportHtmlReport(xssReport);
+    assert.ok(!xssHtml.includes('<script>alert('), 'Standalone HTML export must entity-escape qualityDenoisingNote');
+
+    // Verify v0.3.0 demo outputs surface quality, calibration, readiness, and rebuttal delta cleanly
+    assert.ok(report.tier0?.readinessSignals?.signals?.length >= 6);
+    assert.ok(report.mathGate?.qualityAudit && typeof report.mathGate?.acceptProbability === 'number');
+    assert.ok(report.mathGate?.ruleTrace?.length >= 9);
+    assert.ok(typeof report.rebuttalSimulation?.expectedScoreDelta10pt === 'number');
+    assert.ok(Array.isArray(report.rebuttalSimulation?.tacticBreakdown) && report.rebuttalSimulation.tacticBreakdown.length > 0);
+
+    // Static UI preservation & EN/ZH i18n parity check
+    const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/index.html'), 'utf8');
+    const navTabs = [...indexHtml.matchAll(/class="nav-btn[^"]*"[^>]*data-tab="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(navTabs, ['start', 'story', 'retarget'], 'Must preserve approved 3-tab minimalist topbar');
+    assert.ok(indexHtml.includes('id="settings-modal"') && indexHtml.includes('id="export-popover"'));
+    assert.ok(indexHtml.includes('id="readiness-card"') && indexHtml.includes('id="mathgate-compare-slot"'));
+    assert.ok(!/\sstyle\s*=/i.test(indexHtml), 'index.html must contain zero inline style attributes');
+
+    const { DICTIONARIES } = await import('../src/ui/i18n.js');
+    const flattenKeys = (obj, prefix = '') => {
+      const out = [];
+      for (const [k, v] of Object.entries(obj)) {
+        const key = prefix ? `${prefix}.${k}` : k;
+        if (v && typeof v === 'object' && !Array.isArray(v)) out.push(...flattenKeys(v, key));
+        else out.push(key);
+      }
+      return out.sort();
+    };
+    assert.deepEqual(
+      flattenKeys(DICTIONARIES.en),
+      flattenKeys(DICTIONARIES['zh-CN']),
+      'EN and zh-CN i18n dictionaries must maintain exact 1:1 key parity',
+    );
 
     const readySvg = renderReadinessBadgeSvg(report);
     assert.ok(readySvg.startsWith('<svg '));

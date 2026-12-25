@@ -47,63 +47,291 @@ const C_INJECTOR_SOURCE = `#define UNICODE
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+
+#pragma pack(push, 2)
+typedef struct {
+  WORD idReserved;
+  WORD idType;
+  WORD idCount;
+} ICO_HEADER;
+
+typedef struct {
+  BYTE bWidth;
+  BYTE bHeight;
+  BYTE bColorCount;
+  BYTE bReserved;
+  WORD wPlanes;
+  WORD wBitCount;
+  DWORD dwBytesInRes;
+  DWORD dwImageOffset;
+} ICO_DIR_ENTRY;
+
+typedef struct {
+  BYTE bWidth;
+  BYTE bHeight;
+  BYTE bColorCount;
+  BYTE bReserved;
+  WORD wPlanes;
+  WORD wBitCount;
+  DWORD dwBytesInRes;
+  WORD nId;
+} GRP_ICON_DIR_ENTRY;
+#pragma pack(pop)
+
+typedef struct {
+  int isInt;
+  WORD intId;
+  LPWSTR strName;
+  WORD lang;
+} RES_ITEM;
+
+typedef struct {
+  RES_ITEM *items;
+  size_t count;
+  size_t cap;
+  WORD typeId;
+} RES_LIST;
 
 static int fail_win(const char *step) {
   fprintf(stderr, "inject-sea: %s failed (GetLastError=%lu)\\n", step, (unsigned long)GetLastError());
   return 1;
 }
 
+static unsigned char *read_entire_file(LPCWSTR filePath, DWORD maxBytes, DWORD *outSize) {
+  HANDLE hFile = CreateFileW(filePath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+  if (hFile == INVALID_HANDLE_VALUE) {
+    fail_win("CreateFileW");
+    return NULL;
+  }
+
+  LARGE_INTEGER sizeLi;
+  if (!GetFileSizeEx(hFile, &sizeLi) || sizeLi.QuadPart <= 0 || sizeLi.QuadPart > (LONGLONG)maxBytes) {
+    CloseHandle(hFile);
+    fail_win("GetFileSizeEx");
+    return NULL;
+  }
+
+  DWORD fileSize = (DWORD)sizeLi.QuadPart;
+  unsigned char *buf = (unsigned char *)malloc(fileSize);
+  if (!buf) {
+    CloseHandle(hFile);
+    fprintf(stderr, "inject-sea: malloc failed\\n");
+    return NULL;
+  }
+
+  DWORD totalRead = 0;
+  while (totalRead < fileSize) {
+    DWORD chunk = 0;
+    if (!ReadFile(hFile, buf + totalRead, fileSize - totalRead, &chunk, NULL) || chunk == 0) {
+      free(buf);
+      CloseHandle(hFile);
+      fail_win("ReadFile");
+      return NULL;
+    }
+    totalRead += chunk;
+  }
+  CloseHandle(hFile);
+  *outSize = fileSize;
+  return buf;
+}
+
+static void free_res_list(RES_LIST *list) {
+  for (size_t i = 0; i < list->count; i++) {
+    if (!list->items[i].isInt && list->items[i].strName) {
+      free(list->items[i].strName);
+    }
+  }
+  free(list->items);
+  list->items = NULL;
+  list->count = 0;
+  list->cap = 0;
+}
+
+static BOOL CALLBACK enum_lang_cb(HMODULE hMod, LPCWSTR lpType, LPCWSTR lpName, WORD wLang, LONG_PTR lParam) {
+  (void)hMod;
+  (void)lpType;
+  RES_LIST *list = (RES_LIST *)lParam;
+  if (list->count >= list->cap) {
+    size_t nextCap = list->cap ? list->cap * 2 : 16;
+    RES_ITEM *next = (RES_ITEM *)realloc(list->items, nextCap * sizeof(RES_ITEM));
+    if (!next) return FALSE;
+    list->items = next;
+    list->cap = nextCap;
+  }
+  RES_ITEM *it = &list->items[list->count++];
+  if (IS_INTRESOURCE(lpName)) {
+    it->isInt = 1;
+    it->intId = (WORD)(ULONG_PTR)lpName;
+    it->strName = NULL;
+  } else {
+    it->isInt = 0;
+    it->intId = 0;
+    it->strName = _wcsdup(lpName);
+  }
+  it->lang = wLang;
+  return TRUE;
+}
+
+static BOOL CALLBACK enum_name_cb(HMODULE hMod, LPCWSTR lpType, LPWSTR lpName, LONG_PTR lParam) {
+  EnumResourceLanguagesW(hMod, lpType, lpName, enum_lang_cb, lParam);
+  return TRUE;
+}
+
+static int apply_ico_resources(HANDLE hUpdate, LPCWSTR exePath, const unsigned char *icoBuf, DWORD icoSize,
+                               RES_LIST *groupList, RES_LIST *iconList) {
+  (void)exePath;
+  if (icoSize < sizeof(ICO_HEADER)) {
+    fprintf(stderr, "inject-sea: ico file truncated (header)\\n");
+    return 1;
+  }
+  ICO_HEADER hdr;
+  memcpy(&hdr, icoBuf, sizeof(hdr));
+  if (hdr.idReserved != 0 || hdr.idType != 1 || hdr.idCount == 0 || hdr.idCount > 32) {
+    fprintf(stderr, "inject-sea: invalid ico header (type=%u count=%u)\\n", hdr.idType, hdr.idCount);
+    return 1;
+  }
+  DWORD tableEnd = (DWORD)(sizeof(ICO_HEADER) + (size_t)hdr.idCount * sizeof(ICO_DIR_ENTRY));
+  if (tableEnd > icoSize) {
+    fprintf(stderr, "inject-sea: ico file truncated (directory)\\n");
+    return 1;
+  }
+
+  /* Remember the existing primary RT_GROUP_ICON resource identifier (default ID 1) */
+  int primaryIsInt = 1;
+  WORD primaryIntId = 1;
+  LPWSTR primaryStrName = NULL;
+  if (groupList->count > 0) {
+    primaryIsInt = groupList->items[0].isInt;
+    primaryIntId = groupList->items[0].intId;
+    primaryStrName = groupList->items[0].strName;
+  }
+
+  /* Delete every existing RT_GROUP_ICON and RT_ICON entry across all languages */
+  for (size_t i = 0; i < groupList->count; i++) {
+    LPCWSTR rname = groupList->items[i].isInt ? MAKEINTRESOURCEW(groupList->items[i].intId) : groupList->items[i].strName;
+    if (!UpdateResourceW(hUpdate, MAKEINTRESOURCEW(14), rname, groupList->items[i].lang, NULL, 0)) {
+      return fail_win("UpdateResourceW(delete RT_GROUP_ICON)");
+    }
+  }
+  for (size_t i = 0; i < iconList->count; i++) {
+    LPCWSTR rname = iconList->items[i].isInt ? MAKEINTRESOURCEW(iconList->items[i].intId) : iconList->items[i].strName;
+    if (!UpdateResourceW(hUpdate, MAKEINTRESOURCEW(3), rname, iconList->items[i].lang, NULL, 0)) {
+      return fail_win("UpdateResourceW(delete RT_ICON)");
+    }
+  }
+
+  /* Build GRPICONDIR + GRPICONDIRENTRY table and write each RT_ICON frame */
+  DWORD grpSize = (DWORD)(sizeof(ICO_HEADER) + (size_t)hdr.idCount * sizeof(GRP_ICON_DIR_ENTRY));
+  unsigned char *grpBuf = (unsigned char *)calloc(1, grpSize);
+  if (!grpBuf) {
+    fprintf(stderr, "inject-sea: calloc(grpBuf) failed\\n");
+    return 1;
+  }
+  ICO_HEADER grpHdr;
+  grpHdr.idReserved = 0;
+  grpHdr.idType = 1;
+  grpHdr.idCount = hdr.idCount;
+  memcpy(grpBuf, &grpHdr, sizeof(grpHdr));
+
+  WORD neutralLang = MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL);
+  for (WORD i = 0; i < hdr.idCount; i++) {
+    ICO_DIR_ENTRY entry;
+    memcpy(&entry, icoBuf + sizeof(ICO_HEADER) + (size_t)i * sizeof(ICO_DIR_ENTRY), sizeof(entry));
+    if (entry.dwBytesInRes == 0 || entry.dwImageOffset > icoSize || entry.dwBytesInRes > icoSize - entry.dwImageOffset) {
+      free(grpBuf);
+      fprintf(stderr, "inject-sea: ico frame %u out of bounds\\n", (unsigned)i);
+      return 1;
+    }
+
+    WORD iconId = (WORD)(i + 1);
+    GRP_ICON_DIR_ENTRY ge;
+    ge.bWidth = entry.bWidth;
+    ge.bHeight = entry.bHeight;
+    ge.bColorCount = entry.bColorCount;
+    ge.bReserved = 0;
+    ge.wPlanes = entry.wPlanes ? entry.wPlanes : 1;
+    ge.wBitCount = entry.wBitCount ? entry.wBitCount : 32;
+    ge.dwBytesInRes = entry.dwBytesInRes;
+    ge.nId = iconId;
+    memcpy(grpBuf + sizeof(ICO_HEADER) + (size_t)i * sizeof(GRP_ICON_DIR_ENTRY), &ge, sizeof(ge));
+
+    if (!UpdateResourceW(
+          hUpdate,
+          MAKEINTRESOURCEW(3),
+          MAKEINTRESOURCEW(iconId),
+          neutralLang,
+          (LPVOID)(icoBuf + entry.dwImageOffset),
+          entry.dwBytesInRes)) {
+      free(grpBuf);
+      return fail_win("UpdateResourceW(write RT_ICON)");
+    }
+  }
+
+  LPCWSTR primaryName = primaryIsInt ? MAKEINTRESOURCEW(primaryIntId) : primaryStrName;
+  if (!UpdateResourceW(hUpdate, MAKEINTRESOURCEW(14), primaryName, neutralLang, grpBuf, grpSize)) {
+    free(grpBuf);
+    return fail_win("UpdateResourceW(write RT_GROUP_ICON)");
+  }
+
+  free(grpBuf);
+  return 0;
+}
+
 int main(void) {
   int argc = 0;
   LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   if (!argv || argc < 3) {
-    fprintf(stderr, "Usage: inject-sea.exe <target-exe> <blob-file>\\n");
+    fprintf(stderr, "Usage: inject-sea.exe <target-exe> <blob-file> [ico-file]\\n");
     if (argv) LocalFree(argv);
     return 2;
   }
 
   LPCWSTR exePath = argv[1];
   LPCWSTR blobPath = argv[2];
+  LPCWSTR icoPath = argc >= 4 ? argv[3] : NULL;
 
-  HANDLE hFile = CreateFileW(blobPath, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-  if (hFile == INVALID_HANDLE_VALUE) {
-    LocalFree(argv);
-    return fail_win("CreateFileW(blob)");
-  }
-
-  LARGE_INTEGER sizeLi;
-  if (!GetFileSizeEx(hFile, &sizeLi) || sizeLi.QuadPart <= 0 || sizeLi.QuadPart > 256LL * 1024LL * 1024LL) {
-    CloseHandle(hFile);
-    LocalFree(argv);
-    return fail_win("GetFileSizeEx(blob)");
-  }
-
-  DWORD blobSize = (DWORD)sizeLi.QuadPart;
-  unsigned char *blobBuf = (unsigned char *)malloc(blobSize);
+  DWORD blobSize = 0;
+  unsigned char *blobBuf = read_entire_file(blobPath, 256U * 1024U * 1024U, &blobSize);
   if (!blobBuf) {
-    CloseHandle(hFile);
     LocalFree(argv);
-    fprintf(stderr, "inject-sea: malloc failed\\n");
     return 1;
   }
 
-  DWORD totalRead = 0;
-  while (totalRead < blobSize) {
-    DWORD chunk = 0;
-    if (!ReadFile(hFile, blobBuf + totalRead, blobSize - totalRead, &chunk, NULL) || chunk == 0) {
+  DWORD icoSize = 0;
+  unsigned char *icoBuf = NULL;
+  RES_LIST groupList = { NULL, 0, 0, 14 };
+  RES_LIST iconList = { NULL, 0, 0, 3 };
+
+  if (icoPath && icoPath[0] != L'\\0') {
+    icoBuf = read_entire_file(icoPath, 16U * 1024U * 1024U, &icoSize);
+    if (!icoBuf) {
       free(blobBuf);
-      CloseHandle(hFile);
       LocalFree(argv);
-      return fail_win("ReadFile(blob)");
+      return 1;
     }
-    totalRead += chunk;
+
+    HMODULE hMod = LoadLibraryExW(exePath, NULL, LOAD_LIBRARY_AS_DATAFILE);
+    if (!hMod) {
+      free(icoBuf);
+      free(blobBuf);
+      LocalFree(argv);
+      return fail_win("LoadLibraryExW(LOAD_LIBRARY_AS_DATAFILE)");
+    }
+    EnumResourceNamesW(hMod, MAKEINTRESOURCEW(14), enum_name_cb, (LONG_PTR)&groupList);
+    EnumResourceNamesW(hMod, MAKEINTRESOURCEW(3), enum_name_cb, (LONG_PTR)&iconList);
+    FreeLibrary(hMod);
   }
-  CloseHandle(hFile);
 
   HANDLE hUpdate = BeginUpdateResourceW(exePath, FALSE);
   if (!hUpdate) {
+    free_res_list(&groupList);
+    free_res_list(&iconList);
+    free(icoBuf);
     free(blobBuf);
     LocalFree(argv);
     return fail_win("BeginUpdateResourceW");
@@ -120,18 +348,39 @@ int main(void) {
   if (!updated) {
     DWORD err = GetLastError();
     EndUpdateResourceW(hUpdate, TRUE);
+    free_res_list(&groupList);
+    free_res_list(&iconList);
+    free(icoBuf);
     free(blobBuf);
     LocalFree(argv);
-    fprintf(stderr, "inject-sea: UpdateResourceW failed (GetLastError=%lu)\\n", (unsigned long)err);
+    fprintf(stderr, "inject-sea: UpdateResourceW(NODE_SEA_BLOB) failed (GetLastError=%lu)\\n", (unsigned long)err);
     return 1;
   }
 
+  if (icoBuf) {
+    if (apply_ico_resources(hUpdate, exePath, icoBuf, icoSize, &groupList, &iconList) != 0) {
+      EndUpdateResourceW(hUpdate, TRUE);
+      free_res_list(&groupList);
+      free_res_list(&iconList);
+      free(icoBuf);
+      free(blobBuf);
+      LocalFree(argv);
+      return 1;
+    }
+  }
+
   if (!EndUpdateResourceW(hUpdate, FALSE)) {
+    free_res_list(&groupList);
+    free_res_list(&iconList);
+    free(icoBuf);
     free(blobBuf);
     LocalFree(argv);
     return fail_win("EndUpdateResourceW");
   }
 
+  free_res_list(&groupList);
+  free_res_list(&iconList);
+  free(icoBuf);
   free(blobBuf);
   LocalFree(argv);
   return 0;
@@ -139,24 +388,64 @@ int main(void) {
 `;
 
 const PYTHON_INJECTOR_SOURCE = `import ctypes
+import struct
 import sys
+from ctypes import wintypes
+
+def enum_resources(kernel32, exe_path):
+    hmod = kernel32.LoadLibraryExW(exe_path, None, 0x00000002)
+    if not hmod:
+        return [], []
+    try:
+        def collect(rt_id):
+            found = []
+            @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMODULE, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_ssize_t)
+            def name_cb(h, t, n, lp):
+                is_int = (n & ~0xFFFF) == 0
+                name_val = int(n) if is_int else ctypes.wstring_at(n)
+                langs = []
+                @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMODULE, ctypes.c_size_t, ctypes.c_size_t, wintypes.WORD, ctypes.c_ssize_t)
+                def lang_cb(lh, lt, ln, lang, llp):
+                    langs.append(int(lang))
+                    return True
+                kernel32.EnumResourceLanguagesW(h, ctypes.c_void_p(t), ctypes.c_void_p(n), lang_cb, 0)
+                for lang in langs:
+                    found.append((is_int, name_val, lang))
+                return True
+            kernel32.EnumResourceNamesW(hmod, ctypes.c_void_p(rt_id), name_cb, 0)
+            return found
+        return collect(14), collect(3)
+    finally:
+        kernel32.FreeLibrary(hmod)
 
 def main():
     if len(sys.argv) < 3:
-        sys.stderr.write("Usage: inject-sea.py <target-exe> <blob-file>\\n")
+        sys.stderr.write("Usage: inject-sea.py <target-exe> <blob-file> [ico-file]\\n")
         return 2
     exe_path = sys.argv[1]
     blob_path = sys.argv[2]
+    ico_path = sys.argv[3] if len(sys.argv) >= 4 else None
     with open(blob_path, "rb") as f:
         blob = f.read()
+    ico_bytes = None
+    if ico_path:
+        with open(ico_path, "rb") as f:
+            ico_bytes = f.read()
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.LoadLibraryExW.argtypes = [wintypes.LPCWSTR, wintypes.HANDLE, wintypes.DWORD]
+    kernel32.LoadLibraryExW.restype = wintypes.HMODULE
+    kernel32.FreeLibrary.argtypes = [wintypes.HMODULE]
+    kernel32.EnumResourceNamesW.argtypes = [wintypes.HMODULE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ssize_t]
+    kernel32.EnumResourceNamesW.restype = wintypes.BOOL
+    kernel32.EnumResourceLanguagesW.argtypes = [wintypes.HMODULE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ssize_t]
+    kernel32.EnumResourceLanguagesW.restype = wintypes.BOOL
     kernel32.BeginUpdateResourceW.argtypes = [ctypes.c_wchar_p, ctypes.c_bool]
     kernel32.BeginUpdateResourceW.restype = ctypes.c_void_p
     kernel32.UpdateResourceW.argtypes = [
         ctypes.c_void_p,
         ctypes.c_void_p,
-        ctypes.c_wchar_p,
+        ctypes.c_void_p,
         ctypes.c_uint16,
         ctypes.c_void_p,
         ctypes.c_uint32,
@@ -165,19 +454,74 @@ def main():
     kernel32.EndUpdateResourceW.argtypes = [ctypes.c_void_p, ctypes.c_bool]
     kernel32.EndUpdateResourceW.restype = ctypes.c_bool
 
+    groups, icons = enum_resources(kernel32, exe_path) if ico_bytes else ([], [])
+
     h_update = kernel32.BeginUpdateResourceW(exe_path, False)
     if not h_update:
         err = ctypes.get_last_error()
         sys.stderr.write(f"BeginUpdateResourceW failed: GetLastError={err}\\n")
         return 1
 
+    blob_name = ctypes.c_wchar_p("NODE_SEA_BLOB")
     buf = ctypes.create_string_buffer(blob, len(blob))
-    ok = kernel32.UpdateResourceW(h_update, ctypes.c_void_p(10), "NODE_SEA_BLOB", 0, buf, len(blob))
+    ok = kernel32.UpdateResourceW(h_update, ctypes.c_void_p(10), ctypes.cast(blob_name, ctypes.c_void_p), 0, buf, len(blob))
     if not ok:
         err = ctypes.get_last_error()
         kernel32.EndUpdateResourceW(h_update, True)
-        sys.stderr.write(f"UpdateResourceW failed: GetLastError={err}\\n")
+        sys.stderr.write(f"UpdateResourceW(NODE_SEA_BLOB) failed: GetLastError={err}\\n")
         return 1
+
+    if ico_bytes:
+        if len(ico_bytes) < 6:
+            kernel32.EndUpdateResourceW(h_update, True)
+            sys.stderr.write("ICO file truncated (header)\\n")
+            return 1
+        reserved, ico_type, count = struct.unpack_from("<HHH", ico_bytes, 0)
+        if reserved != 0 or ico_type != 1 or count == 0 or count > 32:
+            kernel32.EndUpdateResourceW(h_update, True)
+            sys.stderr.write("Invalid ICO header\\n")
+            return 1
+        if len(ico_bytes) < 6 + count * 16:
+            kernel32.EndUpdateResourceW(h_update, True)
+            sys.stderr.write("ICO file truncated (directory)\\n")
+            return 1
+
+        primary = groups[0] if groups else (True, 1, 0)
+        for is_int, name_val, lang in groups:
+            rn = ctypes.c_void_p(name_val) if is_int else ctypes.cast(ctypes.c_wchar_p(name_val), ctypes.c_void_p)
+            kernel32.UpdateResourceW(h_update, ctypes.c_void_p(14), rn, lang, None, 0)
+        for is_int, name_val, lang in icons:
+            rn = ctypes.c_void_p(name_val) if is_int else ctypes.cast(ctypes.c_wchar_p(name_val), ctypes.c_void_p)
+            kernel32.UpdateResourceW(h_update, ctypes.c_void_p(3), rn, lang, None, 0)
+
+        grp = bytearray(struct.pack("<HHH", 0, 1, count))
+        for i in range(count):
+            w, h, cc, resv, planes, bc, size, offset = struct.unpack_from("<BBBBHHII", ico_bytes, 6 + i * 16)
+            if size == 0 or offset > len(ico_bytes) or size > len(ico_bytes) - offset:
+                kernel32.EndUpdateResourceW(h_update, True)
+                sys.stderr.write(f"ICO frame {i} out of bounds\\n")
+                return 1
+            frame = ico_bytes[offset:offset + size]
+            if len(frame) != size:
+                kernel32.EndUpdateResourceW(h_update, True)
+                sys.stderr.write(f"ICO frame {i} truncated\\n")
+                return 1
+            icon_id = i + 1
+            grp.extend(struct.pack("<BBBBHHIH", w, h, cc, 0, planes or 1, bc or 32, size, icon_id))
+            fbuf = ctypes.create_string_buffer(frame, len(frame))
+            if not kernel32.UpdateResourceW(h_update, ctypes.c_void_p(3), ctypes.c_void_p(icon_id), 0, fbuf, len(frame)):
+                err = ctypes.get_last_error()
+                kernel32.EndUpdateResourceW(h_update, True)
+                sys.stderr.write(f"UpdateResourceW(RT_ICON) failed: GetLastError={err}\\n")
+                return 1
+
+        grp_buf = ctypes.create_string_buffer(bytes(grp), len(grp))
+        pname = ctypes.c_void_p(primary[1]) if primary[0] else ctypes.cast(ctypes.c_wchar_p(primary[1]), ctypes.c_void_p)
+        if not kernel32.UpdateResourceW(h_update, ctypes.c_void_p(14), pname, 0, grp_buf, len(grp)):
+            err = ctypes.get_last_error()
+            kernel32.EndUpdateResourceW(h_update, True)
+            sys.stderr.write(f"UpdateResourceW(RT_GROUP_ICON) failed: GetLastError={err}\\n")
+            return 1
 
     if not kernel32.EndUpdateResourceW(h_update, False):
         err = ctypes.get_last_error()
@@ -538,7 +882,8 @@ function findWorkingExecutable(candidates, probeArgs = ['--version']) {
   return null;
 }
 
-function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir) {
+function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir, icoPath = null) {
+  const hasIco = Boolean(icoPath && fs.existsSync(icoPath));
   const gcc = findWorkingExecutable(['gcc', 'gcc.exe']);
   if (gcc) {
     const cPath = path.join(buildDir, 'inject-sea.c');
@@ -552,13 +897,14 @@ function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir) {
         stdio: 'pipe',
         timeout: 30_000,
       });
-      execFileSync(helperExe, [stagedExe, blobPath], {
+      const args = hasIco ? [stagedExe, blobPath, icoPath] : [stagedExe, blobPath];
+      execFileSync(helperExe, args, {
         shell: false,
         windowsHide: true,
         stdio: 'pipe',
         timeout: 30_000,
       });
-      return { injector: 'gcc-win32-UpdateResourceW', compiler: gcc };
+      return { injector: 'gcc-win32-UpdateResourceW', compiler: gcc, iconInjected: hasIco };
     } catch (gccErr) {
       const detail = gccErr.stderr ? gccErr.stderr.toString('utf8').trim() : gccErr.message;
       process.stderr.write(`[build-exe] gcc injector fallback triggered: ${detail}\n`);
@@ -577,7 +923,8 @@ function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir) {
     const pyScript = path.join(buildDir, 'inject-sea.py');
     fs.writeFileSync(pyScript, PYTHON_INJECTOR_SOURCE, 'utf8');
     fs.writeFileSync(stagedExe, flipSeaFuseInBuffer(rawNodeExe));
-    execFileSync(pyExe, [pyScript, stagedExe, blobPath], {
+    const args = hasIco ? [pyScript, stagedExe, blobPath, icoPath] : [pyScript, stagedExe, blobPath];
+    execFileSync(pyExe, args, {
       shell: false,
       windowsHide: true,
       stdio: 'pipe',
@@ -588,7 +935,7 @@ function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir) {
         PYTHONIOENCODING: 'utf-8',
       },
     });
-    return { injector: 'python-ctypes-UpdateResourceW', runtime: pyExe };
+    return { injector: 'python-ctypes-UpdateResourceW', runtime: pyExe, iconInjected: hasIco };
   }
 
   const postject = findWorkingExecutable(['postject', 'postject.cmd']);
@@ -604,7 +951,7 @@ function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir) {
         timeout: 30_000,
       },
     );
-    return { injector: 'postject' };
+    return { injector: 'postject', iconInjected: false };
   }
 
   throw new Error(
@@ -679,7 +1026,7 @@ function verifyBuiltExecutable(exePath, expectedVersion) {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  const version = String(pkg.version || '0.2.0');
+  const version = String(pkg.version || '0.3.0');
 
   const buildDir = path.join(os.tmpdir(), 'areachair-sea-build');
   fs.mkdirSync(buildDir, { recursive: true });
@@ -723,12 +1070,13 @@ function main() {
     throw new Error(`SEA blob was not generated at ${blobPath}`);
   }
 
-  // 4. Copy Node binary, flip NODE_SEA_FUSE sentinel, inject NODE_SEA_BLOB resource
+  // 4. Copy Node binary, flip NODE_SEA_FUSE sentinel, inject NODE_SEA_BLOB (and custom .ico on Windows)
   const rawNodeExe = fs.readFileSync(process.execPath);
   const stagedExe = path.join(buildDir, process.platform === 'win32' ? 'AreaChair-staged.exe' : 'AreaChair-staged');
+  const icoPath = path.join(REPO_ROOT, 'assets', 'areachair.ico');
 
   const injection = process.platform === 'win32'
-    ? injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir)
+    ? injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir, icoPath)
     : injectSeaBlobNonWindows(stagedExe, rawNodeExe, blobPath);
 
   if (process.platform !== 'win32') {
@@ -764,7 +1112,7 @@ function main() {
     const kb = (bundle.compressedBytes / 1024).toFixed(1);
     process.stdout.write(`[build-exe] Built ${finalExePath} (${mb} MiB, sha256=${finalSha256.slice(0, 16)})\n`);
     process.stdout.write(`[build-exe] Bundled ${bundle.fileCount} runtime files -> ${kb} KiB deflated (hash=${bundle.bundleHash})\n`);
-    process.stdout.write(`[build-exe] Injector: ${injection.injector}\n`);
+    process.stdout.write(`[build-exe] Injector: ${injection.injector}${injection.iconInjected ? ' (+ custom icon)' : ''}\n`);
     if (opts.skipVerify) {
       process.stdout.write('[build-exe] Verification: SKIPPED (--skip-verify)\n');
     } else {

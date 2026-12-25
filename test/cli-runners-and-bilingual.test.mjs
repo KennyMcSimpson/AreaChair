@@ -395,11 +395,12 @@ describe('Studio /api/agents, /api/host-packet, /i18n.js & zero unsafe DOM sinks
   });
 });
 
-describe('CLI v0.2.0 version, agents subcommand & custom API/seat-model flags', () => {
-  it('reports v0.2.0, runs read-only agents --json, and accepts --base-url / --api-key-env / --seat-models', () => {
+describe('CLI version, agents subcommand & custom API/seat-model flags', () => {
+  it('reports package.json version, runs read-only agents --json, and accepts --base-url / --api-key-env / --seat-models', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
     const ver = runCli(['--version']);
     assert.equal(ver.status, 0, ver.stderr);
-    assert.match(ver.stdout.trim(), /^areachair 0\.2\.0$/);
+    assert.equal(ver.stdout.trim(), `areachair ${pkg.version}`);
 
     const agents = runCli(['agents', '--json']);
     assert.equal(agents.status, 0, agents.stderr);

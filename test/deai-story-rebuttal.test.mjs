@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { scanDeAi, auditDeAiMethods } from '../src/coach/deai-scanner.mjs';
+import { scanDeAi, auditDeAiMethods, scoreReviewAiSlop } from '../src/coach/deai-scanner.mjs';
 import {
   verifyRewriteFidelity,
   detectSnakeOilEvasion,
@@ -9,7 +9,7 @@ import {
 } from '../src/coach/deai-protocol.mjs';
 import { analyzeStorytelling } from '../src/coach/story-coach.mjs';
 import { buildRevisionPlan } from '../src/coach/revision-planner.mjs';
-import { simulateRebuttal } from '../src/coach/rebuttal-sim.mjs';
+import { simulateRebuttal, classifyObjectionWinnability } from '../src/coach/rebuttal-sim.mjs';
 import { getVenue } from '../src/core/registry.mjs';
 import { DIMENSIONS_10 } from '../src/council/seats.mjs';
 
@@ -271,5 +271,221 @@ SplitLog assumes NVMe namespaces with atomic 4 KB writes and adds 2.1% DRAM over
     const aligned = analyzeStorytelling(alignedSystems, osdi);
     assert.equal(aligned.subfieldMismatch.detected, false);
     assert.ok(aligned.overallNarrativeScore >= 65, `Expected >= 65, got ${aligned.overallNarrativeScore}`);
+    assert.ok(aligned.oralSpotlightAudit && typeof aligned.oralSpotlightAudit.score === 'number');
+    assert.ok(['ORAL_SPOTLIGHT_CONTENDER', 'POSTER_COMPETITIVE'].includes(aligned.oralSpotlightAudit.predictedNarrativeTier));
+  });
+});
+
+describe('Wave 2 empirical upgrades: scoreReviewAiSlop, Track A De-AI v0.3, Rebuttal v0.3 & Oral/Spotlight Story Coach', () => {
+  it('distinguishes clean human technical reviews from 2024 LLM-slop reviews and protects substantiated lone wolves', () => {
+    const cleanHumanReview = [
+      'This paper proposes a quantized KV-cache eviction rule for multi-tenant serving.',
+      'In Section 3.2, Equation (4) drops the cross-layer coupling term without justifying why error stays bounded when sequence lengths exceed 4096.',
+      'Table 2 reports 41.2% lower p99 latency on BurstGPT, yet the vLLM baseline uses default chunk size 512 instead of tuned 2048.',
+      'In Appendix B.1, variance across 5 seeds is missing for the throughput column. Overall a solid idea that needs a matched-budget baseline run.',
+    ].join(' ');
+    const humanRes = scoreReviewAiSlop(cleanHumanReview);
+    assert.equal(humanRes.schemaVersion, '1.0.0');
+    assert.equal(humanRes.riskBand, 'LOW');
+    assert.equal(humanRes.flagged, false);
+    assert.ok(humanRes.signals.paperSpecificAnchorCount >= 4);
+
+    const slopReview = [
+      'This study introduces an innovative approach that delves into the intricate realm of multi-tenant serving.',
+      '**Commendable Clarity:** The meticulous methodology seamlessly underscores pivotal advancements, thereby enabling comprehensive understanding and valuable insights.',
+      '**Versatile Framework:** The holistic design plays a crucial role and paves the way for future work.',
+      'More experiments are needed and limited novelty remains a concern. Additional ablation studies would strengthen the paper and writing could be further improved.',
+    ].join('\n');
+    const slopRes = scoreReviewAiSlop(slopReview);
+    assert.equal(slopRes.riskBand, 'HIGH_AI_SLOP');
+    assert.equal(slopRes.flagged, true);
+    assert.ok(slopRes.score >= 45, `Expected AI-slop score >= 45, got ${slopRes.score}`);
+    assert.ok(slopRes.signals.tier1ReviewMarkerHits.length >= 4);
+
+    // Substantiated Lone-Wolf Negative Control: high concrete paper anchors must discount lexical score & avoid false flag
+    const loneWolfReview = [
+      'The authors delve into an intricate convergence proof, yet Theorem 1 fails under non-convex objectives.',
+      'Specifically, Section 3.1 Eq. (2) assumes bounded gradients ||g|| <= L, contradicting the unbounded loss in Section 4.1.',
+      'Table 1 and Table 2 omit the strong AdamW baseline of Smith et al. (2023), while Figure 3 shows divergence after epoch 40.',
+      'Equation (7) drops the $O(1/\\sqrt{T})$ variance term and Appendix A.2 Lemma 3 contains a sign error on line 14 ("we assume convexity").',
+      'Section 5 reports 82.45% accuracy on a single seed without error bars.',
+    ].join(' ');
+    const loneWolfRes = scoreReviewAiSlop(loneWolfReview);
+    assert.equal(loneWolfRes.signals.substantiatedGuardrailApplied, true);
+    assert.ok(loneWolfRes.signals.paperSpecificAnchorCount >= 8);
+    assert.equal(loneWolfRes.flagged, false, `Substantiated lone wolf must not be flagged (score=${loneWolfRes.score})`);
+
+    // Copy-paste anchor spam defense (P1-CC-2): repeated [SEC:1], $x=1$, quotes, and cites deduplicate to 1 each
+    const spamAnchors = `${slopReview} ${'[SEC:1] '.repeat(200)}`;
+    const spamRes = scoreReviewAiSlop(spamAnchors);
+    assert.equal(spamRes.signals.paperSpecificAnchorCount, 1);
+    assert.equal(spamRes.flagged, true);
+
+    const mixedSpam = `${slopReview} ${'$x=1$ '.repeat(6)} ${'Smith et al. (2024) '.repeat(3)} ${'"this is a long repeated quote" '.repeat(3)}`;
+    const mixedSpamRes = scoreReviewAiSlop(mixedSpam);
+    assert.equal(mixedSpamRes.signals.uniqueStructuralAnchors, 0);
+    assert.equal(mixedSpamRes.signals.paperSpecificAnchorCount, 3);
+    assert.equal(mixedSpamRes.flagged, true);
+
+    // 2026-era structural AI-slop test (v0.3.1): pure Unicode em-dash (\u2014) + bold-lead bullets + symmetrical S/W, ZERO 2024 cliches
+    const slop2026 = {
+      summary: 'This paper studies adaptive routing \u2014 an important direction \u2014 and proposes a unified architecture.',
+      strengths: [
+        '- **Clear Motivation**: The paper tackles an important problem \u2014 especially under resource constraints.',
+        '- **Modular Design**: The framework integrates several components \u2014 offering practical flexibility.',
+        '- **Broad Scope**: The evaluation covers multiple settings \u2014 showing encouraging trends.',
+      ].join('\n'),
+      weaknesses: [
+        '- **Limited Baselines**: Additional baselines would strengthen the claims \u2014 especially recent strong models.',
+        '- **Missing Ablations**: Further ablation studies are needed to isolate each design choice \u2014 without this, gains remain unclear.',
+        '- **Computational Cost**: Computational overhead is not thoroughly analyzed \u2014 raising concerns about scalability to larger datasets.',
+      ].join('\n'),
+      questions: 'Can the authors clarify sensitivity to hyperparameters?',
+    };
+    const r26 = scoreReviewAiSlop(slop2026);
+    assert.equal(r26.calibrationVersion, 'iclr-2018-2026-stratified-v0.3.1');
+    assert.equal(r26.riskBand, 'HIGH_AI_SLOP');
+    assert.equal(r26.flagged, true);
+    assert.ok(r26.signals.unicodeEmDashCount >= 5);
+    assert.equal(r26.signals.symmetricalTemplateDetected, true);
+
+    // ASCII '---' must NOT increment unicodeEmDashCount
+    const asciiDash = scoreReviewAiSlop('Section 2 --- Table 1 --- Figure 3 --- Appendix A --- solid method with 5 seeds and clear results.');
+    assert.equal(asciiDash.signals.unicodeEmDashCount, 0);
+
+    // 2026-era thorough anchored human reviewer using clean Markdown bold bullets + Unicode em-dashes MUST NOT be flagged
+    const human2026Anchored = {
+      summary: 'The authors analyze gradient clipping in Section 2 and derive Theorem 1 (Eq. 4) \u2014 a clean bound.',
+      strengths: [
+        '- **Tight Analysis**: Theorem 1 improves the dependence on L from O(L^2) to O(L) \u2014 see Eq. (4) and Appendix A.2.',
+        '- **Strong Baselines**: Table 1 compares against SGD-M and AdamW across 5 seeds (84.2% vs 81.7%).',
+      ].join('\n'),
+      weaknesses: [
+        '- **Assumption 2 Gap**: Lemma 3 (Section 3.2) assumes bounded fourth moments \u2014 violated in Table 3 heavy-tailed runs (Figure 2).',
+        '- **Batch Size Scaling**: Section 4.1 only tests B=256 \u2014 Algorithm 1 step 5 may diverge at B=4096 (Appendix B, Eq. 11).',
+      ].join('\n'),
+      questions: 'Does Theorem 2 hold when noise variance grows with iteration t?',
+    };
+    const r26h = scoreReviewAiSlop(human2026Anchored);
+    assert.equal(r26h.flagged, false, `2026 anchored human review must stay protected (score=${r26h.score})`);
+    assert.equal(r26h.signals.substantiatedGuardrailApplied, true);
+    assert.ok(r26h.signals.paperSpecificAnchorCount >= 8);
+
+    // Malformed / null / ReDoS adversarial stress test (< 100ms on 30KB string)
+    const emptyRes = scoreReviewAiSlop(null);
+    assert.equal(emptyRes.score, 0);
+    assert.equal(emptyRes.signals.unicodeEmDashCount, 0);
+    assert.equal(emptyRes.signals.uniqueStructuralAnchors, 0);
+    assert.equal(scoreReviewAiSlop({ __proto__: { polluted: true }, text: '' }).flagged, false);
+    const t0 = Date.now();
+    const redosOut = scoreReviewAiSlop(`${'furthermore, moreover, '.repeat(800)}${'('.repeat(2000)}`);
+    const elapsedMs = Date.now() - t0;
+    assert.equal(typeof redosOut.score, 'number');
+    assert.ok(elapsedMs < 200, `Expected linear-time ReDoS safety < 200ms, got ${elapsedMs}ms`);
+  });
+
+  it('catches -ed/-ing verb inflections while preventing short-abstract per-10k HIGH_DRIFT and (see Table N) false positives', () => {
+    const inflectedAi = [
+      'Our experiments are showcasing and underscoring the framework while harnessing and encompassing diverse benchmarks.',
+      'By leveraging, utilizing, facilitating, and enhancing representations, we mitigated variance across tasks.',
+    ].join(' ');
+    const inflectedReport = scanDeAi(inflectedAi, { subfield: 'ai_ml' });
+    const sigIds = new Set(inflectedReport.findings.map((f) => f.signalId));
+    assert.ok(sigIds.has('L1_EXCESS_POST2023_VERBS'));
+    assert.ok(sigIds.has('L1_TIER2_DRIFT_STACKING'));
+
+    // Short clean pre-2023 abstract with 1 isolated marker + (see Table 1) must stay IN_BAND (not HIGH_DRIFT)
+    const cleanShort = 'We study linear probing under distribution shift (see Table 1 and Section 3). Notably, spectral regularization reduces worst-group error by 4.2% across 5 random seeds without adding inference latency.';
+    const shortReport = scanDeAi(cleanShort, { subfield: 'ai_ml' });
+    assert.equal(shortReport.baselineComparison.aiLexicalRatePer10k.status, 'IN_BAND');
+    assert.ok(!shortReport.findings.some((f) => f.signalId === 'L2_PARENTHETICAL_SUPPLEMENT_CLUTTER'));
+  });
+
+  it('classifies objection winnability, computes empirical rebuttal deltas, supports ICLR 2026 rating=0, and catches unrelated number stuffing', () => {
+    const limWin = classifyObjectionWinnability({ severity: 'P1', category: 'overclaim', summary: 'Missing limitations and computational overhead analysis.' });
+    assert.equal(limWin.tier, 'HIGH_WINNABLE');
+
+    const ablWin = classifyObjectionWinnability({ severity: 'P1', category: 'ablation', summary: 'Missing ablation isolating the loss term.' });
+    assert.equal(ablWin.tier, 'MODERATE_WINNABLE');
+    assert.equal(ablWin.bestCounterTactic, 'new_experiments_ablations');
+
+    const premiseLoss = classifyObjectionWinnability({ severity: 'P1', category: 'soundness', summary: 'The central premise is fundamentally flawed and unmotivated.' });
+    assert.equal(premiseLoss.tier, 'LOW_WINNABLE_STRUCTURAL');
+
+    // P1-CC-3a: intervening adjective ("Fundamental theoretical flaw...") must classify as LOW_WINNABLE_STRUCTURAL
+    const adjPremiseLoss = classifyObjectionWinnability({ severity: 'P1', category: 'soundness', summary: 'Fundamental theoretical flaw in Theorem 1 invalidates the main premise.' });
+    assert.equal(adjPremiseLoss.tier, 'LOW_WINNABLE_STRUCTURAL');
+
+    const soundnessFatal = classifyObjectionWinnability(
+      { severity: 'P1', category: 'soundness', summary: 'Derivation gap in Section 3.' },
+      { venueNative: { subscores: { soundness: 1, presentation: 3, contribution: 3 } } },
+    );
+    assert.equal(soundnessFatal.tier, 'LOW_WINNABLE_STRUCTURAL');
+
+    const reviewReport = {
+      venue: { id: 'iclr', name: 'ICLR' },
+      r3FinalBallots: [
+        {
+          seatId: 'empirical-skeptic',
+          roleTitle: 'Empirical Skeptic',
+          venueNative: { primaryRating: 3, confidence: 4, subscores: { soundness: 2, presentation: 3, contribution: 3 } },
+          mathGateBallot: {
+            overallScore: -2,
+            confidence: 4,
+            dimensions: makeDims(2, { baseline_fairness: 1 }),
+            findings: [
+              { id: 'F1', severity: 'P1', category: 'ablation', evidenceAnchor: '[SEC:4]', summary: 'Missing component ablation on cache eviction threshold.', remediation: 'Add 5-seed ablation table.', resolved: false },
+            ],
+            flipIf: 'Add 5-seed ablation on cache eviction threshold.',
+          },
+        },
+        {
+          seatId: 'senior-area-veteran',
+          roleTitle: 'Senior Area Veteran',
+          venueNative: { primaryRating: 8, confidence: 4, subscores: { soundness: 3, presentation: 3, contribution: 4 } },
+          mathGateBallot: { overallScore: 2, confidence: 4, dimensions: makeDims(2), findings: [], flipIf: 'Core gain fails under matched budget.' },
+        },
+      ],
+    };
+
+    // Unrelated number stuffing without topical overlap (including after a bare-promise sentence, P1-CC-3b) must not resolve F1
+    const stuffedDraft = 'Regarding cache eviction threshold ablation, we will add this in the camera-ready future work. Unrelated appendix note: 12.3% 45.6% Table R9 across 5 seeds (p = 0.001).';
+    const stuffedSim = simulateRebuttal({ reviewReport, rebuttalDraft: stuffedDraft, venueSpec: getVenue('iclr') });
+    assert.equal(stuffedSim.decisionFlipped, false);
+    assert.equal(stuffedSim.concernAudits[0].flags.evidenceStuffingDetected, true);
+    assert.equal(typeof stuffedSim.expectedScoreDelta10pt, 'number');
+    assert.ok(Array.isArray(stuffedSim.tacticBreakdown) && stuffedSim.tacticBreakdown.length >= 10);
+    assert.equal(typeof stuffedSim.beforeAcceptProb, 'number');
+    assert.equal(typeof stuffedSim.afterAcceptProb, 'number');
+    assert.equal(stuffedSim.concernAudits[0].resolutionStatus !== 'RESOLVED', true);
+
+    // ICLR 2026 rating scale {0, 2, 4, 6, 8, 10}: primaryRating === 0 is a valid Strong Reject, NOT missing/fallback
+    const ratingZeroReport = structuredClone(reviewReport);
+    ratingZeroReport.r3FinalBallots[0].venueNative.primaryRating = 0;
+    ratingZeroReport.r3FinalBallots[1].venueNative.primaryRating = 6;
+    const ratingFourReport = structuredClone(reviewReport);
+    ratingFourReport.r3FinalBallots[0].venueNative.primaryRating = 4;
+    ratingFourReport.r3FinalBallots[1].venueNative.primaryRating = 6;
+    const simZero = simulateRebuttal({ reviewReport: ratingZeroReport, rebuttalDraft: 'Brief acknowledgment.', venueSpec: getVenue('iclr') });
+    const simFour = simulateRebuttal({ reviewReport: ratingFourReport, rebuttalDraft: 'Brief acknowledgment.', venueSpec: getVenue('iclr') });
+    assert.ok(simZero.beforeAcceptProb < simFour.beforeAcceptProb, `Expected rating=0 beforeAcceptProb (${simZero.beforeAcceptProb}) < rating=4 (${simFour.beforeAcceptProb})`);
+  });
+
+  it('enforces negation guards in Story Coach and penalizes broad-trend openings in oralSpotlightAudit', () => {
+    const iclr = getVenue('iclr');
+    const negatedDraft = `
+\\section{Abstract}
+In recent years, rapid progress in deep learning has transformed many domains. We introduce a model.
+\\section{Evaluation}
+We do not include ablations in this version. Limitations are left for future work.
+`;
+    const weakStory = analyzeStorytelling(negatedDraft, iclr);
+    assert.equal(weakStory.openingMoveAudit.detectedMove, 'broad_background_trend');
+    assert.equal(weakStory.openingMoveAudit.empiricalOralSpotLift, 0.57);
+    assert.ok(weakStory.oralSpotlightAudit.score < 55, `Expected low oralSpotlightAudit score, got ${weakStory.oralSpotlightAudit.score}`);
+    const ablSep = weakStory.oralSpotlightAudit.separators.find((s) => s.id === 'controlled_ablations_baselines');
+    assert.equal(ablSep.status, 'MISSING');
+    const limSep = weakStory.oralSpotlightAudit.separators.find((s) => s.id === 'honest_limitations_boundaries');
+    assert.equal(limSep.status, 'MISSING');
   });
 });

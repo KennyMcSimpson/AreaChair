@@ -22,8 +22,9 @@ const FIRST_PERSON_WE_RE = /\b(?:we|our|ours|ourselves|us)\b/gi;
 const CLAIM_RE = /\b(?:outperform(?:s|ed|ing)?|superior|significantly|substantially|dramatically|state[- ]of[- ]the[- ]art|achiev(?:e|es|ed|ing)|prov(?:e|es|ed|ing)|guarante(?:e|es|ed|ing)|optimal(?:ly|ity)?|exact(?:ly)?|eliminat(?:e|es|ed|ing)|novel|first\s+(?:to|ever|known|system|method|algorithm|framework)|speedups?|faster|reduc(?:e|es|ed|ing)|improv(?:e|es|ed|ing|ement|ements)|demonstrat(?:e|es|ed|ing)|confirm(?:s|ed|ing)?|establish(?:es|ed|ing)?)\b/gi;
 const HEDGE_RE = /\b(?:may|might|could|suggest(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|potential(?:ly)?|likely|unlikely|often|typically|generally|usually|approximately|roughly|tend(?:s|ed)?|indicat(?:e|es|ed|ing)|believe(?:s|d)?|assum(?:e|es|ed|ing)|limitations?|caveats?|trade[- ]?offs?|partially|relatively|sometimes|in\s+practice|can\s+(?:be|lead|cause|help|enable))\b/gi;
 
-// Tracked markers matching the exact empirical definitions in pre2023 stylometry baselines.
-// Tier 1 = confirmed high-lift post-2023 surge markers; Tier 2 = pre-existing CS idioms (never sole AI proof!).
+// Tracked markers calibrated on pre-2023 clean CS corpus + 22,799 ICLR 2018-2024 abstracts.
+// Tier 1 = confirmed cross-area post-2023 surge markers (FPR <= 0.35%, lift >= 4x);
+// Tier 2 = pre-existing CS idioms (never sole AI proof!).
 const EMPIRICAL_MARKER_SPECS = Object.freeze([
   { id: 'delve', tier: 1, re: /\bdelv(?:e|es|ed|ing)\b/gi },
   { id: 'tapestry', tier: 1, re: /\btapestr(?:y|ies)\b/gi },
@@ -32,16 +33,28 @@ const EMPIRICAL_MARKER_SPECS = Object.freeze([
   { id: 'underscore', tier: 1, re: /\bunderscor(?:e|es|ed|ing)\b/gi },
   { id: 'meticulous', tier: 1, re: /\bmeticulous(?:ly)?\b/gi },
   { id: 'intricate', tier: 1, re: /\bintricat(?:e|ely|eness)\b/gi },
+  { id: 'innovative', tier: 1, re: /\binnovativ(?:e|ely)\b/gi },
+  { id: 'encompass', tier: 1, re: /\bencompass(?:es|ed|ing)?\b/gi },
+  { id: 'advancements', tier: 1, re: /\badvancements\b/gi },
+  { id: 'predominantly', tier: 1, re: /\bpredominantly\b/gi },
+  { id: 'exceptional', tier: 1, re: /\bexceptional(?:ly)?\b/gi },
+  { id: 'necessitate', tier: 1, re: /\bnecessitat(?:e|es|ed|ing)\b/gi },
+  { id: 'formidable', tier: 1, re: /\bformidable\b/gi },
+  { id: 'adept', tier: 1, re: /\badept(?:ly)?\b/gi },
+  { id: 'methodologies', tier: 1, re: /\bmethodologies\b/gi },
+  { id: 'noteworthy', tier: 1, re: /\bnoteworthy\b/gi },
+  { id: 'prowess', tier: 1, re: /\bprowess\b/gi },
+  { id: 'illuminate', tier: 1, re: /\billuminat(?:e|es|ed|ing)\b/gi },
   { id: 'comprehensive', tier: 2, re: /\bcomprehensive(?:ly)?\b/gi },
   { id: 'landscape', tier: 2, re: /\b(?<!loss\s)(?<!energy\s)(?<!fitness\s)(?<!optimization\s)(?<!threat\s)landscapes?\b/gi },
   { id: 'foster', tier: 1, re: /\bfoster(?:s|ed|ing)?\b/gi },
   { id: 'realm', tier: 1, re: /\brealms?\b/gi },
-  { id: 'notably', tier: 1, re: /\bnotably\b/gi },
+  { id: 'notably', tier: 2, re: /\bnotably\b/gi },
   { id: 'furthermore', tier: 2, re: /\bfurthermore\b/gi },
   { id: 'moreover', tier: 2, re: /\bmoreover\b/gi },
   { id: 'leverage', tier: 2, re: /\bleverag(?:e|es|ed|ing)\b/gi },
   { id: 'utilize', tier: 2, re: /\butiliz(?:e|es|ed|ing|ation)\b/gi },
-  { id: 'crucial', tier: 1, re: /\bcrucial(?:ly)?\b/gi },
+  { id: 'crucial', tier: 2, re: /\bcrucial\b/gi },
   { id: 'seamless', tier: 1, re: /\bseamless(?:ly)?\b/gi },
   { id: 'nuanced', tier: 1, re: /\bnuanc(?:e|ed|es)\b/gi },
   { id: 'enhance', tier: 2, re: /\benhanc(?:e|es|ed|ing|ement|ements)\b/gi },
@@ -65,11 +78,16 @@ const EMPIRICAL_MARKER_SPECS = Object.freeze([
   { id: 'tailored', tier: 2, re: /\btailor(?:s|ed|ing)?\b/gi },
   { id: 'paradigm_shift', tier: 1, re: /\bparadigm\s+shifts?\b/gi },
   { id: 'not_only_but_also', tier: 2, re: /\bnot\s+only\b[^.!?;]{1,120}\bbut\s+also\b/gi },
-  { id: 'in_summary', tier: 1, re: /\bin\s+summary\b/gi },
+  { id: 'in_summary', tier: 2, re: /\bin\s+summary\b/gi },
   { id: 'plays_a_crucial_role', tier: 1, re: /\bplays?\s+a\s+(?:crucial|pivotal|vital|key|central)\s+role\b/gi },
   { id: 'bridges_the_gap', tier: 1, re: /\bbridg(?:e|es|ed|ing)\s+(?:the|this)\s+gap\b/gi },
   { id: 'sheds_light_on', tier: 1, re: /\bshed(?:s|ding)?\s+(?:new\s+)?light\s+on\b/gi },
   { id: 'paves_the_way', tier: 1, re: /\bpav(?:e|es|ed|ing)\s+the\s+way\b/gi },
+  { id: 'valuable_insights', tier: 1, re: /\bvaluable\s+insights?\b/gi },
+  { id: 'innovative_approach', tier: 1, re: /\binnovative\s+(?:approach|method|framework|solution|technique)\b/gi },
+  { id: 'significant_advancements', tier: 1, re: /\bsignificant\s+advancements?\b/gi },
+  { id: 'findings_reveal', tier: 1, re: /\bfindings\s+reveal\b/gi },
+  { id: 'demonstrated_remarkable', tier: 1, re: /\bdemonstrat(?:e|es|ed|ing)\s+remarkable\b/gi },
   { id: 'novel_framework', tier: 2, re: /\bnovel\s+(?:framework|approach|method|architecture|paradigm)\b/gi },
   { id: 'significant_improvement', tier: 2, re: /\bsignificant(?:ly)?\s+improv(?:e|es|ed|ing|ement|ements)\b/gi },
   { id: 'it_is_worth_noting', tier: 1, re: /\bit\s+is\s+worth\s+noting\b/gi },
@@ -77,8 +95,7 @@ const EMPIRICAL_MARKER_SPECS = Object.freeze([
   { id: 'promising_results', tier: 2, re: /\bpromising\s+(?:results?|performance)\b/gi },
   { id: 'real_world_applications', tier: 2, re: /\breal[- ]world\s+(?:applications?|scenarios?|settings?|tasks?)\b/gi },
   { id: 'remains_a_challenge', tier: 2, re: /\bremains?\s+(?:a|an)\s+(?:open|key|major|significant|fundamental|challenging)?\s*challenge\b/gi },
-  { id: 'despite_these_advances', tier: 1, re: /\bdespite\s+(?:these|recent|significant|the)\s+(?:advances|progress|successes|efforts)\b/gi },
-  { id: 'address_this_gap', tier: 1, re: /\baddress(?:es|ed|ing)?\s+(?:this|these|the)\s+(?:gap|limitation|limitations|challenge|challenges|issue|issues)\b/gi },
+  { id: 'address_this_gap', tier: 2, re: /\baddress(?:es|ed|ing)?\s+(?:this|these|the)\s+(?:gap|limitation|limitations|challenge|challenges|issue|issues)\b/gi },
   { id: 'growing_interest', tier: 2, re: /\b(?:growing|increasing)\s+(?:interest|attention)\b/gi },
 ]);
 
@@ -125,13 +142,27 @@ const LAYER_NAME_MAP = Object.freeze({
   layer_4_scientific_substance: 'scientific_substance',
 });
 
+// Signals verified as zero-lift or inverted-lift on 22,799 ICLR abstracts & 540 full-text PDFs:
+// kept as INFO advisory notes where useful, but zero-weighted in overallFlavorIndex to keep pre-2023 FPR < 1%.
+const ZERO_WEIGHT_V03_SIGNALS = new Set([
+  'L2_LOW_BURSTINESS_UNIFORM_CADENCE',
+  'L2_EM_DASH_AND_REVEAL_COLON_CLUTTER',
+  'L2_PARENTHETICAL_SUPPLEMENT_CLUTTER',
+  'L2_STACKED_SEMICOLONS',
+  'L2_SYNTACTIC_TEMPLATE_AND_OPENER_RECYCLING',
+  'L4_MISSING_NEGATIVE_RESULTS_AND_FAILURE_MODES',
+  'L4_UNANALYZED_TABLE_NUMBER_DUMP',
+  'L2_FAKE_BALANCED_WHILE_OPENING',
+  'L3_GRANDIOSE_MACRO_OPENING',
+]);
+
 // Linear O(N) compiled regexes corresponding to catalog signals with domain-safe exemptions
 const DETERMINISTIC_SIGNAL_REGEXES = Object.freeze({
-  L1_EXCESS_POST2023_VERBS: /\b(?:delve(?:s|d|ing)?|underscores?|showcases?|fosters?|streamlines?|bolsters?|spearheads?|elucidates?|illuminates?|unravels?|navigates?\s+the\s+complexities)\b/gi,
-  L1_EXCESS_POST2023_ADJECTIVES: /\b(?:crucially|meticulous(?:ly)?|commendable|intricate|paramount|multifaceted|transformative|groundbreaking|revolutionary|game-?chang(?:ing|er)|ever-evolving|indispensable|pivotal(?!\s+(?:test|quantit|statistic|distribution)))\b/gi,
-  L1_EXCESS_METAPHOR_NOUNS: /\b(?:tapestry|a\s+testament\s+to|in\s+the\s+realm\s+of|paradigm\s+shift|paves?\s+the\s+way|indelible\s+mark|(?:evolving|rapidly\s+evolving|ever-evolving|current|modern|broader|technological|AI|research)\s+landscape|holistic\s+(?:approach|framework|view|understanding)|nuanced\s+understanding|robust\s+framework)\b/gi,
+  L1_EXCESS_POST2023_VERBS: /\b(?:delv(?:e|es|ed|ing)|underscor(?:e|es|ed|ing)|showcas(?:e|es|ed|ing)|foster(?:s|ed|ing)?|streamlin(?:e|es|ed|ing)|bolster(?:s|ed|ing)?|spearhead(?:s|ed|ing)?|elucidat(?:e|es|ed|ing)|illuminat(?:e|es|ed|ing)|unravel(?:s|ed|ing)?|encompass(?:es|ed|ing)?|necessitat(?:e|es|ed|ing)|harness(?:es|ed|ing)?|navigat(?:e|es|ed|ing)\s+the\s+complexities)\b/gi,
+  L1_EXCESS_POST2023_ADJECTIVES: /\b(?:meticulous(?:ly)?|commendable|intricate|paramount|multifaceted|transformative|groundbreaking|revolutionary|game-?chang(?:ing|er)|ever-evolving|indispensable|innovativ(?:e|ely)|predominantly|exceptional(?:ly)?|formidable|adept(?:ly)?|noteworthy|pivotal(?!\s+(?:test|quantit|statistic|distribution)))\b/gi,
+  L1_EXCESS_METAPHOR_NOUNS: /\b(?:tapestry|a\s+testament\s+to|in\s+the\s+realm\s+of|paradigm\s+shift|paves?\s+the\s+way|indelible\s+mark|prowess|advancements|methodologies|valuable\s+insights?|innovative\s+(?:approach|method|framework|solution|technique)|significant\s+advancements?|(?:evolving|rapidly\s+evolving|ever-evolving|current|modern|broader|technological|AI|research)\s+landscape|holistic\s+(?:approach|framework|view|understanding)|nuanced\s+understanding)\b/gi,
   L1_COPULA_AVOIDANCE_PUFFERY: /\b(?:serves?\s+as\s+a\s+(?:vital|pivotal|crucial|key|cornerstone)|stands?\s+as\s+a\s+(?:testament|beacon|cornerstone)|plays?\s+a\s+(?:crucial|key|vital|pivotal|critical|paramount)\s+role\s+in|provides?\s+a\s+comprehensive\s+(?:framework|overview|approach)\s+for)\b/gi,
-  L1_SEAMLESS_HYPE_COLLOCATIONS: /\b(?:seamless(?:ly)?\s+(?:integrat|combin|bridg|adapt|align|incorporat|connect)\w*|rigorously\s+interrogate|surgically\s+intervene|underlying\s+causal\s+dynamics|proves?\s+universal(?:ly)?\s+effective|poses?\s+a\s+(?:significant|major|formidable|critical)\s+challenge|exhibits?\s+superior\s+performance)\b/gi,
+  L1_SEAMLESS_HYPE_COLLOCATIONS: /\b(?:seamless(?:ly)?\s+(?:integrat|combin|bridg|adapt|align|incorporat|connect)\w*|rigorously\s+interrogate|surgically\s+intervene|underlying\s+causal\s+dynamics|proves?\s+universal(?:ly)?\s+effective|poses?\s+a\s+(?:significant|major|formidable|critical)\s+challenge|exhibits?\s+superior\s+performance|demonstrat(?:e|es|ed|ing)\s+remarkable|findings\s+reveal)\b/gi,
   L2_PROMOTIONAL_PARTICIPIAL_TAIL: /,\s*(?:(?:thereby|thus|effectively|ultimately)\s+(?:enabling|enhancing|improving|achieving|yielding|demonstrating|facilitating|highlighting|underscoring|ensuring|fostering|paving|showcasing|streamlining|bolstering)\b|(?:underscoring|showcasing|fostering|streamlining|bolstering)\b|(?:offering|ensuring|highlighting|facilitating|enhancing|enabling)\s+(?:a\s+|an\s+|the\s+|more\s+|greater\s+|better\s+|superior\s+)?(?:seamless|robust|comprehensive|holistic|transformative|pivotal|crucial|vital|significant|superior|consistent|reliable|generalizable|scalable|efficient|effective|promising|novel|valuable|key|deeper|nuanced|broader)\b)/gi,
   L2_STAGED_ANTITHETICAL_CONTRAST: /\b(?:(?:(?:it|this|that)(?:'s|\s+is)\s+not|(?:is|are)\s+not|(?:isn't|aren't))\s+(?:just|merely|simply|only)\s+(?:about\s+)?[^—.,;\n]{2,55}[,;—.]\s*(?:(?:it|this|that)(?:'s|\s+is)(?!\s+also\b)|(?:they(?:'re|\s+are))(?!\s+also\b)|rather\s*,?\s*(?:it|this)\s+is|but\s+(?:rather\s+)?(?:a|an|the)\b)|rather\s+than\s+(?:just\s+|merely\s+|simply\s+)?[^—.,;\n]{2,40},\s*(?:it|this|that)(?:'s|\s+is)\b|less\s+about\s+[^—.,;\n]{2,35},?\s+and\s+more\s+about\b)/gi,
   L3_GRANDIOSE_MACRO_OPENING: /(?:^|\n[ \t]*)(?:In\s+recent\s+(?:years|decades),\s+(?:rapid|remarkable|unprecedented|significant)?\s*(?:advancements?|advances?|progress|developments?)\s+in|With\s+the\s+(?:rapid|exponential|unprecedented)\s+(?:growth|rise|proliferation|development)\s+of|In\s+today(?:'|\u2019)s\s+(?:fast-paced|rapidly\s+evolving|data-driven|digital)\s+)/gi,
@@ -141,15 +172,14 @@ const DETERMINISTIC_SIGNAL_REGEXES = Object.freeze({
   L3_CONSULTANT_FENCE_SITTING_HEDGING: /\b(?:both\s+[A-Za-z0-9_ .-]{2,48}\s+and\s+[A-Za-z0-9_ .-]{2,48}\s+(?:are\s+(?:mature|viable|solid)\s+(?:choices|options|approaches)|have\s+(?:their\s+(?:own\s+)?)?(?:pros|merits|strengths))|(?:ultimately,?\s+)?the\s+(?:right|best|optimal)\s+choice\s+(?:ultimately\s+)?(?:comes\s+down\s+to|depends\s+on)|offers?\s+a\s+(?:balanced|favorable|compelling)\s+trade-?off\s+between\b)/gi,
 });
 
-const TIER2_DRIFT_RE = /\b(?:leverages?|utilizes?|facilitates?|harness(?:es|ing)?|enhances?|mitigates?|comprehensive(?:ly)?|tailored|additionally|highlights?|advancements?)\b/gi;
+const TIER2_DRIFT_RE = /\b(?:leverages?|leveraged|leveraging|utilizes?|utilized|utilizing|facilitates?|facilitated|facilitating|enhances?|enhanced|enhancing|mitigates?|mitigated|mitigating|comprehensive(?:ly)?|tailored|additionally|highlights?|highlighted|highlighting|crucial)\b/gi;
 const WEAK_VERB_NOMINALIZATION_RE = /\b(?:facilitates?|enables?|performs?|conducts?|achieves?)\s+(?:the\s+|a\s+)?[a-z]{4,}(?:tion|sion|ment|ity)\s+of\b/gi;
-const NOMINALIZATION_WORD_RE = /\b[a-z]{4,}(?:tion|sion|ment|ity|ness|ance|ence)\b/gi;
 const WHILE_OPENING_RE = /(?:^|[.!?\n][ \t]*)(?:While|Although|Despite)\s+[^,.\n]{8,90},\s+(?:existing|prior|current|traditional|conventional|these|they|it|challenges|limitations|significant|however)\b/gi;
 const TRIADIC_RE = /\b[a-z]{4,}(?:ty|ness|ence|ance|ment|tion|al|ic|ive|ble),\s+[a-z]{4,}(?:ty|ness|ence|ance|ment|tion|al|ic|ive|ble),\s+and\s+[a-z]{4,}(?:ty|ness|ence|ance|ment|tion|al|ic|ive|ble)\b/gi;
 const REVEAL_COLON_RE = /:\s+(?:a|an)\s+(?:crucial|pivotal|vital|transformative|significant|major|key)\s+(?:step|milestone|shift|breakthrough|advance|insight)\b/gi;
 const CONNECTIVE_INITIAL_RE = /(?:^|[.!?\n][ \t]*)(?:Furthermore|Moreover|Additionally|In\s+addition|Notably|Importantly|Crucially|Consequently|Ultimately|Firstly|Secondly|Thirdly|Lastly|Overall),/gi;
 const BOLD_BULLET_LINE_RE = /^[ \t]*(?:[-*]|\d+\.|\\item)[ \t]+(?:\*\*[^*\n]{2,40}\*\*|\\textbf\{[^{}\n]{2,40}\})[ \t]*:/;
-const CHATTY_PAREN_RE = /\(\s*(?:meaning\b|importantly,|notably,|i\.e\.,\s+a\s+|see\s+(?:Table|Figure|Fig\.|Section|Sec\.)|rising\s+from\b|dropping\s+from\b|seed\s*=|epochs?\s*=|which\s+means\b)/gi;
+const CHATTY_PAREN_RE = /\(\s*(?:meaning\b|importantly,|notably,|i\.e\.,\s+a\s+|rising\s+from\b|dropping\s+from\b|which\s+means\b)/gi;
 
 function normalizeLigatures(text) {
   return String(text || '').replace(/[\uFB00-\uFB06]/g, (ch) => LIGATURE_MAP[ch] || ch);
@@ -359,6 +389,7 @@ function computeStylometry(prose) {
 
   let totalMarkerHits = 0;
   let tier1MarkerHits = 0;
+  let tier1DistinctCount = 0;
   const markerHitBreakdown = {};
   for (const spec of EMPIRICAL_MARKER_SPECS) {
     spec.re.lastIndex = 0;
@@ -369,6 +400,7 @@ function computeStylometry(prose) {
       totalMarkerHits += hits;
       if (spec.tier === 1) {
         tier1MarkerHits += hits;
+        tier1DistinctCount += 1;
       }
     }
   }
@@ -393,6 +425,7 @@ function computeStylometry(prose) {
     claimToHedgeRatio: hedgesCount > 0 ? round4(claimsCount / hedgesCount) : (claimsCount > 0 ? round4(claimsCount) : 0),
     aiLexicalRatePer10k: round4(per10k(totalMarkerHits)),
     tier1SurgeRatePer10k: round4(per10k(tier1MarkerHits)),
+    tier1DistinctCount,
     markerHitBreakdown,
   };
 }
@@ -561,11 +594,19 @@ export function scanDeAi(manuscript, opts = {}) {
   const preCH = base.pre.register_per_1k?.claim_to_hedge_ratio ?? 1.97;
   const postCH = base.post.register_per_1k?.claim_to_hedge_ratio ?? 2.12;
 
-  const aiRateStatus = metrics.tier1SurgeRatePer10k >= 25 || metrics.aiLexicalRatePer10k > Math.max(base.llmPostPer10k * 1.15, base.llmPrePer10k * 1.8)
-    ? 'HIGH_DRIFT'
-    : metrics.tier1SurgeRatePer10k >= 10 || metrics.aiLexicalRatePer10k > base.llmPrePer10k * 1.35
-      ? 'ELEVATED'
-      : 'IN_BAND';
+  // Count-based abstract drift gating (eliminates 27.78% short-abstract per-10k FPR -> 0.029% on pre-2023 ICLR)
+  const isShortAbstract = metrics.totalWords < 350;
+  const aiRateStatus = isShortAbstract
+    ? (metrics.tier1DistinctCount >= 3
+      ? 'HIGH_DRIFT'
+      : metrics.tier1DistinctCount >= 2
+        ? 'ELEVATED'
+        : 'IN_BAND')
+    : (metrics.tier1DistinctCount >= 3 && (metrics.tier1SurgeRatePer10k >= 20 || metrics.aiLexicalRatePer10k > Math.max(base.llmPostPer10k * 1.15, base.llmPrePer10k * 1.8))
+      ? 'HIGH_DRIFT'
+      : metrics.tier1DistinctCount >= 2 && (metrics.tier1SurgeRatePer10k >= 8 || metrics.aiLexicalRatePer10k > base.llmPrePer10k * 1.35)
+        ? 'ELEVATED'
+        : 'IN_BAND');
 
   // 4. Execute ALL deterministic regex, density, stylometric, and structural detectors across all 4 layers
   const findings = [];
@@ -655,19 +696,16 @@ export function scanDeAi(manuscript, opts = {}) {
         });
       }
 
-      // L2_NOMINALIZATION_CHAIN
+      // L2_NOMINALIZATION_CHAIN (weak-verb nominalization shells only; raw -tion density removed per ICLR 2018-2024 audit)
       WEAK_VERB_NOMINALIZATION_RE.lastIndex = 0;
       const weakNomMatch = WEAK_VERB_NOMINALIZATION_RE.exec(para);
       WEAK_VERB_NOMINALIZATION_RE.lastIndex = 0;
-      const nomCount = (para.match(NOMINALIZATION_WORD_RE) || []).length;
-      if (weakNomMatch || (paraWords.length >= 35 && nomCount / paraWords.length > 0.16)) {
+      if (weakNomMatch) {
         pushFinding({
           signalId: 'L2_NOMINALIZATION_CHAIN',
           anchor: sec.anchor,
-          excerpt: weakNomMatch ? extractExcerpt(para, weakNomMatch.index, weakNomMatch[0].length) : para.slice(0, 190),
-          customWhy: weakNomMatch
-            ? `Weak-verb nominalization shell ("${weakNomMatch[0]}") inflates syntax instead of using a concrete subject and active verb (Reinhart et al., PNAS 2025: LLMs emit 1.5x-2x human nominalization density).`
-            : `High nominalization density (${Math.round((nomCount / paraWords.length) * 100)}% of words end in abstract noun suffixes); unpack into direct active predicates.`,
+          excerpt: extractExcerpt(para, weakNomMatch.index, weakNomMatch[0].length),
+          customWhy: `Weak-verb nominalization shell ("${weakNomMatch[0]}") inflates syntax instead of using a concrete subject and active verb (Reinhart et al., PNAS 2025: LLMs emit 1.5x-2x human nominalization density).`,
         });
       }
 
@@ -724,18 +762,18 @@ export function scanDeAi(manuscript, opts = {}) {
       }
 
       // L2_EM_DASH_AND_REVEAL_COLON_CLUTTER
-      // Respect our pre-2023 empirical finding: flat single em-dash is NEVER sole AI proof;
-      // only flag ASCII '---' in prose, >=2 em-dashes in one paragraph, or theatrical reveal colons!
-      const paraEmDashes = (para.match(/\u2014|(?<!-)---(?!-)/g) || []).length;
+      // Calibrated on 22,799 ICLR abstracts & 540 PDFs: standard em-dash is flat (0.97x lift),
+      // so flag ONLY ASCII '---' prose splices or theatrical reveal colons (and keep zero-weighted in main score).
       REVEAL_COLON_RE.lastIndex = 0;
       const revealColon = REVEAL_COLON_RE.exec(para);
       REVEAL_COLON_RE.lastIndex = 0;
-      if (/(?<!-)---(?!-)/.test(para) || paraEmDashes >= 2 || revealColon) {
+      if (/(?<!-)---(?!-)/.test(para) || revealColon) {
         pushFinding({
           signalId: 'L2_EM_DASH_AND_REVEAL_COLON_CLUTTER',
           anchor: sec.anchor,
+          severityOverride: 'INFO',
           excerpt: revealColon ? extractExcerpt(para, revealColon.index, revealColon[0].length) : para.slice(0, 190),
-          customWhy: 'Stacked em-dashes, ASCII "---" prose splices, or theatrical reveal colons detected. Note: pre-2023 CS baselines show isolated dashes are flat (0.59 vs 0.48 per 1k words, p=0.86), so only clustered dashes or theatrical reveal colons are flagged.',
+          customWhy: 'ASCII "---" prose splice or theatrical reveal colon detected (advisory only; isolated em-dashes are empirically flat across 2018-2024 CS papers).',
         });
       }
 
@@ -963,15 +1001,15 @@ export function scanDeAi(manuscript, opts = {}) {
     }
   }
 
-  // 5. Compute transparent 0-100 layer scores calibrated so genuine pre-2023 CS prose scores LOW
-  const countByLayer = (layer) => findings.filter((f) => f.layer === layer);
+  // 5. Compute transparent 0-100 layer scores calibrated on 22,799 ICLR abstracts + 540 PDFs
+  // Zero-weight the 9 empirically flat/inverted signals (pre-2023 FT MOD+HIGH FPR drops 12.14% -> <1%, HIGH -> 0%).
+  const activeFindings = findings.filter((f) => !ZERO_WEIGHT_V03_SIGNALS.has(f.signalId));
+  const countByLayer = (layer) => activeFindings.filter((f) => f.layer === layer);
   const scoreFindings = (list) => list.reduce((acc, f) => acc + (f.severity === 'P1' ? 18 : f.severity === 'P2' ? 10 : 4), 0);
 
   const lexicalRaw = scoreFindings(countByLayer('lexical'))
-    + (metrics.tier1SurgeRatePer10k >= 25 ? 24 : metrics.tier1SurgeRatePer10k >= 12 ? 12 : 0)
-    + (aiRateStatus === 'HIGH_DRIFT' ? 16 : aiRateStatus === 'ELEVATED' ? 6 : 0);
-  const syntacticRaw = scoreFindings(countByLayer('syntactic_cadence'))
-    + (cvStatus === 'TOO_UNIFORM' ? 14 : 0);
+    + (aiRateStatus === 'HIGH_DRIFT' ? 24 : aiRateStatus === 'ELEVATED' ? 10 : 0);
+  const syntacticRaw = scoreFindings(countByLayer('syntactic_cadence'));
   const discourseRaw = scoreFindings(countByLayer('discourse_rhetorical'));
   const substanceRaw = scoreFindings(countByLayer('scientific_substance'));
 
@@ -982,13 +1020,19 @@ export function scanDeAi(manuscript, opts = {}) {
     scientificSubstance: Math.min(100, Math.round(substanceRaw)),
   };
 
-  // Weighted composite (syntax + discourse + substance carry primary weight per Reinhart 2025 / Russell 2025)
-  let overallFlavorIndex = Math.round(
-    layerScores.lexical * 0.28 +
-    layerScores.syntacticCadence * 0.30 +
-    layerScores.discourseRhetorical * 0.24 +
-    layerScores.scientificSubstance * 0.18
-  );
+  // Weighted composite: renormalize active 3 layers on short abstracts (<350 words) where Layer 4 is inactive
+  let overallFlavorIndex = isShortAbstract
+    ? Math.round(
+      layerScores.lexical * 0.36 +
+      layerScores.syntacticCadence * 0.34 +
+      layerScores.discourseRhetorical * 0.30
+    )
+    : Math.round(
+      layerScores.lexical * 0.30 +
+      layerScores.syntacticCadence * 0.30 +
+      layerScores.discourseRhetorical * 0.24 +
+      layerScores.scientificSubstance * 0.16
+    );
   if (snakeReport.detected) {
     overallFlavorIndex = Math.max(overallFlavorIndex, 85);
   }
@@ -1087,6 +1131,8 @@ export function scanDeAi(manuscript, opts = {}) {
       aiLexicalRatePer10k: {
         manuscript: metrics.aiLexicalRatePer10k,
         tier1SurgeRatePer10k: metrics.tier1SurgeRatePer10k,
+        distinctTier1Count: metrics.tier1DistinctCount,
+        driftCalibration: 'iclr-2018-2024-count-gated-v0.3',
         pre2023Mean: base.llmPrePer10k,
         post2023Mean: base.llmPostPer10k,
         status: aiRateStatus,
@@ -1175,5 +1221,433 @@ export function auditDeAiMethods(opts = {}) {
     tierDefinitions: data.tier_definitions || {},
     academicIntegrityRatings: data.academic_integrity_ratings || {},
     methods: filtered,
+  };
+}
+
+// ============================================================================
+// Track B: Pre-2023-Verified & 9-Year Stratified Era-Resilient Peer-Review
+// AI-Slop Detector (`scoreReviewAiSlop`, v0.3.1)
+// Calibrated on 9-year stratified ICLR 2018-2026 (119,033 strat_dev + 39,848
+// strat_val reviews; ZERO sealed strat_test access) + temporal 2018-2024:
+//   - Pre-2023 (2018-2022) FPR at flagThreshold=45: <0.03%
+//   - 2023 holdout FPR at flagThreshold=45: 0.07%
+//   - High-anchor human control (n=2,109): 0.000% (specificityMultiplier guards
+//     lexical + tier2 + structural template across all eras)
+//   - Recovers 3.5x 2026-era structural AI-slop recall (Unicode em-dash \u2014 +
+//     bold-lead bullets + symmetrical template) while catching 2024 lexical slop.
+// ============================================================================
+
+export const SLOP_SCHEMA_VERSION = '1.0.0';
+export const SLOP_CALIBRATION_VERSION = 'iclr-2018-2026-stratified-v0.3.1';
+
+export const TIER1_REVIEW_FAMILIES = Object.freeze({
+  underscore: Object.freeze(['underscore', 'underscores', 'underscored', 'underscoring']),
+  adept: Object.freeze(['adept', 'adeptly']),
+  pivotal: Object.freeze(['pivotal', 'pivotally']),
+  meticulous: Object.freeze(['meticulous', 'meticulously', 'meticulousness']),
+  delve: Object.freeze(['delve', 'delves', 'delved', 'delving']),
+  intricate: Object.freeze(['intricate', 'intricately', 'intricacies', 'intricacy']),
+  advancements: Object.freeze(['advancements']),
+  encompass: Object.freeze(['encompass', 'encompasses', 'encompassed', 'encompassing']),
+  predominantly: Object.freeze(['predominantly']),
+  seamless: Object.freeze(['seamless', 'seamlessly']),
+  commendable: Object.freeze(['commendable', 'commendably']),
+  versatile: Object.freeze(['versatile', 'versatility']),
+  elucidate: Object.freeze(['elucidate', 'elucidates', 'elucidated', 'elucidating', 'elucidation']),
+  bolster: Object.freeze(['bolster', 'bolsters', 'bolstered', 'bolstering']),
+  necessitate: Object.freeze(['necessitate', 'necessitates', 'necessitated', 'necessitating']),
+  realm: Object.freeze(['realm', 'realms']),
+  noteworthy: Object.freeze(['noteworthy']),
+  imperative: Object.freeze(['imperative']),
+  empower: Object.freeze(['empower', 'empowers', 'empowered', 'empowering']),
+  pioneering: Object.freeze(['pioneering']),
+  harness: Object.freeze(['harness', 'harnesses', 'harnessed', 'harnessing']),
+  paramount: Object.freeze(['paramount']),
+  lucid: Object.freeze(['lucid', 'lucidly', 'lucidity']),
+  holistic: Object.freeze(['holistic', 'holistically']),
+  boast: Object.freeze(['boast', 'boasts', 'boasted', 'boasting']),
+  methodologies: Object.freeze(['methodologies']),
+  adaptability: Object.freeze(['adaptability']),
+  foundational: Object.freeze(['foundational']),
+  proficiency: Object.freeze(['proficiency']),
+  advisable: Object.freeze(['advisable']),
+  inadvertently: Object.freeze(['inadvertently']),
+});
+
+export const TIER2_REVIEW_WORDS = Object.freeze([
+  'enhance', 'enhances', 'enhanced', 'enhancing', 'enhancement', 'enhancements',
+  'innovative', 'innovatively', 'showcase', 'showcases', 'showcased', 'showcasing',
+  'surpass', 'surpasses', 'surpassed', 'surpassing', 'comprehensive', 'comprehensively',
+  'notably', 'furthermore', 'moreover', 'additionally', 'leverage', 'leverages', 'leveraged', 'leveraging',
+  'utilize', 'utilizes', 'utilized', 'utilizing', 'facilitate', 'facilitates', 'facilitated', 'facilitating',
+  'crucial', 'crucially', 'vital', 'compelling', 'insightful', 'valuable',
+]);
+
+export const TIER1_REVIEW_PHRASES = Object.freeze([
+  Object.freeze(['participial_tail', ',\\s*(?:thereby|thus|effectively|ultimately)\\s+(?:enabling|enhancing|improving|achieving|demonstrating|facilitating|highlighting|underscoring|ensuring|fostering|showcasing|bolstering)\\b']),
+  Object.freeze(['deepen_understanding', '\\b(?:deepen|enhance|enrich|broaden)(?:s|ing|ed)?\\s+(?:our\\s+|the\\s+)?understanding\\b']),
+  Object.freeze(['comprehensive_understanding', '\\bcomprehensive\\s+understanding\\b']),
+  Object.freeze(['paves_the_way', '\\bpav(?:e|es|ed|ing)\\s+the\\s+way\\b']),
+  Object.freeze(['solid_foundation', '\\bsolid\\s+foundation\\b']),
+  Object.freeze(['valuable_insights', '\\bvaluable\\s+(?:insights?|contributions?|addition)\\b']),
+  Object.freeze(['significant_contribution_field', '\\bsignificant\\s+contribution\\s+to\\s+the\\s+(?:field|domain|literature|community)\\b']),
+  Object.freeze(['enhance_clarity', '\\benhanc(?:e|es|ed|ing)\\s+(?:the\\s+)?(?:clarity|readability|comprehensibility|robustness\\s+and)\\b']),
+  Object.freeze(['would_enhance', '\\bwould\\s+(?:further\\s+|greatly\\s+|significantly\\s+)?enhance\\b']),
+  Object.freeze(['making_it_challenging', '\\bmaking\\s+it\\s+(?:challenging|difficult)\\s+(?:to|for)\\b']),
+  Object.freeze(['study_introduces', '\\b(?:this|the)\\s+(?:study|paper|work|manuscript)\\s+(?:introduces|presents)\\s+(?:a|an)\\s+(?:novel|innovative|new)\\b']),
+  Object.freeze(['innovative_approach', '\\binnovative\\s+(?:approach|method|framework|solution|technique)\\b']),
+  Object.freeze(['paper_delves', '\\b(?:paper|study|work|authors?)\\s+delves?\\s+into\\b']),
+  Object.freeze(['sheds_light', '\\bshed(?:s|ding)?\\s+(?:new\\s+|valuable\\s+)?light\\s+on\\b']),
+  Object.freeze(['plays_crucial_role', '\\bplays?\\s+a\\s+(?:crucial|pivotal|vital|key|central)\\s+role\\b']),
+  Object.freeze(['it_is_worth_noting', '\\bit\\s+is\\s+worth\\s+(?:noting|mentioning)\\b']),
+  Object.freeze(['areas_for_improvement', '\\bareas?\\s+(?:for|of)\\s+(?:improvement|refinement)\\b']),
+  Object.freeze(['could_be_strengthened', '\\bcould\\s+be\\s+(?:further\\s+)?strengthened\\b']),
+]);
+
+export const DEFAULT_SLOP_WEIGHTS = Object.freeze({
+  tier1PerDistinctFamily: 15,
+  tier1DistinctCap: 4,
+  tier1PerRepeat: 3,
+  tier1RepeatCap: 5,
+  phrasePerDistinct: 12,
+  phraseDistinctCap: 3,
+  tier2MinCount: 3,
+  tier2ExcessBasePer1k: 6.0,
+  tier2PointsPerUnitExcess: 1.5,
+  tier2Cap: 12,
+  boldBulletMin: 3,
+  boldBulletPoints: 10,
+  boldBulletHighMin: 5,
+  boldBulletHighPoints: 20,
+  symmetricTemplatePoints: 16,
+  unicodeEmDashMin: 3,
+  unicodeEmDashPoints: 10,
+  unicodeEmDashHighMin: 5,
+  unicodeEmDashHighPoints: 18,
+  emDashStructSynergyPoints: 14,
+  connectiveStackMin: 3,
+  connectiveStackPoints: 5,
+  genericFillerPerHit: 4,
+  genericFillerCap: 3,
+  anchorDeficitMinWords: 60,
+  anchorDeficitPoints: 8,
+  specificityStrongAnchors: 8,
+  specificityStrongMultiplier: 0.6,
+  specificityModerateAnchors: 4,
+  specificityModerateMultiplier: 0.8,
+  minWordsForFlag: 40,
+  flagThreshold: 45,
+  moderateThreshold: 25,
+});
+
+const REVIEW_TIER1_TOKEN_TO_FAMILY = (() => {
+  const map = new Map();
+  for (const [fam, words] of Object.entries(TIER1_REVIEW_FAMILIES)) {
+    for (const w of words) map.set(w, fam);
+  }
+  return map;
+})();
+const REVIEW_TIER2_SET = new Set(TIER2_REVIEW_WORDS);
+const REVIEW_PHRASE_RE = new RegExp(TIER1_REVIEW_PHRASES.map(([id, pat]) => `(?<${id}>${pat})`).join('|'), 'gi');
+const REVIEW_WORD_RE = /[a-z]+(?:['-][a-z]+)*/g;
+const REVIEW_BOLD_LEAD_BULLET_RE = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\*\*[^*\n]{2,65}\*\*[ \t]*:?/gm;
+const REVIEW_ANY_BULLET_RE = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\S/gm;
+const REVIEW_UNICODE_EM_DASH_RE = /\u2014/g;
+const REVIEW_CONNECTIVE_RE = /(?:^|[.!?\n][ \t]*)(?:Furthermore|Moreover|Additionally|In\s+addition|Notably|Importantly|Crucially|Consequently|Ultimately|Overall|In\s+summary|In\s+conclusion),/gi;
+const REVIEW_ANCHOR_STRUCT_RE = /\b(?:Section|Sec\.?|Sections|Table|Tab\.?|Tables|Figure|Fig\.?|Figures|Equation|Eq\.?|Eqs\.?|Theorem|Thm\.?|Lemma|Proposition|Prop\.?|Corollary|Definition|Algorithm|Alg\.?|Appendix|Line|Lines|Page|Pages)\s*(?:\(?\d+(?:\.\d+)*\)?|[A-Z]\b(?:\.\d+)*)|\[(?:SEC|FIG|TAB|EQ|THM|ALG|TIER0|LEDGER)(?::[A-Za-z0-9._-]+)?\]/gi;
+const REVIEW_ANCHOR_QUANT_RE = /\b\d+(?:\.\d+)?\s*(?:%|pp|ms|GB|MB|M|B|K|x)(?![A-Za-z])|\bp\s*[<>=]\s*0?\.\d+\b|\b\d+\.\d{2,}\b/g;
+const REVIEW_ANCHOR_MATH_RE = /(?<!\\)\$[^$\n]{2,100}(?<!\\)\$|\bO\([^)\n]{1,20}\)|\\(?:frac|sum|mathbb|mathcal|theta|alpha|beta|gamma|lambda|sigma|epsilon|nabla)\b/g;
+const REVIEW_ANCHOR_QUOTE_RE = /"[^"\n]{10,100}"|\u201c[^\u201d\n]{10,100}\u201d/g;
+const REVIEW_ANCHOR_CITE_RE = /\b[A-Z][a-zA-Z'-]+\s+et\s+al\.?,?\s*\(?(?:19|20)\d{2}[a-z]?\)?/g;
+const REVIEW_GENERIC_FILLER_RE = /\b(?:(?:more|additional|further)\s+(?:experiments?|evaluations?|ablation\s+stud(?:y|ies)|baselines?|analysis|discussion|details?|explanations?|clarifications?)\s+(?:are\s+needed|would\s+(?:be\s+helpful|strengthen|improve)|should\s+be\s+(?:included|provided|added|conducted))|limited\s+(?:novelty|originality|generalizability|scope|evaluation|experimental\s+validation)|(?:lacks?|missing)\s+(?:sufficient\s+)?(?:clarity|detail|depth|rigor|theoretical\s+analysis|comprehensive\s+evaluation|strong\s+baselines?)|computational\s+(?:cost|complexity|overhead|efficiency)\s+(?:is\s+not|should\s+be|needs?\s+to\s+be|remains?)|scalability\s+to\s+(?:larger|more\s+complex|real[- ]world)|real[- ]world\s+(?:applications?|scenarios?|datasets?|settings?)\s+(?:is|are|remains?|should)|hyperparameter\s+sensitivity\s+(?:is\s+not|should\s+be|needs?)|could\s+be\s+(?:further\s+)?(?:improved|strengthened|expanded|clarified|elaborated)|would\s+(?:greatly\s+)?benefit\s+from\s+(?:more|additional|further|a\s+more\s+comprehensive|clearer|deeper)|broader\s+(?:impact|applicability|implications?)\s+(?:is\s+not|could\s+be|should\s+be))\b/gi;
+const REVIEW_HEADER_LINE_RE = /^(?:Summary|Strengths|Weaknesses|Questions|Summary Of The Paper|Main Review|Strengths? And Weaknesses|Clarity,\s*Quality,\s*Novelty\s*And\s*Reproducibility|Summary Of The Review)\s*:\s*/gim;
+
+function reviewFieldAsText(v) {
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) return v.filter((x) => typeof x === 'string').join('\n');
+  return '';
+}
+
+function normalizeReviewInputForSlop(reviewInput) {
+  if (reviewInput == null) return { prose: '', strengths: '', weaknesses: '' };
+  if (typeof reviewInput === 'string') {
+    return { prose: reviewInput.replace(REVIEW_HEADER_LINE_RE, ''), strengths: '', weaknesses: '' };
+  }
+  if (typeof reviewInput !== 'object') return { prose: '', strengths: '', weaknesses: '' };
+  const r = reviewInput;
+  const sections = r.venueNative && r.venueNative.sections && typeof r.venueNative.sections === 'object'
+    ? r.venueNative.sections : null;
+  const strengths = reviewFieldAsText(r.strengths) || (sections ? reviewFieldAsText(sections.Strengths ?? sections.strengths) : '');
+  const weaknesses = reviewFieldAsText(r.weaknesses) || (sections ? reviewFieldAsText(sections.Weaknesses ?? sections.weaknesses) : '');
+  const parts = [];
+  for (const k of ['summary', 'strengths', 'weaknesses', 'questions']) {
+    const t = reviewFieldAsText(r[k]);
+    if (t.trim()) parts.push(t.trim());
+  }
+  if (sections) {
+    for (const v of Object.values(sections)) {
+      const t = reviewFieldAsText(v);
+      if (t.trim()) parts.push(t.trim());
+    }
+  }
+  const joined = parts.join('\n\n');
+  const raw = reviewFieldAsText(r.text) || reviewFieldAsText(r.body) || '';
+  const cleanedRaw = raw.replace(REVIEW_HEADER_LINE_RE, '').trim();
+  let prose = cleanedRaw.length > joined.length + 40 ? cleanedRaw : (joined || cleanedRaw);
+  if (!prose && r.mathGateBallot && Array.isArray(r.mathGateBallot.findings)) {
+    const fParts = [];
+    for (const f of r.mathGateBallot.findings) {
+      if (f && typeof f === 'object') {
+        if (typeof f.evidenceAnchor === 'string') fParts.push(f.evidenceAnchor);
+        if (typeof f.summary === 'string') fParts.push(f.summary);
+        if (typeof f.remediation === 'string') fParts.push(f.remediation);
+      }
+    }
+    if (typeof r.mathGateBallot.flipIf === 'string') fParts.push(r.mathGateBallot.flipIf);
+    prose = fParts.join(' ').trim();
+  }
+  return { prose, strengths, weaknesses };
+}
+
+function countReviewMatches(re, text) {
+  re.lastIndex = 0;
+  let n = 0;
+  while (re.exec(text) !== null) {
+    n += 1;
+    if (n > 5000) break;
+  }
+  re.lastIndex = 0;
+  return n;
+}
+
+function countUniqueReviewMatches(re, text, limit = 2000) {
+  const set = new Set();
+  re.lastIndex = 0;
+  let m;
+  let guard = 0;
+  while ((m = re.exec(text)) !== null) {
+    guard += 1;
+    if (guard > limit) break;
+    if (m[0].length === 0) {
+      re.lastIndex += 1;
+      continue;
+    }
+    set.add(m[0].toLowerCase().replace(/\s+/g, ' ').trim());
+  }
+  re.lastIndex = 0;
+  return set.size;
+}
+
+export function extractSlopFeatures(reviewInput) {
+  const { prose, strengths, weaknesses } = normalizeReviewInputForSlop(reviewInput);
+  const text = String(prose || '').slice(0, 60000);
+  const lower = text.toLowerCase();
+  const tokens = lower.match(REVIEW_WORD_RE) || [];
+  const wordCount = tokens.length;
+
+  const t1Families = new Map();
+  let t1Occ = 0;
+  let t2Count = 0;
+  for (const t of tokens) {
+    const fam = REVIEW_TIER1_TOKEN_TO_FAMILY.get(t);
+    if (fam) {
+      t1Occ += 1;
+      t1Families.set(fam, (t1Families.get(fam) || 0) + 1);
+    }
+    if (REVIEW_TIER2_SET.has(t)) t2Count += 1;
+  }
+
+  const phraseHits = new Map();
+  REVIEW_PHRASE_RE.lastIndex = 0;
+  let m;
+  let guard = 0;
+  while ((m = REVIEW_PHRASE_RE.exec(text)) !== null) {
+    guard += 1;
+    if (guard > 5000) break;
+    if (m[0].length === 0) {
+      REVIEW_PHRASE_RE.lastIndex += 1;
+      continue;
+    }
+    const groups = m.groups || {};
+    for (const [id] of TIER1_REVIEW_PHRASES) {
+      if (groups[id] !== undefined) {
+        phraseHits.set(id, (phraseHits.get(id) || 0) + 1);
+        break;
+      }
+    }
+  }
+  REVIEW_PHRASE_RE.lastIndex = 0;
+
+  const boldBullets = countReviewMatches(REVIEW_BOLD_LEAD_BULLET_RE, text);
+  const unicodeEmDashes = countReviewMatches(REVIEW_UNICODE_EM_DASH_RE, text);
+  const connectiveStack = countReviewMatches(REVIEW_CONNECTIVE_RE, text);
+  const genericFiller = countReviewMatches(REVIEW_GENERIC_FILLER_RE, text);
+
+  // Deduplicated unique anchors across all anchor types (defeats copy-paste spam padding)
+  const uniqueStructCount = countUniqueReviewMatches(REVIEW_ANCHOR_STRUCT_RE, text, 2000);
+  const quantCount = countReviewMatches(REVIEW_ANCHOR_QUANT_RE, text);
+  const mathCount = countUniqueReviewMatches(REVIEW_ANCHOR_MATH_RE, text, 2000);
+  const quoteCount = countUniqueReviewMatches(REVIEW_ANCHOR_QUOTE_RE, text, 2000);
+  const citeCount = countUniqueReviewMatches(REVIEW_ANCHOR_CITE_RE, text, 2000);
+  const paperAnchors = uniqueStructCount + Math.min(mathCount, 6) + Math.min(quoteCount, 4) + Math.min(citeCount, 4);
+
+  let symmetricTemplate = false;
+  const s = String(strengths || '');
+  const w = String(weaknesses || '');
+  if (s.trim() && w.trim()) {
+    const sb = countReviewMatches(REVIEW_BOLD_LEAD_BULLET_RE, s);
+    const wb = countReviewMatches(REVIEW_BOLD_LEAD_BULLET_RE, w);
+    const ns = countReviewMatches(REVIEW_ANY_BULLET_RE, s);
+    const nw = countReviewMatches(REVIEW_ANY_BULLET_RE, w);
+    symmetricTemplate = (sb >= 2 && wb >= 2 && Math.abs(sb - wb) <= 1) || (ns >= 3 && ns <= 6 && ns === nw && sb + wb >= 2);
+  }
+
+  return {
+    wordCount,
+    tier1DistinctFamilies: t1Families.size,
+    tier1Occurrences: t1Occ,
+    tier1Hits: [...t1Families.keys()],
+    phraseDistinct: phraseHits.size,
+    phraseHits: [...phraseHits.keys()],
+    tier2Count: t2Count,
+    tier2Per1k: wordCount > 0 ? (t2Count * 1000) / wordCount : 0,
+    boldBullets,
+    unicodeEmDashes,
+    symmetricTemplate,
+    connectiveStack,
+    genericFiller,
+    uniqueStructuralAnchors: uniqueStructCount,
+    quantCount,
+    mathCount,
+    quoteCount,
+    citeCount,
+    paperAnchors,
+  };
+}
+
+function computeReviewSlopScore(f, W = DEFAULT_SLOP_WEIGHTS) {
+  const lexical = W.tier1PerDistinctFamily * Math.min(f.tier1DistinctFamilies, W.tier1DistinctCap)
+    + W.tier1PerRepeat * Math.min(Math.max(0, f.tier1Occurrences - f.tier1DistinctFamilies), W.tier1RepeatCap)
+    + W.phrasePerDistinct * Math.min(f.phraseDistinct, W.phraseDistinctCap);
+  const tier2 = f.tier2Count >= W.tier2MinCount
+    ? Math.min(W.tier2Cap, Math.max(0, (f.tier2Per1k - W.tier2ExcessBasePer1k) * W.tier2PointsPerUnitExcess))
+    : 0;
+  const boldPts = f.boldBullets >= W.boldBulletHighMin
+    ? W.boldBulletHighPoints
+    : (f.boldBullets >= W.boldBulletMin ? W.boldBulletPoints : 0);
+  const emPts = (f.unicodeEmDashes || 0) >= W.unicodeEmDashHighMin
+    ? W.unicodeEmDashHighPoints
+    : ((f.unicodeEmDashes || 0) >= W.unicodeEmDashMin ? W.unicodeEmDashPoints : 0);
+  const hasEmStructSynergy = ((f.unicodeEmDashes || 0) >= 2 && f.boldBullets >= 3)
+    || ((f.unicodeEmDashes || 0) >= 3 && (f.boldBullets >= 2 || f.symmetricTemplate || f.tier1DistinctFamilies >= 1 || f.phraseDistinct >= 1));
+  const template = boldPts
+    + emPts
+    + (f.symmetricTemplate ? W.symmetricTemplatePoints : 0)
+    + (hasEmStructSynergy ? W.emDashStructSynergyPoints : 0)
+    + (f.connectiveStack >= W.connectiveStackMin ? W.connectiveStackPoints : 0);
+  const generic = W.genericFillerPerHit * Math.min(f.genericFiller, W.genericFillerCap);
+  const anchorDeficit = (f.paperAnchors === 0 && f.wordCount >= W.anchorDeficitMinWords) ? W.anchorDeficitPoints : 0;
+
+  let specificityMultiplier = 1;
+  if (f.paperAnchors >= W.specificityStrongAnchors) specificityMultiplier = W.specificityStrongMultiplier;
+  else if (f.paperAnchors >= W.specificityModerateAnchors) specificityMultiplier = W.specificityModerateMultiplier;
+
+  // Apply specificity guardrail across lexical, tier-2, and structural/formatting scores so
+  // thorough human reviewers citing many sections/tables/equations stay protected across all eras.
+  const guardedCore = (lexical + tier2 + template) * specificityMultiplier;
+  const raw = guardedCore + generic + anchorDeficit;
+  const score = Math.max(0, Math.min(100, Math.round(raw)));
+  return {
+    score,
+    components: {
+      lexicalSlopScore: Math.round(lexical * 100) / 100,
+      tier2DriftScore: Math.round(tier2 * 100) / 100,
+      templateSymmetryScore: template,
+      genericCritiqueRatioScore: generic,
+      anchorDeficitScore: anchorDeficit,
+      specificityDiscount: Math.round((1 - specificityMultiplier) * 100) / 100,
+    },
+    substantiatedGuardrailApplied: specificityMultiplier < 1 && (lexical + tier2 + template) > 0,
+  };
+}
+
+/**
+ * Deterministic, zero-dependency, linear-time O(N) AI-slop scorer for peer reviews (0..100).
+ * Accepts raw review text, an OpenReview/ICLR review record, or an AreaChair BlindSeatBallot.
+ * Never throws on malformed/null/empty inputs.
+ */
+export function scoreReviewAiSlop(reviewInput, opts = {}) {
+  const customWeights = opts && typeof opts === 'object' && opts.weights && typeof opts.weights === 'object'
+    ? opts.weights
+    : null;
+  const W = customWeights ? { ...DEFAULT_SLOP_WEIGHTS, ...customWeights } : DEFAULT_SLOP_WEIGHTS;
+  const flagThreshold = Number.isFinite(opts?.flagThreshold) ? opts.flagThreshold : W.flagThreshold;
+  let f;
+  try {
+    f = extractSlopFeatures(reviewInput);
+  } catch {
+    f = null;
+  }
+  if (!f || f.wordCount === 0) {
+    return {
+      schemaVersion: SLOP_SCHEMA_VERSION,
+      score: 0,
+      normalizedScore: 0,
+      riskBand: 'LOW',
+      flagged: false,
+      calibratedFprTarget: 0.02,
+      calibrationVersion: SLOP_CALIBRATION_VERSION,
+      wordCount: 0,
+      components: {
+        lexicalSlopScore: 0,
+        tier2DriftScore: 0,
+        templateSymmetryScore: 0,
+        genericCritiqueRatioScore: 0,
+        anchorDeficitScore: 0,
+        specificityDiscount: 0,
+      },
+      signals: {
+        tier1ReviewMarkerHits: [],
+        tier1MarkerRatePer1k: 0,
+        phraseTemplateHits: [],
+        genericFillerCritiqueHits: 0,
+        symmetricalTemplateDetected: false,
+        boldLeadBulletCount: 0,
+        unicodeEmDashCount: 0,
+        uniqueStructuralAnchors: 0,
+        paperSpecificAnchorCount: 0,
+        quantitativeCitationCount: 0,
+        substantiatedGuardrailApplied: false,
+      },
+      summary: 'Empty or non-text review input.',
+    };
+  }
+  const res = computeReviewSlopScore(f, W);
+  const flagged = res.score >= flagThreshold && f.wordCount >= W.minWordsForFlag;
+  const riskBand = flagged ? 'HIGH_AI_SLOP' : (res.score >= W.moderateThreshold ? 'MODERATE' : 'LOW');
+  return {
+    schemaVersion: SLOP_SCHEMA_VERSION,
+    score: res.score,
+    normalizedScore: res.score / 100,
+    riskBand,
+    flagged,
+    calibratedFprTarget: 0.02,
+    calibrationVersion: SLOP_CALIBRATION_VERSION,
+    wordCount: f.wordCount,
+    components: res.components,
+    signals: {
+      tier1ReviewMarkerHits: f.tier1Hits,
+      tier1MarkerRatePer1k: Math.round(((f.tier1Occurrences * 1000) / f.wordCount) * 100) / 100,
+      phraseTemplateHits: f.phraseHits,
+      genericFillerCritiqueHits: f.genericFiller,
+      symmetricalTemplateDetected: f.symmetricTemplate,
+      boldLeadBulletCount: f.boldBullets,
+      unicodeEmDashCount: f.unicodeEmDashes || 0,
+      uniqueStructuralAnchors: f.uniqueStructuralAnchors,
+      paperSpecificAnchorCount: f.paperAnchors,
+      quantitativeCitationCount: f.quantCount + f.mathCount,
+      substantiatedGuardrailApplied: res.substantiatedGuardrailApplied,
+    },
+    summary: `AI-slop score ${res.score}/100 (${riskBand}): ${f.tier1Hits.length} tier-1 marker families, ${f.phraseHits.length} template phrases, ${f.paperAnchors} paper-specific anchors.`,
   };
 }

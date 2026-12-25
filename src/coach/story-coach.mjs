@@ -94,6 +94,253 @@ const SUBFIELD_RHETORICAL_PROFILES = Object.freeze({
   },
 });
 
+// Empirical opening-move calibration across 9-year stratified ICLR 2018-2026 decided submissions
+// (n=33,264 decided papers across 43,360 zero-overlap strat_dev + strat_val papers; zero Test leakage).
+const OPENING_MOVE_EMPIRICAL = Object.freeze({
+  direct_contribution_we: Object.freeze({ devAcceptLift: 1.05, valAcceptLift: 1.08, valOralSpotLift: 1.23, note: 'Top-performing opening across 9-year ICLR 2018-2026 (+8% Val accept lift, +23% Val Oral/Spotlight lift).' }),
+  problem_gap_hook: Object.freeze({ devAcceptLift: 1.01, valAcceptLift: 1.01, valOralSpotLift: 0.97, note: 'Solid opening when grounded in a specific failure case and quantified stakes.' }),
+  neutral_domain_setup: Object.freeze({ devAcceptLift: 0.99, valAcceptLift: 0.97, valOralSpotLift: 1.02, note: 'Baseline neutral setup; tighten sentence 1 toward concrete technical stakes.' }),
+  broad_background_trend: Object.freeze({ devAcceptLift: 1.01, valAcceptLift: 1.07, valOralSpotLift: 0.57, note: 'Macro trend openings ("In recent years...") suffer a -9% Dev / -43% Val Oral/Spotlight penalty (0.566x).' }),
+  system_artifact_named: Object.freeze({ devAcceptLift: 0.97, valAcceptLift: 0.94, valOralSpotLift: 1.33, note: 'Strong Oral/Spotlight signal (+33% Val OS/P lift) for systems/SE artifacts; pair immediately with the concrete bottleneck solved.' }),
+  formal_definition_context: Object.freeze({ devAcceptLift: 1.13, valAcceptLift: 1.27, valOralSpotLift: 1.00, note: 'Effective for theory papers (+27% Val accept lift) when paired with crisp main theorem bounds.' }),
+});
+
+const ORAL_SPOTLIGHT_TIER_THRESHOLDS = Object.freeze({
+  ORAL_SPOTLIGHT_CONTENDER: 80,
+  POSTER_COMPETITIVE: 60,
+  BORDERLINE_RISK: 42,
+});
+
+// Negation guards prevent false credit on "we do not include ablations" or "limitations are left for future work"
+const NEGATED_ABLATION_RE = /\b(?:no|not|without|lack(?:s|ing)?|omit(?:s|ted|ting)?|skip(?:s|ped|ping)?|defer(?:s|red|ring)?)\s+(?:\w+\s+){0,3}ablation/i;
+const POSITIVE_ABLATION_RE = /\b(?:ablation|ablat(?:e|ed|ing)|component\s+analysis|w\/o\s+|without\s+the\s+[a-z]+\s+(?:module|loss|term|branch))\b/i;
+const NEGATED_LIMITATION_ONLY_RE = /\b(?:limitations?\s+(?:are|is)\s+(?:left|deferred)\s+(?:for|to)\s+future\s+work|we\s+do\s+not\s+discuss\s+limitations?)\b/i;
+
+function hasPositiveAblations(text) {
+  const s = String(text || '');
+  if (!POSITIVE_ABLATION_RE.test(s)) return false;
+  const sentences = s.split(/(?<=[.!?])\s+|\n+/);
+  return sentences.some((sent) => POSITIVE_ABLATION_RE.test(sent) && !NEGATED_ABLATION_RE.test(sent));
+}
+
+function hasSubstantiveLimitations(text) {
+  const s = String(text || '');
+  const limRe = /\b(?:limitations?|threats?\s+to\s+validity|failure\s+(?:modes?|cases?|regimes?)|degrades?\s+(?:when|by|under)|overhead\s+of\s+\d|assumes?\s+(?:that|uniform|reliable)|trade[- ]?offs?|negative\s+transfer|out\s+of\s+scope)\b/i;
+  if (!limRe.test(s)) return false;
+  const sentences = s.split(/(?<=[.!?])\s+|\n+/);
+  return sentences.some((sent) => limRe.test(sent) && !NEGATED_LIMITATION_ONLY_RE.test(sent));
+}
+
+function evaluateChampionTriggerStructured(trigger, ctx) {
+  const low = String(trigger || '').toLowerCase();
+  const { fullProse, rawFull, hasAbl, hasVar, hasLim, hasTheory, hasEmpirics, hasAnonRepro, hasBroadEval, hasCrispGap } = ctx;
+  let evidenced = false;
+  let partial = false;
+
+  if (/theory|proof|formal|bound|principled|theorem|synergy/.test(low)) {
+    evidenced = hasTheory && hasEmpirics;
+    partial = hasTheory || hasEmpirics;
+  } else if (/ablation|control|diagnos|isolate|mechanis/.test(low)) {
+    evidenced = hasAbl && hasVar;
+    partial = hasAbl || hasVar;
+  } else if (/limitation|honest|failure|negative|boundar|trade[- ]?off/.test(low)) {
+    evidenced = hasLim;
+    partial = /\bfuture\s+work\b/i.test(fullProse);
+  } else if (/reproduc|artifact|open|code|replicat/.test(low)) {
+    evidenced = hasAnonRepro;
+    partial = /\bhyperparameter|implementation\s+details?\b/i.test(fullProse);
+  } else if (/general|broad|multi[- ]?(?:dataset|benchmark|workload|domain)|real[- ]world|scale/.test(low)) {
+    evidenced = hasBroadEval;
+    partial = /\bbenchmark|dataset|workload|trace\b/i.test(fullProse);
+  } else if (/insight|novel|surpris|elegance|simple|falsifiable|problem|framing|gap/.test(low)) {
+    evidenced = hasCrispGap && /\b(?:key\s+insight|core\s+insight|central\s+insight|surprising|counterintuitive|we\s+(?:propose|design|prove|show))\b/i.test(fullProse);
+    partial = hasCrispGap;
+  } else if (/gain|sota|outperform|speedup|latency|accuracy|improv/.test(low)) {
+    const nums = (fullProse.match(/(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:%|x|×|pp|ms|s|f1|auc|ndcg|psnr)(?![A-Za-z0-9_])/gi) || []).length;
+    evidenced = nums >= 3 && /\b(?:outperform|improv|reduc|lower|faster|speedup|gain|cuts?)\b/i.test(fullProse);
+    partial = nums >= 1;
+  } else {
+    const words = low.match(/[a-z]{5,}/g) || [];
+    const hitCount = words.filter((w) => fullProse.toLowerCase().includes(w)).length;
+    const coverage = words.length > 0 ? hitCount / words.length : 0;
+    evidenced = coverage >= 0.5;
+    partial = coverage >= 0.25;
+  }
+
+  return {
+    trigger,
+    status: evidenced ? 'EVIDENCED' : partial ? 'PARTIAL' : 'OPPORTUNITY',
+    suggestion: evidenced
+      ? 'Reinforce this verified champion signal in the Abstract and Section 1 contribution bullets so an Area Chair or PC Champion can quote it directly.'
+      : `Explicitly substantiate this Champion signal with concrete evidence: ${trigger}`,
+  };
+}
+
+function buildOralSpotlightAudit({
+  abstractSec,
+  introSec,
+  evalSec,
+  fullProse,
+  rawFull,
+  detectedOpeningMove,
+  beatAudits,
+  subfieldMismatch,
+  baselineSubfield,
+}) {
+  const absIntroText = `${abstractSec?.text || ''}\n${introSec?.text || ''}`.trim() || fullProse.slice(0, 3000);
+  const absQuantCount = (absIntroText.match(/(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:%|x|×|pp|ms|s|gb|mb|kb|f1|auc|ece|ndcg|psnr|points?|fold|times)(?![A-Za-z0-9_])/gi) || []).length;
+  const hasAbl = hasPositiveAblations(fullProse);
+  const hasBaselines = /\b(?:baselines?|compared\s+(?:with|against)|state[- ]of[- ]the[- ]art|sota|outperforms?|prior\s+(?:methods?|file\s+systems?|systems?|work)|ycsb|rocksdb|vllm|ext4|tpc-[ch])\b/i.test(fullProse);
+  const hasVar = /\b(?:\d+\s*(?:random\s+)?(?:seeds?|runs?|trials?|episodes?)|std\.?|standard\s+deviation|confidence\s+interval|error\s+bars?|±|\\pm|\+\/-|p\s*[<>=]\s*0?\.\d+|bootstrap|wilcoxon|t[- ]test)\b/i.test(rawFull);
+  const hasLim = hasSubstantiveLimitations(fullProse);
+  const hasTheory = /\b(?:theorem|lemma|proposition|corollary|proof|convergence\s+(?:rate|bound)|upper\s+bound|lower\s+bound|complexity\s+O\(|sample\s+complexity|guarantees?|crash[- ]consistent|lock[- ]free|linearizab|soundness|invariant)\b/i.test(rawFull);
+  const hasEmpirics = Boolean(evalSec) || (fullProse.match(/(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:%|x|×|ms|s|pp|f1|auc|ndcg|psnr|iops)(?![A-Za-z0-9_])/gi) || []).length >= 3;
+  const hasBroadEval = (fullProse.match(/\b(?:datasets?|benchmarks?|workloads?|traces?|environments?|tasks?|domains?)\b/gi) || []).length >= 3
+    && /\b(?:across\s+\d+|multiple\s+(?:datasets?|benchmarks?|workloads?|domains?)|real[- ]world|production\s+trace)\b/i.test(fullProse);
+  // Sanitized reproducibility cue: NEVER reward de-anonymized personal github.com links!
+  const hasDeanonGithub = /github\.com\/(?!anonymous\b)[A-Za-z0-9_-]+/i.test(rawFull);
+  const hasAnonRepro = (!hasDeanonGithub && /\b(?:anonymous\.4open\.science|anonymized\s+(?:code|repo|repository)|supplementary\s+(?:code|material)|replication\s+package|artifact|hyperparameters?|reproducib)\b/i.test(rawFull))
+    || /\b(?:hyperparameters?|learning\s+rate|batch\s+size|implementation\s+details?|hardware|gpu\s+hours?|compute\s+budget)\b/i.test(fullProse);
+  const hasCrispGap = beatAudits.some((b) => /gap|failure|diagnosis|tension|barrier|threat/i.test(b.beat) && b.status === 'STRONG')
+    || /\b(?:bottleneck|failure\s+(?:case|mode)|paradox|tension|breaks?\s+down|degrades?\s+by\s+\d|serialize|contention)\b/i.test(absIntroText);
+  const hasOverclaimBuzz = /\b(?:universally\s+(?:solves?|effective|superior)|completely\s+eliminates?|paradigm\s+shift|groundbreaking|revolutionary|unprecedented\s+breakthrough)\b/i.test(fullProse);
+  const figTabCount = (rawFull.match(/\\begin\{(?:figure|table)\*?\}|(?:^|\n)[ \t]*(?:Figure|Fig\.?|Table|Tab\.?)\s+\d+\s*[:.—–-]/gim) || []).length;
+
+  const openingCal = OPENING_MOVE_EMPIRICAL[detectedOpeningMove] || OPENING_MOVE_EMPIRICAL.neutral_domain_setup;
+  const openingStatus = detectedOpeningMove === 'broad_background_trend'
+    ? 'WEAK'
+    : (detectedOpeningMove === 'direct_contribution_we' || detectedOpeningMove === 'problem_gap_hook' || (baselineSubfield === 'theory' && detectedOpeningMove === 'formal_definition_context'))
+      ? 'STRONG'
+      : 'ADEQUATE';
+
+  const separators = [
+    {
+      id: 'opening_move_calibration',
+      label: 'Opening Move Calibration (Direct Contribution / Problem Hook)',
+      status: openingStatus,
+      manuscriptValue: detectedOpeningMove,
+      targetBenchmark: 'direct_contribution_we / problem_gap_hook',
+      empiricalLift: openingCal.valOralSpotLift,
+      weight: 10,
+      action: openingStatus === 'STRONG'
+        ? openingCal.note
+        : `Replace "${detectedOpeningMove}" opening ("In recent years..." suffers -43% Val OS/P lift) with a direct contribution or concrete technical failure hook.`,
+    },
+    {
+      id: 'problem_gap_sharpness',
+      label: 'Crisp Motivation & Prior-Work Failure Diagnosis',
+      status: hasCrispGap && absQuantCount >= 2 ? 'STRONG' : (hasCrispGap || absQuantCount >= 1) ? 'ADEQUATE' : 'MISSING',
+      manuscriptValue: absQuantCount,
+      targetBenchmark: '>=2 concrete stakes metrics + explicit prior failure',
+      empiricalLift: 1.84,
+      weight: 16,
+      action: 'Diagnose one concrete failure case of the strongest prior method with quantified stakes (weak motivation carries 1.84x Val reject lift, -0.96 pts across 9-year ICLR).',
+    },
+    {
+      id: 'theory_empirics_synergy',
+      label: 'Theory-Empirics Synergy & Conceptual Depth',
+      status: (hasTheory && hasEmpirics) ? 'STRONG' : (hasTheory || hasEmpirics) ? 'ADEQUATE' : 'MISSING',
+      manuscriptValue: hasTheory && hasEmpirics ? 'both' : (hasTheory ? 'theory_only' : (hasEmpirics ? 'empirics_only' : 'neither')),
+      targetBenchmark: 'Formal analysis/insight paired with decisive experiments',
+      empiricalLift: 2.16,
+      weight: 16,
+      action: 'Connect formal analysis/intuition tightly to experiments (Theory-Empirics Synergy carries 2.16x Oral/Poster lift; theory-empirics disconnect carries 1.65x-1.80x reject lift).',
+    },
+    {
+      id: 'controlled_ablations_baselines',
+      label: 'Controlled Ablations & Fair Strong Baselines',
+      status: (hasAbl && hasBaselines) ? 'STRONG' : (hasAbl || hasBaselines) ? 'ADEQUATE' : 'MISSING',
+      manuscriptValue: `${hasAbl ? 'ablations' : 'no-ablations'} / ${hasBaselines ? 'baselines' : 'no-baselines'}`,
+      targetBenchmark: 'Both controlled ablations + matched-compute baselines',
+      empiricalLift: 2.49,
+      weight: 18,
+      action: 'Include negation-safe controlled component ablations (2.49x champion lift) and fair recent baselines (missing baselines carry 1.72x-1.78x reject lift).',
+    },
+    {
+      id: 'statistical_rigor_variance',
+      label: 'Statistical Rigor (Multi-Seed Variance / CIs / p-Values)',
+      status: hasVar ? 'STRONG' : 'MISSING',
+      manuscriptValue: hasVar ? 'reported' : 'missing',
+      targetBenchmark: 'Multi-seed mean +/- std, CIs, or significance tests',
+      empiricalLift: 1.51,
+      weight: 12,
+      action: 'Report multi-seed variance, confidence intervals, or significance tests (missing statistical rigor climbed to 1.51x reject lift in ICLR 2026).',
+    },
+    {
+      id: 'honest_limitations_boundaries',
+      label: 'Candid Mechanistic Limitations & Failure Regimes',
+      status: hasLim ? 'STRONG' : 'MISSING',
+      manuscriptValue: hasLim ? 'present' : 'missing',
+      targetBenchmark: 'Concrete failure modes, overhead, or assumptions',
+      empiricalLift: 3.52,
+      weight: 12,
+      action: 'Add a concrete Limitations/Boundaries section naming exact failure regimes and compute/memory trade-offs (3.52x Oral/Spotlight champion trigger).',
+    },
+    {
+      id: 'reproducibility_evidence_density',
+      label: 'Reproducibility & Structural Evidence Density (Tables/Figs/Details)',
+      status: (hasAnonRepro && (figTabCount >= 2 || hasBroadEval)) ? 'STRONG' : (hasAnonRepro || figTabCount >= 1) ? 'ADEQUATE' : 'MISSING',
+      manuscriptValue: `tables_figs=${figTabCount}, repro=${hasAnonRepro ? 'yes' : 'no'}`,
+      targetBenchmark: 'Complete hyperparameters/anonymous artifact + >=2 clear tables/figures',
+      empiricalLift: 1.46,
+      weight: 10,
+      action: hasDeanonGithub
+        ? 'Replace de-anonymized GitHub URL with an anonymized artifact link and report complete hyperparameters/compute specs.'
+        : 'Ensure readable tables/figures (poor figures carry 2.31x Val reject lift) and full hyperparameter/artifact details.',
+    },
+    {
+      id: 'overclaim_discipline',
+      label: 'Claim-to-Evidence Discipline (Zero Hype Overclaiming)',
+      status: !hasOverclaimBuzz ? 'STRONG' : 'WEAK',
+      manuscriptValue: hasOverclaimBuzz ? 'overclaim_detected' : 'bounded',
+      targetBenchmark: 'Claims strictly bounded to tested regimes',
+      empiricalLift: 1.47,
+      weight: 6,
+      action: 'Remove universal superlatives and bind every claim to tested datasets, workloads, or theorem assumptions (overclaiming carries 1.47x Val reject lift).',
+    },
+  ];
+
+  let score = 0;
+  for (const sep of separators) {
+    const mult = sep.status === 'STRONG' ? 1.0 : sep.status === 'ADEQUATE' ? 0.55 : sep.status === 'WEAK' ? 0.25 : 0.0;
+    score += sep.weight * mult;
+  }
+  if (subfieldMismatch?.detected) {
+    score -= subfieldMismatch.severity === 'HIGH' ? 18 : 10;
+  }
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  const predictedNarrativeTier = score >= ORAL_SPOTLIGHT_TIER_THRESHOLDS.ORAL_SPOTLIGHT_CONTENDER
+    ? 'ORAL_SPOTLIGHT_CONTENDER'
+    : score >= ORAL_SPOTLIGHT_TIER_THRESHOLDS.POSTER_COMPETITIVE
+      ? 'POSTER_COMPETITIVE'
+      : score >= ORAL_SPOTLIGHT_TIER_THRESHOLDS.BORDERLINE_RISK
+        ? 'BORDERLINE_RISK'
+        : 'HIGH_REJECT_RISK';
+
+  const missingOralPillars = separators
+    .filter((s) => s.status !== 'STRONG')
+    .sort((a, b) => b.empiricalLift - a.empiricalLift)
+    .slice(0, 4)
+    .map((s) => `${s.label}: ${s.action}`);
+
+  const borderlineRiskDrivers = separators
+    .filter((s) => s.status === 'MISSING' || s.status === 'WEAK')
+    .map((s) => `[${s.id}] ${s.action}`);
+
+  return {
+    score,
+    predictedNarrativeTier,
+    tierThresholds: ORAL_SPOTLIGHT_TIER_THRESHOLDS,
+    calibrationSource: 'iclr-2018-2026-stratified-paper-anatomy (n=43,360 papers, 126,998 reviews, 424 test-disjoint PDFs)',
+    honestScopeNote: 'Structural narrative signals catch under-documented drafts ($0 full-text 9-year Val AUROC 0.630); true Oral/Spotlight vs Poster separation depends on blind peer-review Contribution (d=1.03 Val OS/P, #1 in 5/5 subscore years) and Soundness.',
+    separators,
+    missingOralPillars,
+    borderlineRiskDrivers,
+    signalsContext: { hasAbl, hasVar, hasLim, hasTheory, hasEmpirics, hasAnonRepro, hasBroadEval, hasCrispGap },
+  };
+}
+
 const CANONICAL_BEATS = Object.freeze([
   'Opening Move & Concrete Stakes',
   'Concrete Failure Case / Gap Diagnosis',
@@ -413,11 +660,11 @@ function checkTriggerAgainstText(triggerText, fullProse, rawFull, venueSpec) {
     return { triggered: !ok, reason: ok ? 'Variance/statistical reporting signals found.' : 'No multi-seed variance, error bars, or statistical significance indicators found.' };
   }
   if (/ablation|kitchen[- ]sink|isolate/.test(t)) {
-    const ok = /\b(?:ablation|ablat(?:e|ed|ing)|component\s+analysis|w\/o\s+)\b/i.test(fullProse);
-    return { triggered: !ok, reason: ok ? 'Ablation analysis signals present.' : 'No ablation study isolating component contributions detected.' };
+    const ok = hasPositiveAblations(fullProse);
+    return { triggered: !ok, reason: ok ? 'Ablation analysis signals present.' : 'No controlled ablation study isolating component contributions detected.' };
   }
   if (/limitation|ethics|disclosure|checklist|threats?\s+to\s+validity/.test(t)) {
-    const ok = /\b(?:limitations?|threats?\s+to\s+validity|analytical\s+boundar|boundaries\s*(?:&|and)\s*future\s+work|impact\s+statement|ethical\s+considerations?|ethics|responsible\s+disclosure|irb)\b/i.test(fullProse);
+    const ok = hasSubstantiveLimitations(fullProse) || /\b(?:ethical\s+considerations?|ethics|responsible\s+disclosure|irb|impact\s+statement)\b/i.test(fullProse);
     return { triggered: !ok, reason: ok ? 'Limitations/Ethics/Threats/Boundary signals present.' : 'Missing explicit Limitations, Ethics, or Threats to Validity discussion.' };
   }
   if (/synthetic[- ]only|microbenchmark|real[- ]world\s+workload|production\s+trace/.test(t)) {
@@ -850,25 +1097,32 @@ export function analyzeStorytelling(manuscript, venueSpec = null, opts = {}) {
     return { id: chk.id, label: chk.label, present };
   });
 
-  // 4. Audit championTriggers
+  // 4. Oral/Spotlight calibrated structural audit + structured championTriggers (replaces naive word overlap)
+  const oralSpotlightAudit = buildOralSpotlightAudit({
+    abstractSec,
+    introSec,
+    evalSec,
+    fullProse,
+    rawFull,
+    detectedOpeningMove,
+    beatAudits,
+    subfieldMismatch: null,
+    baselineSubfield,
+  });
+
   const rawChampionTriggers = Array.isArray(venueSpec?.communityCulture?.championTriggers)
     ? venueSpec.communityCulture.championTriggers
     : [
       'Clean, falsifiable core insight backed by decisive controls and ablations',
       'Honest failure-mode analysis and open reproducible artifact',
     ];
-  const championTriggerAudit = rawChampionTriggers.map((trigger) => {
-    const words = trigger.toLowerCase().match(/[a-z]{5,}/g) || [];
-    const hitCount = words.filter((w) => fullProse.toLowerCase().includes(w)).length;
-    const coverage = words.length > 0 ? hitCount / words.length : 0;
-    return {
-      trigger,
-      status: coverage >= 0.45 ? 'EVIDENCED' : coverage >= 0.2 ? 'PARTIAL' : 'OPPORTUNITY',
-      suggestion: coverage >= 0.45
-        ? 'Reinforce this signal in the Abstract and Section 1 contribution summary so a PC Champion can cite it directly.'
-        : `Explicitly build this Champion signal into your narrative: ${trigger}`,
-    };
-  });
+  const championTriggerAudit = rawChampionTriggers.map((trigger) =>
+    evaluateChampionTriggerStructured(trigger, {
+      fullProse,
+      rawFull,
+      ...oralSpotlightAudit.signalsContext,
+    }),
+  );
 
   // 5. Subfield-mismatched storytelling detector across all 10 rhetorical profiles
   const subfieldScores = {};
@@ -1040,6 +1294,28 @@ export function analyzeStorytelling(manuscript, venueSpec = null, opts = {}) {
     ballots: opts?.ballots || [],
   });
 
+  // Finalize oralSpotlightAudit with subfieldMismatch penalty applied & strip internal helper context
+  const finalOralSpotlightAudit = (() => {
+    const adjusted = subfieldMismatch.detected
+      ? Math.max(0, oralSpotlightAudit.score - (subfieldMismatch.severity === 'HIGH' ? 18 : 10))
+      : oralSpotlightAudit.score;
+    const tier = adjusted >= ORAL_SPOTLIGHT_TIER_THRESHOLDS.ORAL_SPOTLIGHT_CONTENDER
+      ? 'ORAL_SPOTLIGHT_CONTENDER'
+      : adjusted >= ORAL_SPOTLIGHT_TIER_THRESHOLDS.POSTER_COMPETITIVE
+        ? 'POSTER_COMPETITIVE'
+        : adjusted >= ORAL_SPOTLIGHT_TIER_THRESHOLDS.BORDERLINE_RISK
+          ? 'BORDERLINE_RISK'
+          : 'HIGH_REJECT_RISK';
+    const { signalsContext: _unused, ...cleanAudit } = oralSpotlightAudit;
+    return {
+      ...cleanAudit,
+      score: adjusted,
+      predictedNarrativeTier: tier,
+    };
+  })();
+
+  const openingEmpirical = OPENING_MOVE_EMPIRICAL[detectedOpeningMove] || OPENING_MOVE_EMPIRICAL.neutral_domain_setup;
+
   return {
     schemaVersion: '1.0.0',
     venueId,
@@ -1048,12 +1324,16 @@ export function analyzeStorytelling(manuscript, venueSpec = null, opts = {}) {
     baselineSubfield,
     overallNarrativeScore,
     readinessBand,
+    oralSpotlightAudit: finalOralSpotlightAudit,
     currentStoryArc,
     storyRewritePlan,
     openingMoveAudit: {
       detectedMove: detectedOpeningMove,
       preferredMoves: targetProfile.preferredOpenings,
       fitsVenueNorms: openingFitsVenue,
+      empiricalAcceptLift: openingEmpirical.valAcceptLift,
+      empiricalOralSpotLift: openingEmpirical.valOralSpotLift,
+      empiricalNote: openingEmpirical.note,
       venueOpeningAdvice: venueSpec?.communityCulture?.storytellingArc?.openingMove || null,
       firstSentenceExcerpt: firstSentence.slice(0, 220),
     },

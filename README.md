@@ -1,26 +1,27 @@
 <div align="center">
   <img src="assets/logo.svg" alt="AreaChair logo" width="96" height="96" />
   <h1>AreaChair</h1>
-  <p><strong>Empirical CS CORE A/A* peer-review simulator, governed dual-mode roundtable, un-overridable Area Chair math gate, and pre-2023 human-voice coach — in zero-dependency Node.js.</strong></p>
+  <p><strong>Empirical CS CORE A/A* peer-review simulator, bad-reviewer denoising &amp; calibrated Area Chair math gate (validated across 54,195 ICLR 2018–2026 papers), governed dual-mode roundtable, and pre-2023 De-AI coach — in zero-dependency Node.js.</strong></p>
 
   <p>
     <a href="https://github.com/KennyMcSimpson/AreaChair/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KennyMcSimpson/AreaChair/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-b85a3a?style=flat-square" alt="Version 0.1.0" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.0-8c1b13?style=flat-square" alt="Version 0.3.0" /></a>
     <a href="#52-core-aa-venues-across-all-9-cs-subfields"><img src="https://img.shields.io/badge/venues-52%20CORE%20A%2FA*-181715?style=flat-square" alt="52 CORE A/A* Venues" /></a>
-    <a href="docs/METHODOLOGY.md"><img src="https://img.shields.io/badge/corpus-656%20Pre--2023%20CS%20Papers-3b5998?style=flat-square" alt="656 Pre-2023 CS Papers" /></a>
-    <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0%20npm%20deps-266948?style=flat-square" alt="0 Dependencies" /></a>
-    <a href="test/"><img src="https://img.shields.io/badge/tests-87%20passing-266948?style=flat-square" alt="87 Passing Tests" /></a>
+    <a href="docs/ICLR-BENCHMARK.md"><img src="https://img.shields.io/badge/ICLR%202018--2026-54%2C195%20Papers%20%7C%200.941%20AUROC-1b5e9c?style=flat-square" alt="ICLR 2018-2026 Benchmark" /></a>
+    <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0%20npm%20deps-1f6f43?style=flat-square" alt="0 Dependencies" /></a>
+    <a href="test/"><img src="https://img.shields.io/badge/tests-134%20passing-1f6f43?style=flat-square" alt="134 Passing Tests" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-57534c?style=flat-square" alt="MIT License" /></a>
   </p>
 
   <p>
     <a href="#10-second-zero-key-quickstart">Quickstart</a> &middot;
     <a href="#why-areachair">Comparison</a> &middot;
+    <a href="#multi-year-iclr-20182026-held-out-benchmark">ICLR Benchmark</a> &middot;
     <a href="#grounded-in-real-data-not-prompt-vibes">Empirical Data</a> &middot;
     <a href="#52-core-aa-venues-across-all-9-cs-subfields">52 Venues</a> &middot;
     <a href="#dual-mode-mini-roundtable--ac-math-gate">Roundtable &amp; Math Gate</a> &middot;
     <a href="#de-ai-myth-vs-evidence-audit">De-AI Audit</a> &middot;
-    <a href="#6-skill-agent-workflow-suite">Agent Skills</a> &middot;
+    <a href="docs/ICLR-BENCHMARK.md">Full Benchmark Report</a> &middot;
     <a href="docs/METHODOLOGY.md">Methodology</a>
   </p>
 </div>
@@ -63,6 +64,12 @@ node bin/areachair.mjs review ./paper.tex --venue iclr --tier standard --roundta
 
 # 7. Seat your actual coding agents around one local peer-review table (Mode A: JOIN.md + thin MCP)
 node bin/areachair.mjs roundtable init --paper ./paper.tex --venue ieee-sp --room ./ac-room
+
+# 8. Reproduce dual-regime multi-year ICLR benchmark (All Reviewers vs Clean Consensus + 95% CIs)
+node bin/areachair.mjs bench --input ./strat_test.jsonl --denoise --bootstrap 1000
+
+# 9. Build a zero-dependency standalone Windows desktop executable (custom crimson icon)
+node scripts/build-exe.mjs
 ```
 
 ---
@@ -83,6 +90,29 @@ Most AI paper-review tools either act as polite single-prompt cheerleaders, leak
 | **`$0` Local Preflight (`statcheck` + Code Leak)** | **10 check families, 100% in-memory archive ingest** | No | Basic ledger + LaTeX patcher | No | No | No (cloud upload) |
 | **Empirical Pre-2023 CS De-AI Baseline** | **656 pre-2023 + 424 post-2023 CS papers + Tier-D block** | Qualitative voice guide (no CS corpus stats) | No | No | No | No |
 | **Typical Cost / Confidentiality** | **`$0` local / `<$0.25` BYOK (5 USD caps); 100% local** | Host LLM tokens | High token burn (6.76M avg) | Cloud API / GPU | Cloud API | **Unpublished PDF uploaded to cloud** |
+
+---
+
+## Multi-Year ICLR 2018–2026 Held-Out Benchmark
+
+Evaluated **once** on a cryptographically sealed, cluster-atomic `20%` per-year-stratified held-out split (`10,835` papers / `39,778` reviews across ICLR `2018–2026`, `0` cross-split entity overlap; `8,311` adjudicated Accept/Reject papers; `1,000`-resample bootstrap `95%` CIs). Full tables, year-by-year breakdowns, calibration bins, and failure counterexamples live in **[`docs/ICLR-BENCHMARK.md`](docs/ICLR-BENCHMARK.md)**.
+
+| Method (Sealed Held-Out `N = 8,311`) | Overall AUROC (`95%` CI) | F1 | Balanced Acc | Borderline (`spread >= 2`) Acc | Hard Borderline `[5, 6.5]` AUROC | Brier / ECE-10 |
+|---|---:|---:|---:|---:|---:|---:|
+| `raw_mean` | `0.8946` `[0.8881, 0.9015]` | `0.7726` | `81.20%` | `82.52%` | `0.7471` | n/a |
+| `conf_weighted_mean` | `0.8954` `[0.8889, 0.9021]` | `0.7641` | `80.46%` | `82.02%` | `0.7509` | n/a |
+| `median` | `0.8705` `[0.8632, 0.8778]` | `0.7872` | `82.46%` | `82.85%` | `0.7074` | n/a |
+| `trimmed_mean` | `0.8851` `[0.8781, 0.8926]` | `0.7857` | `82.34%` | `83.57%` | `0.7296` | n/a |
+| `AreaChair v0.2.0` (frozen baseline) | `0.8984` `[0.8920, 0.9055]` | `0.7180` | `77.66%` | `80.20%` | `0.7668` | n/a |
+| `AreaChair v0.3.0` (no-denoise ablation) | `0.9363` `[0.9311, 0.9412]` | `0.8195` | `85.14%` | `85.53%` | `0.8628` | `0.0988 / 0.0163` |
+| **`AreaChair v0.3.0` (Quality-Weighted)** | **`0.9410`** `[0.9361, 0.9457]` | **`0.8315`** | **`86.08%`** | **`86.87%`** | **`0.8741`** | **`0.0940 / 0.0145`** |
+
+- **Wins 9/9 Consecutive Held-Out Years (`2018–2026`)**: Beats `raw_mean`, `conf_weighted_mean`, and `v0.2.0` in every single year (`p = 0.001998` paired bootstrap; McNemar `p < 1e-38`); achieves **4-Tier Acc `82.55%` / QWK `0.7531` / Highlight-vs-Poster AUROC `0.9014`**.
+- **ICLR 2026 `{0,2,4,6,8,10}` Scale Wind-Shift**: Pure-past (`2018–2024`) calibration drops to `73.23%` Acc / `0.1808` ECE on sealed ICLR 2026 (`n = 2,742`), while AreaChair v0.3.0's scale-harmonized 9-year gate holds **`82.46%` Acc (`+9.23 pp`), `0.7776` F1 (`+27.36 pp`), and `0.0208` ECE (`8.7x` ECE cut, `p = 1.73e-22`)**.
+- **Substantiated Lone-Wolf Protection**: Across `315` legitimate lone-wolf rejectors on held-out test, the asymmetric evidence shield activates on **`73.65%` (`232/315`)** with only **`6.98%` (`22/315`)** false exclusions, while rescuing **`87.67%` (`526/600`)** of papers hit by rogue outliers.
+- **Peer-Review AI-Slop Radar (`scoreReviewAiSlop`)**: **`0.015%` FPR (`1/6,813`)** on guaranteed-human `2018–2022` ICLR reviews (`0.00%` in `2019–2022`), catching the post-LLM surge (`4.23%` in 2024, `3.47%` in 2025, `1.72%` in 2026).
+- **60-Paper Multi-Era (`2020–2026`) Blind Full-Text LLM Audit**: Isolated 4-seat Mode-A blind reviews achieve **`0.8631` AUROC (`rho = 0.4979`, Bal. Acc `71.3%`)** against Bad-Reviewer-Excluded Clean Human Consensus (higher than Raw Human `0.8272`), with **`0.6071` Weakness Category F1** and full 4-tier discrimination.
+- **Honest Limits**: `$0` structural Readiness Signals reach `0.5732` AUROC on full-text blinded PDFs (`0.5048` on abstracts alone) — useful for catching under-documented drafts, never a replacement for blind semantic review. Full `514` FP / `577` FN counterexamples are documented transparently in [`docs/ICLR-BENCHMARK.md`](docs/ICLR-BENCHMARK.md).
 
 ---
 
@@ -158,20 +188,24 @@ Run `node bin/areachair.mjs info <venue>` or `node bin/areachair.mjs diff neurip
 ### 0-LLM Anti-Fluff Kill Cam (`src/roundtable/protocol.mjs`)
 
 Every deliberation turn passes deterministic checks before hitting `events.jsonl` (1st strike allows 1 blunt rewrite; 2nd forfeits the turn):
-1. **`fluff_pleasantry`**: Strikes sycophantic openers (*"Great point!"*, *"I completely agree"*, *"Thanks for raising..."*) and forces leading with stance + anchor.
+1. **`fluff_pleasantry`**: Strikes sycophantic openers, short lead-in hedges/vocatives, and mid-body filler flattery, forcing seats to lead with stance + anchor.
 2. **`over_budget` + `low_novelty`**: Caps words (`240` R2 / `160` R3 / `320` AC) and blocks `>= 0.45` 3-gram Jaccard recycling without a new substantive directive.
-3. **`unanchored_challenge`**: Every `<<ROOM:CHALLENGE>>` requires a manuscript anchor (`[SEC:n]`/`[TAB:n]`/`[FIG:n]`/`[EQ:n]`/`[TIER0]`) OR a byte-exact `>= 8`-char `<<ROOM:QUOTE seq=N text="...">>`; bans style nits.
+3. **`unanchored_challenge`**: Every `<<ROOM:CHALLENGE>>` requires a dossier-verified manuscript anchor (`[SEC:n]`/`[TAB:n]`/`[FIG:n]`/`[EQ:n]`/`[THM:n]`/`[TIER0]`) OR a byte-exact `>= 8`-char `<<ROOM:QUOTE seq=N text="...">>`; bans style nits.
 4. **`vote_hedge_forbidden` + `phase_directive_forbidden`**: Bans `0`/`NEUTRAL`/`ABSTAIN`/`BORDERLINE` votes and blocks cross-phase `VOTE`/`VERDICT` hijacking.
+5. **`ai_slop_filler` + `unanchored_shallow_critique` (Gates 6–7, v0.3.0)**: Blocks high AI-slop filler reviews (`scoreReviewAiSlop`) and unanchored generic stock critiques while protecting substantiated lone-wolf dissents.
 
-### 6 Un-Overridable Area Chair Mathematical Gate Rules (`src/council/math-gate.mjs`)
+### 9-Rule Un-Overridable Area Chair Mathematical Gate (`src/council/math-gate.mjs`)
 
 The Area Chair prose synthesizer can *explain* the verdict, **never override it** (`cannotOverrideMathGate: true`; contradicting prose is mechanically intercepted):
 1. **Forced Stance**: `overallScore ∈ {-3, -2, -1, +1, +2, +3}` (`0` is rejected as an invalid ballot).
 2. **10-Dimension Charter Weakest-Link Floor**: Unconditional `ACCEPT` requires global `D_min >= 1` across all 10 orthogonal dimensions (`0..3`) on every seat.
-3. **Severity Score Cap (Prose-Safe)**: Any unresolved `P0` clamps seat score `<= -3`; `P1` clamps `<= -1`; `P2` clamps `<= +1` — with false-positive immunity for `p0.05`, `P100 GPU`, `participant P1`, and `no P0 issues`.
-4. **High-Confidence Reject Veto**: Any seat with `effectiveScore <= -2`, `confidence >= 4`, and an anchored unresolved `P0`/`P1` mechanically blocks `ACCEPT`.
-5. **Divergence Arbitration**: Spread `max - min >= 4` triggers explicit AC arbitration and confidence-weighted evaluation.
+3. **Severity Score Cap (Prose-Safe)**: Any unresolved `P0` clamps seat score `<= -3`; `P1` clamps `<= -1`; `P2` clamps `<= +1` — with false-positive immunity for `p0.05`, `P100 GPU`, `participant P1`, `on p1`, and negated/resolved statements.
+4. **Quality-Gated High-Confidence Reject Veto**: Any substantiated seat (`qualityScore >= 0.55`, `loneWolfProtected`, or anchored `P0`) with `effectiveScore <= -2`, `confidence >= 4`, and an anchored unresolved `P0`/`P1` mechanically blocks `ACCEPT`, while low-quality unsubstantiated outlier vetoes are logged in `suppressedLowQualityVetoes`.
+5. **Divergence Arbitration**: Spread `max - min >= 4` triggers explicit AC arbitration and quality-weighted evaluation.
 6. **Anti-Reviewer-Shopping & Binomial Rubber-Stamp Guard**: Identical `(dossierSha256, venueId)` re-rolls are blocked without `--allow-recheck`; `N_min = 14` consecutive non-rejections (`p0 = 0.20, alpha = 0.05`) triggers `RUBBER_STAMP_ALERT` (honestly reporting `UNDETERMINED` at `N <= 13`).
+7. **Reviewer Quality & Bad-Reviewer Denoising (`R7`, v0.3.0)**: 6-signal Multiplicative Survival quality score $q_i \in [0.05, 1.0]$ weights seats by `max(0.05, q_i^0.5) * c_i^0.25` while preserving substantiated lone-wolf critics (`loneWolfProtected`).
+8. **Subscore Consistency & Even-6 Scale Harmonization (`R8`, v0.3.0)**: Audits `(soundness, presentation, contribution)` alignment, harmonizes ICLR 2026 `{0,2,4,6,8,10}` ratings, and enforces an asymmetric substantiated `soundness = 1` floor.
+9. **Calibrated `P(Accept)` & 4-Tier Simplex (`R9`, v0.3.0)**: Emits empirically calibrated acceptance probability and exact sum-to-`1.0` `{ oral, spotlight, poster, reject }` tier probabilities.
 
 ---
 
@@ -219,17 +253,18 @@ node bin/areachair.mjs install pi            # Native PI skill directory
 - **Reproducible CI Gates**:
 
 ```bash
-node scripts/public-scan.mjs       # 0 CJK, 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 rm/innerHTML/shell:true, node --check
+node scripts/public-scan.mjs       # 0 CJK (outside i18n.js), 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 rm/innerHTML/shell:true, node --check
 node scripts/verify-registry.mjs   # 52/52 venues, 9/9 subfields, 52/52 unique forms, frozen dataset SHA-256 checksums
-node scripts/verify-contracts.mjs  # End-to-end validation of all 7 versioned JSON contracts (1.0.0)
-node --test test/*.test.mjs        # 87 unit + negative security control tests across 16 suites
+node scripts/verify-contracts.mjs  # End-to-end validation of all 10 versioned JSON contracts (1.0.0)
+node --test test/*.test.mjs        # 134 unit + adversarial red-team security tests across 30 suites
 ```
 
 ---
 
 ## Documentation & License
 
-- **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)** — Full scientific appendix: pre-2023 corpus methodology, OpenReview AC analysis, 33-signal & 28-method De-AI taxonomy, and AC mathematical gate equations.
+- **[`docs/ICLR-BENCHMARK.md`](docs/ICLR-BENCHMARK.md)** — Frozen 9-year held-out ICLR `2018–2026` benchmark (`54,195` papers, `8,311` held-out adjudicated panels, `60` multi-era blind LLM reviews, bootstrap CIs, and honest failure counterexamples).
+- **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)** — Full scientific appendix: pre-2023 corpus methodology, 6-signal Reviewer Quality & Lone-Wolf Shield, dual-track De-AI/AI-Slop taxonomy, and 9-rule AC mathematical gate equations.
 - **[`SECURITY.md`](SECURITY.md)** — Threat model, archive/path/loopback/MCP security boundaries, and disclosure policy.
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — How to add venues to the 3D YAML registry and run verification gates.
 - **[`CHANGELOG.md`](CHANGELOG.md)** — Release history.

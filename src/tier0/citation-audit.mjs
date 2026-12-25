@@ -120,7 +120,7 @@ export function parseBibTeX(bibContent) {
       seenKeys.set(key, true);
     }
 
-    const fields = {};
+    const fields = Object.create(null);
     let p = commaIdx + 1;
     while (p < body.length) {
       while (p < body.length && /[\s,]/.test(body[p])) p += 1;
@@ -164,7 +164,9 @@ export function parseBibTeX(bibContent) {
         while (p < body.length && body[p] !== ',') p += 1;
         val = body.slice(valStart, p).trim();
       }
-      fields[fieldName] = val.replace(/\s+/g, ' ');
+      if (fieldName !== '__proto__' && fieldName !== 'constructor' && fieldName !== 'prototype') {
+        fields[fieldName] = val.replace(/\s+/g, ' ');
+      }
     }
 
     entries.push({ key, type, fields, offset: atIdx });

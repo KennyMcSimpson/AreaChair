@@ -15,6 +15,7 @@ import { DIMENSIONS_10, selectSeats } from '../council/seats.mjs';
 import { evaluateMathGate, evaluateRubberStampHealth, VALID_OVERALL_SCORES } from '../council/math-gate.mjs';
 import { detectVerdictContradiction, synthesizeAcMetaReview } from '../council/ac-synthesizer.mjs';
 import { runApiRoundtable } from '../roundtable/orchestrator.mjs';
+import { lintSubmission } from '../roundtable/protocol.mjs';
 import { auditDeAiMethods, scanDeAi } from '../coach/deai-scanner.mjs';
 import { buildRewritePlan, verifyRewriteFidelity } from '../coach/deai-protocol.mjs';
 import { analyzeStorytelling } from '../coach/story-coach.mjs';
@@ -27,6 +28,7 @@ import { buildSectionExcerpts, listDemoCases, runDemoCase } from './demo-fixture
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.resolve(MODULE_DIR, '../ui');
+const ASSETS_DIR = path.resolve(MODULE_DIR, '../../assets');
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -37,6 +39,7 @@ const STATIC_ASSETS = Object.freeze({
   '/i18n.js': { file: 'i18n.js', contentType: 'text/javascript; charset=utf-8' },
   '/app.js': { file: 'app.js', contentType: 'text/javascript; charset=utf-8' },
   '/markdown.js': { file: 'markdown.js', contentType: 'text/javascript; charset=utf-8' },
+  '/favicon.svg': { file: 'favicon.svg', dir: ASSETS_DIR, contentType: 'image/svg+xml; charset=utf-8' },
 });
 
 function sendJson(res, statusCode, payload) {
@@ -454,17 +457,17 @@ function extractReviewJsonPayload(rawInput) {
   }
 
   for (const raw of candidates) {
-    const cleaned = raw
-      .replace(/^\uFEFF/, '')
-      .replace(/,\s*([}\]])/g, '$1')
-      .trim();
-    try {
-      const parsed = JSON.parse(cleaned);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return stripProtoRecursive(parsed);
+    const strippedBom = raw.replace(/^\uFEFF/, '').trim();
+    const attempts = [strippedBom, strippedBom.replace(/,\s*([}\]])/g, '$1')];
+    for (const candidateStr of attempts) {
+      try {
+        const parsed = JSON.parse(candidateStr);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return stripProtoRecursive(parsed);
+        }
+      } catch {
+        // Try fallback or next candidate
       }
-    } catch {
-      // Try next candidate
     }
   }
 
@@ -488,15 +491,18 @@ function normalizeImportedBallot(raw, idx, expectedSeats, venueSpec, agentModel)
 
   const overallScore = normalizeImportedScore(mb?.overallScore);
   const r1ScoreRaw = raw?.r1Score !== undefined ? normalizeImportedScore(raw.r1Score) : overallScore;
-  const confidence = Number.isFinite(Number(mb?.confidence))
-    ? Math.max(1, Math.min(5, Math.round(Number(mb.confidence))))
+  const rawConf = mb?.confidence;
+  const confFinite = rawConf !== null && rawConf !== undefined && rawConf !== '' && typeof rawConf !== 'boolean' && Number.isFinite(Number(rawConf));
+  const confidence = confFinite
+    ? Math.max(1, Math.min(5, Math.round(Number(rawConf))))
     : 3;
 
   const rawDims = (mb?.dimensions && typeof mb.dimensions === 'object') ? mb.dimensions : {};
   const dimensions = {};
   for (const dim of DIMENSIONS_10) {
     const val = rawDims[dim];
-    dimensions[dim] = Number.isFinite(Number(val)) ? Math.max(0, Math.min(3, Math.round(Number(val)))) : 2;
+    const dimFinite = val !== null && val !== undefined && val !== '' && typeof val !== 'boolean' && Number.isFinite(Number(val));
+    dimensions[dim] = dimFinite ? Math.max(0, Math.min(3, Math.round(Number(val)))) : 2;
   }
 
   const rawFindings = Array.isArray(mb?.findings) ? mb.findings : [];
@@ -530,8 +536,25 @@ function normalizeImportedBallot(raw, idx, expectedSeats, venueSpec, agentModel)
     ? raw.venueNative.sections.Weaknesses.map(String)
     : Array.isArray(raw?.weaknesses)
       ? raw.weaknesses.map(String)
-      : findings.map((f) => `[${f.severity}] (${f.evidenceAnchor}) ${f.summary}`);
+      : findings
+          .filter((f) => !f.resolved)
+          .map((f) => `[${f.severity}] (${f.evidenceAnchor}) ${f.summary}`);
   const summaryText = String(raw?.venueNative?.sections?.Summary || raw?.summary || '');
+
+  const rawSub = (raw?.venueNative?.subscores && typeof raw.venueNative.subscores === 'object')
+    ? raw.venueNative.subscores
+    : ((raw?.subscores && typeof raw.subscores === 'object') ? raw.subscores : null);
+  let subscores = undefined;
+  if (rawSub) {
+    const cleanSub = {};
+    for (const [sk, sv] of Object.entries(rawSub)) {
+      if (FORBIDDEN_KEYS.has(sk)) continue;
+      if (sv !== null && sv !== undefined && sv !== '' && typeof sv !== 'boolean' && Number.isFinite(Number(sv))) {
+        cleanSub[sk] = Number(sv);
+      }
+    }
+    if (Object.keys(cleanSub).length > 0) subscores = cleanSub;
+  }
 
   const scaleArr = venueSpec?.reviewForm?.primaryRating?.scale;
   let primaryRating = raw?.venueNative?.primaryRating ?? raw?.primaryRating ?? null;
@@ -547,6 +570,7 @@ function normalizeImportedBallot(raw, idx, expectedSeats, venueSpec, agentModel)
     venueNative: {
       primaryRating,
       confidence,
+      ...(subscores ? { subscores } : {}),
       sections: {
         Summary: summaryText,
         Strengths: strengths,
@@ -614,10 +638,13 @@ function buildImportedReport({
   const r1BlindBallots = normalized.map((n) => n.r1Ballot);
   const r3FinalBallots = normalized.map((n) => n.r3Ballot);
 
-  // Run AreaChair's REAL un-overridable deterministic Mathematical Gate!
-  const mathGate = evaluateMathGate(r3FinalBallots, venueSpec);
+  // Run AreaChair's REAL un-overridable deterministic Mathematical Gate (including Reviewer Quality & Calibration)!
+  const validAnchors = Array.isArray(dossier?.anchorIndex) && dossier.anchorIndex.length > 0
+    ? dossier.anchorIndex
+    : undefined;
+  const mathGate = evaluateMathGate(r3FinalBallots, venueSpec, { validAnchors });
 
-  // Build transparent Roundtable Trace + cryptographic R1 seal
+  // Build transparent Roundtable Trace + cryptographic R1 seal + live Kill Cam audit
   const events = [];
   let seq = 0;
   for (const b1 of r1BlindBallots) {
@@ -647,19 +674,46 @@ function buildImportedReport({
     ts: new Date().toISOString(),
   });
 
+  let killCamStrikes = 0;
   const rawRoundtable = Array.isArray(parsedPayload.roundtable) ? parsedPayload.roundtable : [];
   for (const turn of rawRoundtable.slice(0, 32)) {
     if (!turn || typeof turn !== 'object') continue;
     seq += 1;
-    events.push({
-      seq,
-      type: 'submission',
-      phase: String(turn.phase || 'r2_cross_exam'),
-      seatId: String(turn.seatId || 'panel'),
-      body: String(turn.body || turn.message || ''),
-      verifiedQuotes: [],
-      ts: new Date().toISOString(),
+    const turnPhase = String(turn.phase || 'r2_cross_exam');
+    const turnSeat = String(turn.seatId || 'panel');
+    const turnBody = String(turn.body || turn.message || '');
+    const lintRes = lintSubmission(turnBody, {
+      phase: turnPhase,
+      validAnchors: validAnchors || [],
     });
+    if (lintRes.blocked) {
+      killCamStrikes += 1;
+      events.push({
+        seq,
+        type: 'gate_blocked',
+        phase: turnPhase,
+        seatId: turnSeat,
+        body: turnBody,
+        killCam: {
+          gates: lintRes.gates || [],
+          attemptedText: turnBody,
+        },
+        violations: lintRes.violations || [],
+        aiSlopAudit: lintRes.aiSlopAudit || null,
+        ts: new Date().toISOString(),
+      });
+    } else {
+      events.push({
+        seq,
+        type: 'submission',
+        phase: turnPhase,
+        seatId: turnSeat,
+        body: turnBody,
+        verifiedQuotes: lintRes.verifiedQuotes || [],
+        aiSlopAudit: lintRes.aiSlopAudit || null,
+        ts: new Date().toISOString(),
+      });
+    }
   }
 
   const positionFlips = [];
@@ -687,7 +741,7 @@ function buildImportedReport({
   const roundtableTrace = {
     mode: 'host-agent-import',
     eventsCount: events.length,
-    killCamStrikes: 0,
+    killCamStrikes,
     positionFlips,
     events,
   };
@@ -807,6 +861,7 @@ function buildImportedReport({
       manuscript,
       dossier,
       tier0,
+      readinessSignals: tier0?.readinessSignals || null,
       deai,
       deaiRewritePlan,
       storyAudit: updatedStoryAudit,
@@ -884,7 +939,7 @@ export function createStudioRouter({
     // Static UI assets (strict allowlist)
     if (method === 'GET' && Object.prototype.hasOwnProperty.call(STATIC_ASSETS, pathname)) {
       const asset = STATIC_ASSETS[pathname];
-      const fullPath = path.join(UI_DIR, asset.file);
+      const fullPath = path.join(asset.dir || UI_DIR, asset.file);
       try {
         const content = fs.readFileSync(fullPath);
         sendText(res, 200, content, asset.contentType, {
@@ -924,7 +979,7 @@ export function createStudioRouter({
         ok: true,
         schemaVersion: '1.0.0',
         name: 'AreaChair Editorial Review Studio',
-        version: '0.2.0',
+        version: '0.3.0',
         nodeVersion: process.version,
         venueCount: reg.venueList.length,
         subfieldCount: reg.souls.size,
@@ -1114,6 +1169,7 @@ export function createStudioRouter({
           manuscript: uiManuscript,
           venueMatches,
           tier0,
+          readinessSignals: tier0?.readinessSignals || null,
           deai,
           deaiRewritePlan,
           storyAudit,

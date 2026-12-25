@@ -5,7 +5,22 @@ import { fileURLToPath } from 'node:url';
 import { ingestManuscript } from '../src/core/ingest.mjs';
 import { getVenue, VALID_SUBFIELDS } from '../src/core/registry.mjs';
 import { runTier0Preflight } from '../src/tier0/preflight.mjs';
-import { scanDeAi } from '../src/coach/deai-scanner.mjs';
+import {
+  READINESS_SCHEMA_VERSION,
+  READINESS_SIGNAL_IDS,
+  assessManuscriptReadiness,
+} from '../src/tier0/readiness-signals.mjs';
+import { scanDeAi, scoreReviewAiSlop } from '../src/coach/deai-scanner.mjs';
+import {
+  QUALITY_SCHEMA_VERSION,
+  auditPanelQuality,
+} from '../src/council/reviewer-quality.mjs';
+import { evaluateOpenReviewPanel } from '../src/council/math-gate.mjs';
+import {
+  BENCHMARK_METHODS,
+  BENCHMARK_SCHEMA_VERSION,
+  runIclrBenchmark,
+} from '../src/bench/iclr-benchmark.mjs';
 import { runApiRoundtable } from '../src/roundtable/orchestrator.mjs';
 import { validateBallotShape, VALID_EVENT_TYPES, ROUNDTABLE_PHASES } from '../src/roundtable/schema.mjs';
 import { lintSubmission } from '../src/roundtable/protocol.mjs';
@@ -218,10 +233,126 @@ async function main() {
     assert.equal(typeof decisionReport.budget.actualCostUsd, 'number');
   });
 
+  // Contract 8: ManuscriptReadinessReport (standalone & wired non-breakingly on tier0.readinessSignals)
+  check('Contract 8: ManuscriptReadinessReport', () => {
+    const standalone = assessManuscriptReadiness(manuscript, venueSpec);
+    for (const rdy of [standalone, tier0.readinessSignals]) {
+      assert.ok(rdy, 'readinessSignals must be populated');
+      assert.equal(rdy.schemaVersion, READINESS_SCHEMA_VERSION);
+      assert.equal(rdy.venueId, 'neurips');
+      assert.ok(['full_text', 'abstract_only'].includes(rdy.inputScope));
+      assert.ok(typeof rdy.overallScore === 'number' && rdy.overallScore >= 0 && rdy.overallScore <= 100);
+      assert.equal(rdy.overallScore, rdy.readinessScore);
+      assert.ok(typeof rdy.rejectionRiskScore === 'number' && rdy.rejectionRiskScore >= 0 && rdy.rejectionRiskScore <= 100);
+      assert.ok(['STRONG', 'COMPETITIVE', 'BORDERLINE', 'HIGH_RISK'].includes(rdy.readinessBand));
+      assert.ok(Array.isArray(rdy.signals) && rdy.signals.length === READINESS_SIGNAL_IDS.length);
+      assert.ok(Array.isArray(rdy.topStrengths) && Array.isArray(rdy.topRisks));
+      assert.equal(typeof rdy.calibrationNote, 'string');
+    }
+    assert.equal(tier0.summary.readinessScore, tier0.readinessSignals.overallScore);
+  });
+
+  // Contract 9: ReviewerQualityAudit, ReviewAiSlop & v0.3.0 Calibrated AC Math Gate
+  const iclrSpec = getVenue('iclr', ROOT_DIR);
+  const sampleIclrReviews = [
+    {
+      review_id: 'r1',
+      reviewer_id: 'Rev_1',
+      rating_raw: 8,
+      rating_scale_max: 10,
+      rating_norm_10: 8,
+      confidence_raw: 4,
+      confidence_scale_max: 5,
+      soundness: 3,
+      presentation: 3,
+      contribution: 4,
+      text: 'Section 3 derives Eq. (1) cleanly and Table 1 ablations across 5 seeds validate the 41.2% tail-latency gain on 64 GPUs. Figure 1 clearly illustrates the latency CDF across load regimes. Minor question: what is metadata overhead below 64 tokens?',
+      word_count: 140,
+    },
+    {
+      review_id: 'r2',
+      reviewer_id: 'Rev_2',
+      rating_raw: 6,
+      rating_scale_max: 10,
+      rating_norm_10: 6,
+      confidence_raw: 4,
+      confidence_scale_max: 5,
+      soundness: 3,
+      presentation: 3,
+      contribution: 3,
+      text: 'The cache partitioning formulation in Section 3 is practical and Table 1 confirms consistent improvements across ShareGPT and BurstGPT traces with t(28)=3.42, p=0.0019. Clarifying dynamic block sizes in Section 4 would help.',
+      word_count: 130,
+    },
+    {
+      review_id: 'r3',
+      reviewer_id: 'Rev_3',
+      rating_raw: 3,
+      rating_scale_max: 10,
+      rating_norm_10: 3,
+      confidence_raw: 5,
+      confidence_scale_max: 5,
+      soundness: 3,
+      presentation: 3,
+      contribution: 3,
+      text: 'Too incremental. Needs more experiments.',
+      word_count: 5,
+    },
+  ];
+  check('Contract 9: ReviewerQualityAudit & v0.3.0 Calibrated AC Math Gate', () => {
+    const slop = scoreReviewAiSlop(sampleIclrReviews[0].text);
+    assert.equal(slop.schemaVersion, '1.0.0');
+    assert.ok(typeof slop.score === 'number' && slop.score >= 0 && slop.score <= 100);
+    assert.ok(['LOW', 'MODERATE', 'HIGH_AI_SLOP'].includes(slop.riskBand));
+    assert.equal(typeof slop.flagged, 'boolean');
+
+    const panelAudit = auditPanelQuality(sampleIclrReviews, { expectFullProse: true }, { inputFormat: 'openreview' });
+    assert.equal(panelAudit.schemaVersion, QUALITY_SCHEMA_VERSION);
+    assert.equal(panelAudit.seatCount, 3);
+    assert.ok(Array.isArray(panelAudit.seatAudits) && panelAudit.seatAudits.length === 3);
+    assert.ok(panelAudit.flaggedSeatIds.includes('Rev_3') || panelAudit.excludedSeatIds.includes('Rev_3'), 'Shallow contradictory outlier Rev_3 must be flagged/excluded');
+
+    const v03Gate = evaluateOpenReviewPanel({ year: 2024, reviews: sampleIclrReviews, discussions: [] }, iclrSpec, { denoiseMode: 'weighted' });
+    assert.ok(typeof v03Gate.acceptProbability === 'number' && v03Gate.acceptProbability >= 0 && v03Gate.acceptProbability <= 1);
+    assert.ok(['oral', 'spotlight', 'poster', 'reject', 'halted'].includes(v03Gate.tierPrediction));
+    const tp = v03Gate.tierProbabilities;
+    assert.ok(tp && Math.abs(tp.oral + tp.spotlight + tp.poster + tp.reject - 1) < 1e-4, 'tierProbabilities must form a valid simplex');
+    assert.ok(Array.isArray(v03Gate.ruleTrace) && v03Gate.ruleTrace.length >= 9);
+    assert.ok(v03Gate.qualityAudit && v03Gate.qualityAudit.schemaVersion === QUALITY_SCHEMA_VERSION);
+  });
+
+  // Contract 10: IclrBenchmarkReport (live end-to-end 6-method dual-regime run)
+  const benchFixtures = [
+    { paper_id: 'iclr2024:c1', forum_id: 'c1', venue: 'ICLR', year: 2024, decision_binary: 'accept', decision_tier: 'spotlight', reviews: sampleIclrReviews, discussions: [] },
+    {
+      paper_id: 'iclr2026:c2',
+      forum_id: 'c2',
+      venue: 'ICLR',
+      year: 2026,
+      decision_binary: 'reject',
+      decision_tier: 'reject',
+      reviews: [
+        { review_id: 'b1', reviewer_id: 'R1', rating_raw: 0, rating_scale_max: 10, rating_norm_10: 0, confidence_raw: 4, confidence_scale_max: 5, soundness: 1, presentation: 2, contribution: 1, text: 'Theorem 1 proof breaks on step 3 because assumption A2 contradicts Eq. (4) and Table 2 leaks test labels.', word_count: 140 },
+        { review_id: 'b2', reviewer_id: 'R2', rating_raw: 2, rating_scale_max: 10, rating_norm_10: 2, confidence_raw: 4, confidence_scale_max: 5, soundness: 2, presentation: 2, contribution: 2, text: 'Section 4 lacks strong baselines and Table 1 shows no variance across random seeds.', word_count: 120 },
+        { review_id: 'b3', reviewer_id: 'R3', rating_raw: 4, rating_scale_max: 10, rating_norm_10: 4, confidence_raw: 3, confidence_scale_max: 5, soundness: 2, presentation: 3, contribution: 2, text: 'Borderline reject due to incomplete ablations in Section 4.2 and Figure 2.', word_count: 110 },
+      ],
+      discussions: [],
+    },
+  ];
+  const benchReport = await runIclrBenchmark(benchFixtures, { denoise: true, bootstrapResamples: 20, seed: 20261225, venueSpec: iclrSpec });
+  check('Contract 10: IclrBenchmarkReport', () => {
+    assert.equal(benchReport.schemaVersion, BENCHMARK_SCHEMA_VERSION);
+    assert.deepEqual(benchReport.methods, [...BENCHMARK_METHODS]);
+    assert.equal(benchReport.dataset.evaluated, 2);
+    assert.ok(benchReport.regimes.all_reviewers && benchReport.regimes.clean_consensus);
+    assert.equal(benchReport.regimes.all_reviewers.methodsEvaluated.length, 6);
+    assert.equal(benchReport.regimes.clean_consensus.methodsEvaluated.length, 6);
+    assert.ok(benchReport.badReviewerAudit && benchReport.badReviewerAudit.reviewsAudited === 6);
+  });
+
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify({ ok: true, contractsVerified: results.length, results }, null, 2));
   } else {
-    console.log(`[verify-contracts] PASS — Verified all ${results.length}/7 inter-module JSON contracts (schemaVersion 1.0.0).`);
+    console.log(`[verify-contracts] PASS — Verified all ${results.length}/${results.length} inter-module JSON contracts (schemaVersion 1.0.0).`);
     for (const r of results) {
       console.log(`  - ${r.contract}: ${r.status}`);
     }

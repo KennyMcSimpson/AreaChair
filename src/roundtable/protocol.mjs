@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { scoreReviewAiSlop } from '../coach/deai-scanner.mjs';
 import {
   FORBIDDEN_PROTO_KEYS,
   PHASE_ALLOWED_DIRECTIVES,
@@ -9,16 +10,24 @@ import {
   isValidPhase,
 } from './schema.mjs';
 
-const MANUSCRIPT_ANCHOR_RE = /\[(?:SEC|FIG|TAB|EQ):\d+[a-zA-Z0-9._-]*\]|\[TIER0(?::[A-Za-z0-9_-]+)?\]|\b[A-Za-z0-9_./-]+\.(?:tex|py|r|R|mjs|js|ts|md|bib|json|yaml|yml|c|cpp|rs|go|java|sh):\d+\b/;
+const MANUSCRIPT_ANCHOR_RE = /\[(?:SEC|FIG|TAB|EQ|THM|ALG|TIER0|LEDGER)(?::[A-Za-z0-9._-]+)?\]|\b(?:Section|Sec\.?|Table|Tab\.?|Figure|Fig\.?|Equation|Eq\.?|Theorem|Thm\.?|Lemma|Proposition|Algorithm|Alg\.?|Appendix)\s*(?:\(?\d+(?:\.\d+)*\)?|[A-Z]\b(?:\.\d+)*)|\b[A-Za-z0-9_./-]+\.(?:tex|py|r|R|mjs|js|ts|md|bib|json|yaml|yml|c|cpp|rs|go|java|sh):\d+\b/i;
+const BRACKET_ANCHOR_RE = /\[(?:SEC|FIG|TAB|EQ|THM|ALG|TIER0|LEDGER)(?::[A-Za-z0-9._-]+)?\]/g;
+const CONCRETE_QUANT_RE = /(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:%|pp|ms|us|ns|gb|mb|flops?|fps|db|f1|auc|ece|nll|x|seeds?|runs?|epochs?|layers?|gpus?)(?![A-Za-z0-9_])|\bp\s*[<>=]\s*0?\.\d+\b|(?:±|\+\/-|\\pm)\s*\d/i;
+
+const PLEASANTRY_LEADIN_RE = /^(?:(?:overall|honestly|frankly|indeed|personally|actually|well|yes|sure|agreed|first(?:ly)?|second(?:ly)?|third(?:ly)?|finally|to\s+begin\s+with)\s*[,:\-]\s*|(?:i\s+(?:think|believe|feel|would\s+say)\s+(?:that\s+)?)|(?:(?:reviewer|seat)\s+[a-z0-9_-]+\s+(?:makes?|raises?|has|offers?|brings?\s+up|gave|gives?)\s+))+/i;
 
 const PLEASANTRY_PATTERNS = [
-  /^(?:that'?s\s+a\s+)?(?:really\s+|very\s+|super\s+)?(?:great|good|excellent|wonderful|fantastic|insightful|valid|fair|strong|interesting|helpful|thoughtful|smart|sharp)\s+(?:point|catch|observation|question|analysis|review|feedback|comment|suggestion|critique|insight)\b/i,
+  /^(?:that'?s\s+a\s+|that\s+is\s+a\s+|this\s+is\s+a\s+|a\s+)?(?:really\s+|very\s+|super\s+)?(?:great|good|excellent|wonderful|fantastic|insightful|valid|fair|strong|interesting|helpful|thoughtful|smart|sharp)\s+(?:point|catch|observation|question|analysis|review|feedback|comment|suggestion|critique|insight)\b/i,
   /^i\s+(?:completely|totally|fully|strongly|wholeheartedly|largely|broadly|generally|definitely)?\s*agree\b/i,
-  /^(?:thank\s+you|thanks|many\s+thanks|thx)\s+(?:for|so\s+much|everyone|all|to)\b/i,
+  /^(?:thank\s+you|thanks|many\s+thanks|thx)(?:\s*,\s*[^.!?\n]{1,36}\s*,)?\s+(?:for|so\s+much|everyone|all|to)\b/i,
   /^i\s+(?:really\s+|truly\s+|greatly\s+)?appreciate\b/i,
   /^(?:lgtm|looks\s+good\s+to\s+me|sounds\s+good|makes\s+sense|well\s+said|spot\s+on|couldn'?t\s+agree\s+more|nicely\s+put|well\s+put|good\s+stuff|nice\s+work)\b/i,
   /^(?:happy\s+to\s+agree|glad\s+you\s+(?:raised|brought|mentioned)|echoing\s+(?:reviewer|seat|what))\b/i,
 ];
+
+const MID_BODY_SYCOPHANCY_RE = /\b(?:i\s+(?:completely|totally|fully|wholeheartedly|strongly)\s+agree\s+with\s+(?:reviewer|seat|the\s+previous|everyone|all)\b|(?:thank\s+you|thanks)(?:\s*,\s*[^.!?\n]{1,30}\s*,)?\s+(?:so\s+much\s+)?for\s+(?:this|the|raising|your)\s+(?:great|excellent|wonderful|insightful|thoughtful|brilliant|fantastic)\s+(?:paper|point|comment|review|question|feedback|analysis)\b|(?:that'?s|that\s+is)\s+a\s+(?:really\s+|very\s+)?(?:great|excellent|wonderful|fantastic|insightful)\s+(?:point|catch|observation|question|comment)\b|couldn'?t\s+agree\s+more\b)/i;
+
+const GENERIC_SHALLOW_CRITIQUE_RE = /\b(?:(?:more|additional|further)\s+(?:experiments?|evaluations?|ablation\s+stud(?:y|ies)|baselines?|analysis|discussion|details?|explanations?|clarifications?)\s+(?:are\s+needed|would\s+(?:be\s+helpful|strengthen|improve)|should\s+be\s+(?:included|provided|added|conducted))|(?:experiments?|evaluation|validation|analysis)\s+(?:could|should)\s+be\s+(?:more\s+)?(?:comprehensive|thorough|extensive|stronger)|limited\s+(?:novelty|originality|generalizability|scope|evaluation|experimental\s+validation)|(?:lacks?|missing)\s+(?:sufficient\s+)?(?:clarity|detail|depth|rigor|theoretical\s+analysis|comprehensive\s+evaluation|strong\s+baselines?)|(?:writing|presentation|clarity)\s+(?:could|should)\s+be\s+(?:further\s+)?improved|compare\s+(?:with|against)\s+(?:more|stronger|recent)\s+(?:baselines?|sota|methods?)|would\s+(?:greatly\s+)?benefit\s+from\s+(?:more|additional|further|a\s+more\s+comprehensive|clearer|deeper))\b/i;
 
 const BANNED_VOTE_TOKENS = new Set([
   '0',
@@ -410,6 +419,61 @@ function directiveFingerprint(directive) {
   return `${directive.tag}:${keys.map((k) => `${k}=${String(attrs[k]).trim().toLowerCase()}`).join('|')}`;
 }
 
+function stripPleasantryLeadIn(text) {
+  let s = String(text ?? '').trimStart();
+  let prev = null;
+  let guard = 0;
+  while (s !== prev && guard < 4) {
+    prev = s;
+    guard += 1;
+    s = s.replace(PLEASANTRY_LEADIN_RE, '').trimStart();
+  }
+  return s;
+}
+
+/**
+ * Reusable deterministic substance & AI-slop audit for peer-review turns.
+ */
+export function lintReviewSubstance(text, context = {}) {
+  const raw = typeof text === 'string' ? text : String(text ?? '');
+  const prose = stripDirectives(raw).trim();
+  const slopInput = context.parsedBallot || prose;
+  const slop = scoreReviewAiSlop(slopInput, {
+    flagThreshold: Number.isFinite(context.aiSlopFlagThreshold) ? context.aiSlopFlagThreshold : undefined,
+  });
+  const hasManuscriptAnchor = MANUSCRIPT_ANCHOR_RE.test(raw);
+  const hasConcreteQuant = CONCRETE_QUANT_RE.test(prose);
+  const genericCritiqueMatches = prose.match(GENERIC_SHALLOW_CRITIQUE_RE) || [];
+  const wordCount = countWords(prose);
+
+  // Per calibrated ICLR Track B + Red-Team P1-CC-2 defense: block on AI slop when flagged AND
+  // (< 2 paper-specific anchors OR high slop >= 70 with zero unique structural manuscript anchors)
+  const uniqueStructAnchors = Number(slop.signals.uniqueStructuralAnchors ?? 0);
+  const aiSlopBlocked = Boolean(
+    slop.flagged
+    && (slop.signals.paperSpecificAnchorCount < 2 || (slop.score >= 70 && uniqueStructAnchors === 0)),
+  );
+  return {
+    wordCount,
+    hasManuscriptAnchor,
+    hasConcreteQuant,
+    genericCritiqueCount: genericCritiqueMatches.length,
+    genericCritiqueExamples: genericCritiqueMatches.slice(0, 3),
+    aiSlopBlocked,
+    aiSlopAudit: {
+      score: slop.score,
+      riskBand: slop.riskBand,
+      flagged: slop.flagged,
+      blocked: aiSlopBlocked,
+      unicodeEmDashCount: Number(slop.signals.unicodeEmDashCount ?? 0),
+      uniqueStructuralAnchors: uniqueStructAnchors,
+      paperSpecificAnchorCount: slop.signals.paperSpecificAnchorCount,
+      genericFillerCount: slop.signals.genericFillerCritiqueHits,
+      tier1MarkerCount: slop.signals.tier1ReviewMarkerHits.length,
+    },
+  };
+}
+
 export function lintSubmission(text, context = {}) {
   const rawText = typeof text === 'string' ? text : String(text ?? '');
   const phase = typeof context.phase === 'string' ? context.phase : 'r2_cross_exam';
@@ -484,7 +548,7 @@ export function lintSubmission(text, context = {}) {
     }
   }
 
-  // Gate 1: fluff_pleasantry
+  // Gate 1: fluff_pleasantry (opening pleasantries, short lead-in bypasses, and mid-body hollow sycophancy)
   const proseOnly = parsedBallot ? extractBallotProse(parsedBallot) : stripDirectives(rawText);
   const candidateStarts = [
     stripLeadingMarkdown(rawText),
@@ -496,17 +560,23 @@ export function lintSubmission(text, context = {}) {
     if (candidate.startsWith('<<ROOM:')) {
       continue;
     }
-    for (const pattern of PLEASANTRY_PATTERNS) {
-      const m = candidate.match(pattern);
-      if (m) {
-        // Allow only if the opener is immediately anchored to a concrete stance/claim/section within the opening clause
-        const openingClause = candidate.slice(0, Math.min(candidate.length, 90));
-        const hasImmediateAnchor = hasAnchorOrSubstantiveLead(openingClause)
-          && /\b(?:concede|rebut|challenge|disagree|reject|maintain|hold|score|finding|F\d+|P[012])\b/i.test(openingClause);
-        if (!hasImmediateAnchor) {
-          pleasantryHit = m[0];
-          break;
+    const variants = [candidate, stripPleasantryLeadIn(candidate)].filter(Boolean);
+    for (const variant of variants) {
+      for (const pattern of PLEASANTRY_PATTERNS) {
+        const m = variant.match(pattern);
+        if (m) {
+          // Allow only if the opener is immediately anchored to a concrete stance/claim/section within the opening clause
+          const openingClause = candidate.slice(0, Math.min(candidate.length, 90));
+          const hasImmediateAnchor = hasAnchorOrSubstantiveLead(openingClause)
+            && /\b(?:concede|rebut|challenge|disagree|reject|maintain|hold|score|finding|F\d+|P[012])\b/i.test(openingClause);
+          if (!hasImmediateAnchor) {
+            pleasantryHit = m[0];
+            break;
+          }
         }
+      }
+      if (pleasantryHit) {
+        break;
       }
     }
     if (pleasantryHit) {
@@ -514,10 +584,21 @@ export function lintSubmission(text, context = {}) {
     }
   }
 
+  // Mid-body hollow sycophancy check (prevents placing [SEC:1] first to smuggle empty praise)
+  if (!pleasantryHit && !parsedBallot && proseOnly) {
+    const hasConcedeDirective = directives.some((d) => d.tag === 'CONCEDE');
+    if (!hasConcedeDirective) {
+      const midMatch = proseOnly.match(MID_BODY_SYCOPHANCY_RE);
+      if (midMatch) {
+        pleasantryHit = midMatch[0];
+      }
+    }
+  }
+
   if (pleasantryHit) {
     addViolation(
       'fluff_pleasantry',
-      `Blocked sycophantic opener "${pleasantryHit}". Lead directly with your stance, finding ID, or manuscript anchor ([SEC:n]/[TAB:n]/[FIG:n]).`,
+      `Blocked sycophantic phrasing "${pleasantryHit}". Lead directly with your stance, finding ID, or manuscript anchor ([SEC:n]/[TAB:n]/[FIG:n]/[EQ:n]).`,
     );
   }
 
@@ -598,6 +679,20 @@ export function lintSubmission(text, context = {}) {
     const attrAnchor = String(ch.attrs.anchor ?? ch.attrs.ref ?? ch.attrs.target ?? '');
     const hasManuscriptAnchor = MANUSCRIPT_ANCHOR_RE.test(attrAnchor) || textHasManuscriptAnchor;
 
+    // Optional dossier anchor existence check (blocks hallucinated [SEC:99] when validAnchors is supplied)
+    if (Array.isArray(context.validAnchors) && context.validAnchors.length > 0) {
+      const validSet = new Set(context.validAnchors.map((a) => String(a).trim()));
+      const citedBrackets = (attrAnchor.match(BRACKET_ANCHOR_RE) || []);
+      const invalidAnchor = citedBrackets.find((a) => !validSet.has(a));
+      if (invalidAnchor) {
+        addViolation(
+          'unanchored_challenge',
+          `Challenge cites non-existent dossier anchor "${invalidAnchor}" (not in valid dossier anchor index).`,
+        );
+        continue;
+      }
+    }
+
     let hasVerifiedQuote = validQuoteList.length > 0;
     if (ch.attrs.seq !== undefined || ch.attrs.quote_seq !== undefined) {
       const targetSeq = Number.parseInt(String(ch.attrs.quote_seq ?? ch.attrs.seq), 10);
@@ -607,7 +702,7 @@ export function lintSubmission(text, context = {}) {
     if (!hasManuscriptAnchor && !hasVerifiedQuote) {
       addViolation(
         'unanchored_challenge',
-        'Every <<ROOM:CHALLENGE>> must pair with either a valid manuscript anchor ([SEC:n]/[FIG:n]/[TAB:n]/[EQ:n]/[TIER0]/file:line) or a byte-verified <<ROOM:QUOTE seq=N text="...">> (>= 8 chars).',
+        'Every <<ROOM:CHALLENGE>> must pair with either a valid manuscript anchor ([SEC:n]/[FIG:n]/[TAB:n]/[EQ:n]/[THM:n]/[TIER0]/file:line) or a byte-verified <<ROOM:QUOTE seq=N text="...">> (>= 8 chars).',
       );
     }
   }
@@ -683,6 +778,55 @@ export function lintSubmission(text, context = {}) {
     }
   }
 
+  // Gate 6 (ai_slop_filler) & Gate 7 (unanchored_shallow_critique)
+  const substance = lintReviewSubstance(rawText, {
+    parsedBallot,
+    aiSlopFlagThreshold: context.aiSlopFlagThreshold,
+  });
+
+  if (context.disableAiSlopGate !== true && substance.aiSlopBlocked) {
+    addViolation(
+      'ai_slop_filler',
+      `Blocked LLM-slop filler review (AI-slop score ${substance.aiSlopAudit.score}/100 with only ${substance.aiSlopAudit.paperSpecificAnchorCount} paper-specific anchor(s)). Replace generic praise/filler with concrete anchored findings.`,
+    );
+  }
+
+  const isPassOrConcedeOnly = directives.length > 0 && directives.every((d) => d.tag === 'PASS' || d.tag === 'CONCEDE');
+  if (
+    context.disableShallowCritiqueGate !== true
+    && (phase === 'r1_blind' || phase === 'r2_cross_exam')
+    && !isPassOrConcedeOnly
+  ) {
+    const hasVerifiedQuote = validQuoteList.length > 0;
+    const hasAnyGrounding = substance.hasManuscriptAnchor || hasVerifiedQuote || substance.hasConcreteQuant;
+
+    if (substance.genericCritiqueCount >= 1 && !hasAnyGrounding) {
+      addViolation(
+        'unanchored_shallow_critique',
+        `Blocked unanchored generic critique ("${substance.genericCritiqueExamples[0]}"). Anchor every weakness to a concrete Section/Table/Fig/Eq/Theorem or specific quantitative/method evidence.`,
+      );
+    } else if (phase === 'r1_blind' && !hasAnyGrounding) {
+      let isNegativeR1 = false;
+      if (parsedBallot && Number(parsedBallot.mathGateBallot?.overallScore) <= -1) {
+        isNegativeR1 = true;
+      } else if (voteDirectives.length > 0) {
+        for (const v of voteDirectives) {
+          const sc = parseForcedScore(v.attrs.score ?? v.attrs.overallScore ?? v.attrs.vote ?? v.attrs.stance);
+          if (sc.valid && sc.value <= -1) {
+            isNegativeR1 = true;
+            break;
+          }
+        }
+      }
+      if (isNegativeR1 && substance.wordCount < 35) {
+        addViolation(
+          'unanchored_shallow_critique',
+          'Blocked brief unanchored negative Round 1 review (< 35 words with zero manuscript anchors or quantitative evidence). Cite specific sections, tables, equations, or baseline failures.',
+        );
+      }
+    }
+  }
+
   const uniqueGates = [...new Set(violations.map((v) => v.gate))];
 
   return {
@@ -694,5 +838,6 @@ export function lintSubmission(text, context = {}) {
     verifiedQuotes,
     wordCount,
     maxJaccardSimilarity: Number(maxJaccardSimilarity.toFixed(4)),
+    aiSlopAudit: substance.aiSlopAudit,
   };
 }

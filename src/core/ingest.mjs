@@ -663,12 +663,34 @@ function parseToUnicodeCMap(cmapText, cmap) {
     while ((m = re.exec(block)) !== null) {
       const lo = parseInt(m[1], 16);
       const hi = parseInt(m[2], 16);
-      const baseDst = parseInt(m[3], 16);
+      const dstHex = m[3];
+      if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi < lo) continue;
       const hexWidth = m[1].length;
       const span = Math.min(hi - lo, 256);
-      for (let step = 0; step <= span; step += 1) {
-        const key = (lo + step).toString(16).toUpperCase().padStart(hexWidth, '0');
-        cmap.set(key, String.fromCodePoint(baseDst + step));
+      if (dstHex.length > 4 && dstHex.length % 4 === 0) {
+        // Multi-code-unit UTF-16BE sequence (e.g. ligature <00660069> -> "fi"):
+        // increment only the trailing 16-bit code unit per PDF ISO 32000-1 §9.10.3.
+        let prefixStr = '';
+        for (let j = 0; j + 3 < dstHex.length - 4; j += 4) {
+          prefixStr += String.fromCharCode(parseInt(dstHex.slice(j, j + 4), 16));
+        }
+        const lastUnit = parseInt(dstHex.slice(dstHex.length - 4), 16);
+        if (!Number.isFinite(lastUnit)) continue;
+        for (let step = 0; step <= span; step += 1) {
+          const unit = lastUnit + step;
+          if (unit < 0 || unit > 0xffff) break;
+          const key = (lo + step).toString(16).toUpperCase().padStart(hexWidth, '0');
+          cmap.set(key, prefixStr + String.fromCharCode(unit));
+        }
+      } else {
+        const baseDst = parseInt(dstHex, 16);
+        if (!Number.isFinite(baseDst) || baseDst < 0 || baseDst > 0x10ffff) continue;
+        for (let step = 0; step <= span; step += 1) {
+          const cp = baseDst + step;
+          if (cp > 0x10ffff) break;
+          const key = (lo + step).toString(16).toUpperCase().padStart(hexWidth, '0');
+          cmap.set(key, String.fromCodePoint(cp));
+        }
       }
     }
     pos = end + 10;

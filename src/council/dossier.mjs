@@ -18,6 +18,8 @@ const THREAT_MODEL_RE = /\b(threat model|adversary|attacker|trust boundary|adapt
 const PROOF_RE = /\\begin\{(?:proof|theorem|lemma|proposition|corollary)\}|\b(?:theorem|lemma|proof|corollary)\s+\d/i;
 const REAL_WORKLOAD_RE = /\b(production trace|real-world workload|spec\s*cpu|ycsb|tpc-[ch]|linux kernel|real-world application|real robot|deployment|datacenter trace|end-to-end system)\b/i;
 const BASELINE_RE = /\b(baseline|baselines|state-of-the-art|sota|compared against|outperforms|prior work|prior methods)\b/i;
+const NUMERIC_CLAIM_RE = /(?<![A-Za-z0-9_])\d+(?:\.\d+)?\s*(?:%|pp|x|×|ms|us|ns|s|gb|mb|flops?|fps|f1|auc|ece|nll|psnr|ssim|bleu|rouge|map|points?)(?![A-Za-z0-9_])/gi;
+const CLAIM_SENTENCE_RE = /\b(?:we\s+(?:propose|introduce|design|present|show|prove|demonstrate|achieve|establish|develop)|our\s+(?:method|approach|framework|model|system|algorithm)|outperforms?|improves?\s+by|reduces?\s+.*\s+by|achieves?\s+\d)\b/i;
 
 function normalizeText(value) {
   if (typeof value !== 'string') return '';
@@ -92,7 +94,141 @@ function extractEquations(manuscriptText) {
     idx += 1;
     if (idx > 60) break;
   }
+
+  // Plain-text / PDF fallback for numbered equations when LaTeX math environments are absent
+  if (equations.length === 0) {
+    const pdfEqIds = new Set();
+    const pdfEqRe = /(?:^|\n)[ \t]*([^\n]{6,220}[=<>≤≥≈][^\n]{2,120})\((\d{1,2})\)[ \t]*(?=\n|$)/gm;
+    let pm;
+    while ((pm = pdfEqRe.exec(manuscriptText)) !== null) {
+      const eqNum = Number.parseInt(pm[2], 10);
+      const body = normalizeText(pm[1]);
+      if (!Number.isInteger(eqNum) || eqNum <= 0 || eqNum > 60 || pdfEqIds.has(eqNum) || body.length < 6) continue;
+      pdfEqIds.add(eqNum);
+      equations.push({
+        index: eqNum,
+        anchor: `[EQ:${eqNum}]`,
+        kind: 'equation',
+        title: `Equation ${eqNum}`,
+        text: body.slice(0, 360),
+        wordCount: countWords(body)
+      });
+      if (equations.length >= 30) break;
+    }
+
+    if (equations.length === 0) {
+      const refEqRe = /\b(?:Equation|Eq\.?)\s*\(?(\d{1,2})\)?/gi;
+      while ((pm = refEqRe.exec(manuscriptText)) !== null) {
+        const eqNum = Number.parseInt(pm[1], 10);
+        if (!Number.isInteger(eqNum) || eqNum <= 0 || eqNum > 40 || pdfEqIds.has(eqNum)) continue;
+        pdfEqIds.add(eqNum);
+        const start = Math.max(0, pm.index - 40);
+        const end = Math.min(manuscriptText.length, pm.index + 160);
+        const snippet = normalizeText(manuscriptText.slice(start, end));
+        equations.push({
+          index: eqNum,
+          anchor: `[EQ:${eqNum}]`,
+          kind: 'equation',
+          title: `Equation ${eqNum}`,
+          text: snippet.slice(0, 240),
+          wordCount: countWords(snippet)
+        });
+        if (equations.length >= 20) break;
+      }
+      equations.sort((a, b) => a.index - b.index);
+    }
+  }
   return equations;
+}
+
+function extractTheoremsAndAlgorithms(manuscriptText) {
+  if (!manuscriptText) return [];
+  const blocks = [];
+  const seenThm = new Set();
+  const seenAlg = new Set();
+
+  // 1. LaTeX environments
+  const latexThmRe = /\\begin\{(theorem|lemma|proposition|corollary)\*?\}(?:\[([^\]]{1,80})\])?([\s\S]{6,800}?)\\end\{\1\*?\}/gi;
+  let m;
+  let thmIdx = 1;
+  while ((m = latexThmRe.exec(manuscriptText)) !== null) {
+    const kindWord = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+    const labelSuffix = m[2] ? ` (${normalizeText(m[2])})` : '';
+    const body = normalizeText(m[3]).slice(0, 420);
+    if (!body) continue;
+    seenThm.add(String(thmIdx));
+    blocks.push({
+      index: thmIdx,
+      anchor: `[THM:${thmIdx}]`,
+      kind: 'theorem',
+      title: `${kindWord} ${thmIdx}${labelSuffix}`,
+      text: body,
+      wordCount: countWords(body),
+    });
+    thmIdx += 1;
+    if (thmIdx > 20) break;
+  }
+
+  const latexAlgRe = /\\begin\{(algorithm\*?|algorithm2e\*?)\}([\s\S]{6,1200}?)\\end\{\1\}/gi;
+  let algIdx = 1;
+  while ((m = latexAlgRe.exec(manuscriptText)) !== null) {
+    const capMatch = /\\caption(?:\[[^\]]*\])?\{([\s\S]*?)\}/.exec(m[2]);
+    const body = normalizeText(capMatch ? capMatch[1] : m[2]).slice(0, 360);
+    if (!body) continue;
+    seenAlg.add(String(algIdx));
+    blocks.push({
+      index: algIdx,
+      anchor: `[ALG:${algIdx}]`,
+      kind: 'algorithm',
+      title: `Algorithm ${algIdx}`,
+      text: body,
+      wordCount: countWords(body),
+    });
+    algIdx += 1;
+    if (algIdx > 12) break;
+  }
+
+  // 2. Plain-text / PDF fallbacks
+  if (seenThm.size === 0) {
+    const pdfThmRe = /(?:^|\n)[ \t]*(Theorem|Lemma|Proposition|Corollary)\s+(\d+(?:\.\d+)?)\s*(?:\(([^)\n]{1,60})\))?[.:—–-]+\s*([^\n]{8,360})/gi;
+    while ((m = pdfThmRe.exec(manuscriptText)) !== null) {
+      const idStr = m[2];
+      if (seenThm.has(idStr)) continue;
+      seenThm.add(idStr);
+      const kindWord = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+      const body = normalizeText(m[4]);
+      blocks.push({
+        index: seenThm.size,
+        anchor: `[THM:${idStr}]`,
+        kind: 'theorem',
+        title: `${kindWord} ${idStr}${m[3] ? ` (${normalizeText(m[3])})` : ''}`,
+        text: body,
+        wordCount: countWords(body),
+      });
+      if (seenThm.size >= 20) break;
+    }
+  }
+
+  if (seenAlg.size === 0) {
+    const pdfAlgRe = /(?:^|\n)[ \t]*Algorithm\s+(\d+)\s*[.:—–-]+\s*([^\n]{6,280})/gi;
+    while ((m = pdfAlgRe.exec(manuscriptText)) !== null) {
+      const idStr = m[1];
+      if (seenAlg.has(idStr)) continue;
+      seenAlg.add(idStr);
+      const body = normalizeText(m[2]);
+      blocks.push({
+        index: Number.parseInt(idStr, 10) || seenAlg.size,
+        anchor: `[ALG:${idStr}]`,
+        kind: 'algorithm',
+        title: `Algorithm ${idStr}`,
+        text: body,
+        wordCount: countWords(body),
+      });
+      if (seenAlg.size >= 12) break;
+    }
+  }
+
+  return blocks;
 }
 
 function extractFallbackSections(manuscriptText) {
@@ -175,6 +311,45 @@ function extractFallbackCaptions(manuscriptText) {
         wordCount: countWords(capText)
       });
       figIdx += 1;
+    }
+  }
+
+  // Plain-text / PDF / Markdown fallback captions when LaTeX figure/table environments are absent
+  if (blocks.length === 0) {
+    const seenFig = new Set();
+    const seenTab = new Set();
+    const pdfCaptionRe = /(?:^|\n)[ \t]*(Figure|Fig\.?|Table|Tab\.?)\s+(\d{1,2})\s*[:.—–-]\s*([^\n]{10,420})/gim;
+    let pm;
+    while ((pm = pdfCaptionRe.exec(manuscriptText)) !== null) {
+      const isTable = /^tab/i.test(pm[1]);
+      const num = Number.parseInt(pm[2], 10);
+      if (!Number.isInteger(num) || num <= 0 || num > 60) continue;
+      const capText = normalizeText(pm[3]);
+      if (!capText || capText.length < 10) continue;
+      if (isTable) {
+        if (seenTab.has(num)) continue;
+        seenTab.add(num);
+        blocks.push({
+          index: num,
+          anchor: `[TAB:${num}]`,
+          kind: 'table',
+          title: `Table ${num}`,
+          text: capText,
+          wordCount: countWords(capText),
+        });
+      } else {
+        if (seenFig.has(num)) continue;
+        seenFig.add(num);
+        blocks.push({
+          index: num,
+          anchor: `[FIG:${num}]`,
+          kind: 'figure',
+          title: `Figure ${num}`,
+          text: capText,
+          wordCount: countWords(capText),
+        });
+      }
+      if (blocks.length >= 60) break;
     }
   }
   return blocks;
@@ -334,6 +509,9 @@ export function sliceManuscriptBlocks(manuscript, tier0Report = null, opts = {})
   const eqBlocks = extractEquations(rawText);
   blocks.push(...eqBlocks);
 
+  const thmAlgBlocks = extractTheoremsAndAlgorithms(rawText);
+  blocks.push(...thmAlgBlocks);
+
   if (tier0Report && typeof tier0Report === 'object') {
     const summary = tier0Report.summary || {};
     const findings = Array.isArray(tier0Report.findings) ? tier0Report.findings : [];
@@ -402,28 +580,150 @@ function detectIncompletePackage(title, abstract, rawText, blocks) {
   };
 }
 
+function countRegexHits(re, text) {
+  if (!text) return 0;
+  re.lastIndex = 0;
+  const matches = text.match(re);
+  re.lastIndex = 0;
+  return matches ? matches.length : 0;
+}
+
+function extractHeadlineClaims(abstract, blocks) {
+  const introBlock = blocks.find((b) => b.kind === 'section' && /intro/i.test(b.title || ''));
+  const source = [abstract, introBlock ? introBlock.text.slice(0, 2400) : ''].filter(Boolean).join('\n');
+  if (!source.trim()) return [];
+  const sentences = source
+    .replace(/\s+/g, ' ')
+    .split(/(?<=[.!?])\s+(?=[A-Z])/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 30 && s.length <= 340);
+  const claims = [];
+  for (const s of sentences) {
+    if (CLAIM_SENTENCE_RE.test(s)) {
+      claims.push(s);
+      if (claims.length >= 4) break;
+    }
+  }
+  return claims;
+}
+
 function extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manuscript) {
   const combined = `${abstract}\n${rawText}\n${blocks.map((b) => `${b.title} ${b.text}`).join('\n')}`;
   const sectionTitles = blocks.filter((b) => b.kind === 'section').map((b) => b.title).join(' ');
   const t0Summary = tier0Report?.summary || {};
   const t0Findings = Array.isArray(tier0Report?.findings) ? tier0Report.findings : [];
 
+  const hasLimitations = LIMITATIONS_RE.test(sectionTitles) || LIMITATIONS_RE.test(combined);
+  const hasEthics = ETHICS_RE.test(sectionTitles) || ETHICS_RE.test(combined);
+  const hasAblations = ABLATION_RE.test(combined);
+  const hasErrorBars = ERROR_BAR_RE.test(combined);
+  const hasCodeOrArtifact = ARTIFACT_RE.test(combined) || (Array.isArray(manuscript?.codeFiles) && manuscript.codeFiles.length > 0);
+  const hasThreatModel = THREAT_MODEL_RE.test(combined);
+  const hasProofs = PROOF_RE.test(combined);
+  const hasRealWorkloads = REAL_WORKLOAD_RE.test(combined);
+  const hasBaselines = BASELINE_RE.test(combined);
+
+  const numericClaimCount = countRegexHits(NUMERIC_CLAIM_RE, `${abstract}\n${rawText}`);
+  const ablationMentionCount = countRegexHits(new RegExp(ABLATION_RE.source, 'gi'), combined);
+  const baselineMentionCount = countRegexHits(new RegExp(BASELINE_RE.source, 'gi'), combined);
+  const seedOrCiMentionCount = countRegexHits(new RegExp(ERROR_BAR_RE.source, 'gi'), combined);
+  const theoremCount = blocks.filter((b) => b.kind === 'theorem').length;
+  const algorithmCount = blocks.filter((b) => b.kind === 'algorithm').length;
+  const tableCount = blocks.filter((b) => b.kind === 'table').length;
+  const figureCount = blocks.filter((b) => b.kind === 'figure').length;
+  const equationCount = blocks.filter((b) => b.kind === 'equation').length;
+
+  const highLiftRiskCues = [];
+  if (!hasAblations && countWords(rawText) >= 250) {
+    highLiftRiskCues.push('MISSING_ABLATION_CUES: No explicit component ablation or sensitivity analysis detected.');
+  }
+  if (!hasErrorBars && countWords(rawText) >= 250) {
+    highLiftRiskCues.push('MISSING_VARIANCE_OR_CI: No multi-seed variance, standard deviation, confidence interval, or p-value reporting detected.');
+  }
+  if (!hasLimitations && countWords(rawText) >= 250) {
+    highLiftRiskCues.push('MISSING_LIMITATIONS_OR_FAILURE_MODES: No explicit Limitations, Threats to Validity, or failure-mode section/discussion detected.');
+  }
+  if (!hasCodeOrArtifact && countWords(rawText) >= 250) {
+    highLiftRiskCues.push('MISSING_REPRODUCIBILITY_ARTIFACT: No code repository, artifact, or replication package cue detected.');
+  }
+  if (!hasBaselines && !hasProofs && countWords(rawText) >= 250) {
+    highLiftRiskCues.push('MISSING_BASELINE_OR_PROOF_ANCHORS: Neither empirical baselines nor formal theorem/proof anchors detected.');
+  }
+
   return {
-    hasLimitations: LIMITATIONS_RE.test(sectionTitles) || LIMITATIONS_RE.test(combined),
-    hasEthics: ETHICS_RE.test(sectionTitles) || ETHICS_RE.test(combined),
-    hasAblations: ABLATION_RE.test(combined),
-    hasErrorBars: ERROR_BAR_RE.test(combined),
-    hasCodeOrArtifact: ARTIFACT_RE.test(combined) || (Array.isArray(manuscript?.codeFiles) && manuscript.codeFiles.length > 0),
-    hasThreatModel: THREAT_MODEL_RE.test(combined),
-    hasProofs: PROOF_RE.test(combined),
-    hasRealWorkloads: REAL_WORKLOAD_RE.test(combined),
-    hasBaselines: BASELINE_RE.test(combined),
+    hasLimitations,
+    hasEthics,
+    hasAblations,
+    hasErrorBars,
+    hasCodeOrArtifact,
+    hasThreatModel,
+    hasProofs,
+    hasRealWorkloads,
+    hasBaselines,
     tier0Blockers: Number(t0Summary.blockers || 0),
     tier0Warnings: Number(t0Summary.warnings || 0),
     statInconsistencies: Number(t0Summary.statInconsistencies || 0),
     codeLeakFindings: Number(t0Summary.codeLeakFindings || 0),
     citationIssues: Number(t0Summary.citationIssues || 0),
-    tier0Codes: t0Findings.map((f) => f.code).filter(Boolean)
+    tier0Codes: t0Findings.map((f) => f.code).filter(Boolean),
+    numericClaimCount,
+    ablationMentionCount,
+    baselineMentionCount,
+    seedOrCiMentionCount,
+    theoremCount,
+    algorithmCount,
+    tableCount,
+    figureCount,
+    equationCount,
+    highLiftRiskCues,
+  };
+}
+
+function buildStage1LedgerBlock(abstract, blocks, signals) {
+  const headlineClaims = extractHeadlineClaims(abstract, blocks);
+  const mainSections = blocks.filter((b) => b.kind === 'section' && !b.isAppendix && !b.isReferences).length;
+  const lines = [
+    `Evidence Inventory: mainSections=${mainSections}, figures=${signals.figureCount}, tables=${signals.tableCount}, equations=${signals.equationCount}, theorems=${signals.theoremCount}, algorithms=${signals.algorithmCount}, numericClaims=${signals.numericClaimCount}`,
+    `Methodological Cues: baselines=${signals.baselineMentionCount}, ablations=${signals.ablationMentionCount}, varianceOrSeeds=${signals.seedOrCiMentionCount}, limitations=${signals.hasLimitations ? 'yes' : 'no'}, codeOrArtifact=${signals.hasCodeOrArtifact ? 'yes' : 'no'}`,
+  ];
+  if (headlineClaims.length > 0) {
+    lines.push('Extracted Headline Claims (verify each against Tables/Equations/Proofs):');
+    for (let i = 0; i < headlineClaims.length; i += 1) {
+      lines.push(`- C${i + 1}: ${headlineClaims[i]}`);
+    }
+  }
+  if (signals.highLiftRiskCues.length > 0) {
+    lines.push('Stage-I High-Lift Audit Cues:');
+    for (const cue of signals.highLiftRiskCues) {
+      lines.push(`- ${cue}`);
+    }
+  }
+  const text = lines.join('\n');
+  return {
+    ledgerData: {
+      headlineClaims,
+      evidenceInventory: {
+        mainSections,
+        figures: signals.figureCount,
+        tables: signals.tableCount,
+        equations: signals.equationCount,
+        theorems: signals.theoremCount,
+        algorithms: signals.algorithmCount,
+        numericClaims: signals.numericClaimCount,
+        baselineMentions: signals.baselineMentionCount,
+        ablationMentions: signals.ablationMentionCount,
+        seedOrCiMentions: signals.seedOrCiMentionCount,
+      },
+      highLiftRiskCues: signals.highLiftRiskCues,
+    },
+    block: {
+      index: 1,
+      anchor: '[LEDGER]',
+      kind: 'ledger',
+      title: 'Stage-I Claim-Evidence-Risk Ledger',
+      text,
+      wordCount: countWords(text),
+    },
   };
 }
 
@@ -507,7 +807,7 @@ function renderBlocksWithBudget(title, abstract, blocks, maxChars, rawText = '',
   //   Tier 2: Appendix sections (preserved in order while budget lasts)
   //   Tier 3: References sections (trimmed first so main paper & proofs are never starved)
   const reservedTail = blocks
-    .filter((b) => b.kind === 'tier0' || b.kind === 'deai')
+    .filter((b) => b.kind === 'tier0' || b.kind === 'deai' || b.kind === 'ledger')
     .map((b) => `${b.anchor} ${b.title}\n${b.text}`)
     .join('\n\n');
 
@@ -517,7 +817,9 @@ function renderBlocksWithBudget(title, abstract, blocks, maxChars, rawText = '',
     (b.kind === 'section' && !b.isAppendix && !b.isReferences)
     || b.kind === 'figure'
     || b.kind === 'table'
-    || b.kind === 'equation',
+    || b.kind === 'equation'
+    || b.kind === 'theorem'
+    || b.kind === 'algorithm',
   );
   const tier2 = blocks.filter((b) => b.kind === 'section' && b.isAppendix && !b.isReferences);
   const tier3 = blocks.filter((b) => b.kind === 'section' && b.isReferences);
@@ -600,6 +902,10 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
     : normalizeText(manuscript?.abstract || '');
 
   const blocks = sliceManuscriptBlocks(manuscript, tier0Report, opts);
+  const manuscriptSignals = extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manuscript);
+  const stage1Ledger = buildStage1LedgerBlock(abstract, blocks, manuscriptSignals);
+  blocks.push(stage1Ledger.block);
+
   const { plainText, truncated, coverage } = renderBlocksWithBudget(title, abstract, blocks, maxChars, rawText, manuscript);
 
   const canonicalDigestInput = JSON.stringify({
@@ -621,15 +927,23 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
     }
   }
   const incompletePackage = incompleteReasons.length > 0;
-  const manuscriptSignals = extractManuscriptSignals(abstract, rawText, blocks, tier0Report, manuscript);
 
   const sectionCount = blocks.filter((b) => b.kind === 'section').length;
   const figureCount = blocks.filter((b) => b.kind === 'figure').length;
   const tableCount = blocks.filter((b) => b.kind === 'table').length;
   const equationCount = blocks.filter((b) => b.kind === 'equation').length;
+  const theoremCount = blocks.filter((b) => b.kind === 'theorem').length;
+  const algorithmCount = blocks.filter((b) => b.kind === 'algorithm').length;
   const bodyWords = (!isStringInput && Number.isFinite(manuscript?.metrics?.bodyWords))
     ? manuscript.metrics.bodyWords
     : countWords(rawText);
+
+  const anchorCatalog = blocks.map((b) => ({
+    anchor: b.anchor,
+    kind: b.kind,
+    title: sanitizeUntrustedEnvelopeMarkers(b.title || b.anchor),
+    preview: sanitizeUntrustedEnvelopeMarkers(normalizeText(b.text || '').replace(/\s+/g, ' ')).slice(0, 140),
+  }));
 
   return {
     schemaVersion: '1.0.0',
@@ -645,6 +959,8 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
     abstract,
     blocks,
     anchorIndex: blocks.map((b) => b.anchor),
+    anchorCatalog,
+    claimEvidenceLedger: stage1Ledger.ledgerData,
     sectionsSummary: blocks
       .filter((b) => b.kind === 'section')
       .map((b) => ({
@@ -664,6 +980,8 @@ export function buildDossier(manuscript, venueSpec = null, tier0Report = null, o
       figureCount,
       tableCount,
       equationCount,
+      theoremCount,
+      algorithmCount,
       codeFileCount: Array.isArray(manuscript?.codeFiles) ? manuscript.codeFiles.length : 0,
       bibEntryCount: (!isStringInput && Number.isFinite(manuscript?.metrics?.bibEntryCount))
         ? manuscript.metrics.bibEntryCount

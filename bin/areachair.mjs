@@ -48,6 +48,10 @@ import {
   installForHost,
   verifyInstalledHost,
 } from '../src/install/installer.mjs';
+import {
+  formatIclrBenchmarkTable,
+  runIclrBenchmark,
+} from '../src/bench/iclr-benchmark.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,6 +73,7 @@ const BOOLEAN_FLAGS = new Set([
   'force-past-tier0',
   'confirm-non-confidential',
   'verify-only',
+  'denoise',
   'version',
   'help',
 ]);
@@ -118,6 +123,11 @@ const VALUE_FLAGS = new Set([
   'query',
   'target-dir',
   'data-dir',
+  'input',
+  'bootstrap',
+  'seed',
+  'year',
+  'calibration-input',
 ]);
 
 const VALID_DEMO_CASES = new Set(['ml-iclr', 'sys-osdi', 'sec-sp']);
@@ -263,6 +273,7 @@ function printHelp() {
     '  list [--subfield <id>] [--kind conference|journal] [--core A*|A] [--query <q>] [--json]',
     '  info <venue> [--json]',
     '  mcp --room <dir> --seat <id>',
+    '  bench --input <jsonl|dir> [--denoise] [--bootstrap 1000] [--seed 20261225] [--year <yyyy>] [--out <file>] [--json]',
     '  doctor [--room <dir>] [--json]',
     '  install <antigravity|claude-code|codex|openclaw|pi> [--target-dir <dir>] [--data-dir <dir>] [--json]',
     '',
@@ -1962,6 +1973,47 @@ async function cmdPushReview(flags) {
   return 0;
 }
 
+async function cmdBench(positional, flags) {
+  const inputPath = flags.input || positional[0];
+  if (!inputPath) {
+    throw makeCliError('bench requires --input <jsonl|dir> (or positional <jsonl|dir>).', 2, 'MISSING_INPUT');
+  }
+  const bootstrapResamples = flags.bootstrap !== undefined
+    ? parseFiniteNumber(flags.bootstrap, 'bootstrap', { integer: true, min: 0, max: 10000 })
+    : 1000;
+  const seed = flags.seed !== undefined
+    ? parseFiniteNumber(flags.seed, 'seed', { integer: true })
+    : 20261225;
+  const yearFilter = flags.year !== undefined
+    ? parseFiniteNumber(flags.year, 'year', { integer: true, min: 2015, max: 2035 })
+    : null;
+  const calibrationInput = flags['calibration-input'] || null;
+
+  const report = await runIclrBenchmark(inputPath, {
+    denoise: Boolean(flags.denoise),
+    bootstrapResamples,
+    seed,
+    yearFilter,
+    calibrationInput,
+  });
+
+  if (flags.out) {
+    assertSafePath(flags.out);
+    writeFileAtomicNoDelete(flags.out, `${JSON.stringify(report, null, 2)}\n`);
+  }
+
+  if (flags.json) {
+    printJson(report);
+  } else {
+    process.stdout.write(formatIclrBenchmarkTable(report));
+    if (flags.out) {
+      process.stdout.write(`Benchmark JSON written: ${path.resolve(flags.out)}\n`);
+    }
+  }
+
+  return report.dataset.evaluated > 0 ? 0 : 2;
+}
+
 function cmdInstall(positional, flags) {
   const host = positional[0];
   if (!host) {
@@ -2055,6 +2107,8 @@ async function main() {
       return cmdInfo(rest, flags);
     case 'mcp':
       return cmdMcp(flags);
+    case 'bench':
+      return cmdBench(rest, flags);
     case 'doctor':
       return cmdDoctor(flags);
     case 'install':

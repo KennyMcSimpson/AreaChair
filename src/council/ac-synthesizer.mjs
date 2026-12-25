@@ -9,17 +9,20 @@ function normalizeVerdictToken(value) {
     .replace(/[\s-]+/g, '_');
 }
 
-const NEGATION_BEFORE_RE = /\b(?:not|no|cannot|can't|couldn't|never|unable\s+to|decline(?:s|d)?\s+to|refuse(?:s|d)?\s+to|do\s+not|does\s+not|did\s+not|will\s+not|won't|would\s+not|should\s+not|must\s+not|blocked\s+from|fails?\s+to)\s+(?:be\s+|currently\s+|unconditionally\s+)?$/i;
+const NEGATION_BEFORE_RE = /\b(?:not|no|cannot|can't|couldn't|never|unable\s+to|decline(?:s|d)?\s+to|refuse(?:s|d)?\s+to|do\s+not|does\s+not|did\s+not|will\s+not|won't|would\s+not|should\s+not|must\s+not|blocked\s+from|fails?\s+to|rather\s+than|instead\s+of|despite\s+(?:not\s+)?)\s*(?:be\s+|currently\s+|unconditionally\s+|a\s+|an\s+)?$/i;
+
+// Guard against false-positive contradiction when an AC meta-review quotes a peer reviewer's stance
+const PEER_ATTRIBUTION_BEFORE_RE = /\b(?:reviewer|seat|annotator|rater|referee|panelist)\s+[A-Za-z0-9._-]+\s+(?:strongly\s+|weakly\s+|initially\s+|originally\s+)?(?:had\s+|has\s+|gave\s+(?:a\s+)?|cast\s+(?:a\s+)?|scored\s+(?:as\s+)?|argued\s+for\s+|voted\s+(?:for\s+)?|proposed\s+)?$/i;
 
 function hasUnnegatedMatch(text, regex) {
   regex.lastIndex = 0;
   let m;
   while ((m = regex.exec(text)) !== null) {
-    const before = text.slice(Math.max(0, m.index - 48), m.index);
+    const before = text.slice(Math.max(0, m.index - 64), m.index);
     const clauseBefore = before.split(/[.;!?\n]/).pop() || before;
-    if (!NEGATION_BEFORE_RE.test(clauseBefore)) {
-      return true;
-    }
+    if (NEGATION_BEFORE_RE.test(clauseBefore)) continue;
+    if (PEER_ATTRIBUTION_BEFORE_RE.test(clauseBefore)) continue;
+    return true;
   }
   return false;
 }
@@ -31,27 +34,32 @@ export function detectVerdictContradiction(proposedVerdict, summaryText, boundVe
   if (proposed && proposed !== bound) {
     return {
       contradicted: true,
-      reason: `Synthesizer proposed verdict "${proposed}" contradicting binding mathGate.verdict "${bound}".`
+      reason: `Synthesizer proposed verdict "${proposed}" contradicting binding mathGate.verdict "${bound}".`,
     };
   }
 
   const prose = String(summaryText || '');
   if (!prose) return { contradicted: false, reason: null };
 
-  const positiveClaimRe = /\b(?:recommend(?:s|ed|ing)?\s+(?:clear\s+|strong\s+|unconditional\s+|oral\s+|spotlight\s+|poster\s+)?accept(?:ance|ing)?|paper\s+should\s+be\s+accepted|we\s+(?:unconditionally\s+|strongly\s+|hereby\s+)?accept\s+this\s+(?:paper|manuscript|submission|work)|(?:final\s+)?decision\s*:\s*(?:clear\s+|strong\s+)?accept(?:\s*\([^)]*\))?)\b/gi;
-  const rejectClaimRe = /\b(?:recommend(?:s|ed|ing)?\s+(?:outright\s+|clear\s+|strong\s+)?reject(?:ion|ing)?|paper\s+should\s+be\s+rejected|we\s+(?:hereby\s+)?reject\s+this\s+(?:paper|manuscript|submission|work)|(?:final\s+)?decision\s*:\s*(?:clear\s+|strong\s+|outright\s+)?reject)\b/gi;
+  // Closed P1-QG-3: covers common AC override phrasings while guarding negation and peer attribution
+  const positiveClaimRe = /\b(?:recommend(?:s|ed|ing)?\s+(?:clear\s+|strong\s+|weak\s+|borderline\s+|unconditional\s+|oral\s+|spotlight\s+|poster\s+)?accept(?:ance|ing)?|(?:paper|manuscript|submission|work)\s+(?:should\s+be\s+accepted|(?:clearly\s+|strongly\s+)?(?:merits?|deserves?|warrants?)\s+accept(?:ance)?)|(?:we|i)\s+(?:unconditionally\s+|strongly\s+|hereby\s+)?(?:accept\s+this\s+(?:paper|manuscript|submission|work)|favor\s+accept(?:ing|ance)(?:\s+this\s+(?:paper|manuscript|submission|work))?)|(?:(?:final|overall)\s+)?(?:decision|verdict|recommendation)\s*:\s*(?:clear\s+|strong\s+|weak\s+|borderline\s+|unconditional\s+)?accept(?:\s*\([^)]*\))?|(?:^|[.!?\n]\s*)(?:clear|strong|unconditional)\s+accept\b)/gi;
 
-  if ((bound === 'REJECT' || bound === 'MAJOR_REVISION' || bound === 'PARTIAL_HALTED') && hasUnnegatedMatch(prose, positiveClaimRe)) {
+  const rejectClaimRe = /\b(?:recommend(?:s|ed|ing)?\s+(?:outright\s+|clear\s+|strong\s+|weak\s+|borderline\s+)?reject(?:ion|ing)?|(?:paper|manuscript|submission|work)\s+(?:should\s+be\s+rejected|(?:clearly\s+|strongly\s+)?(?:merits?|deserves?|warrants?)\s+reject(?:ion)?)|(?:we|i)\s+(?:hereby\s+|strongly\s+)?(?:reject\s+this\s+(?:paper|manuscript|submission|work)|favor\s+reject(?:ing|ion)(?:\s+this\s+(?:paper|manuscript|submission|work))?)|(?:(?:final|overall)\s+)?(?:decision|verdict|recommendation)\s*:\s*(?:clear\s+|strong\s+|outright\s+|weak\s+|borderline\s+)?reject\b|(?:^|[.!?\n]\s*)(?:clear|strong|outright)\s+reject\b)/gi;
+
+  if (
+    (bound === 'REJECT' || bound === 'MAJOR_REVISION' || bound === 'PARTIAL_HALTED' || bound === 'CONDITIONAL_INCOMPLETE_PACKAGE')
+    && hasUnnegatedMatch(prose, positiveClaimRe)
+  ) {
     return {
       contradicted: true,
-      reason: `Synthesizer prose recommended acceptance despite binding mathGate.verdict "${bound}".`
+      reason: `Synthesizer prose recommended acceptance despite binding mathGate.verdict "${bound}".`,
     };
   }
 
-  if (bound === 'ACCEPT' && hasUnnegatedMatch(prose, rejectClaimRe)) {
+  if ((bound === 'ACCEPT' || bound === 'MINOR_REVISION') && hasUnnegatedMatch(prose, rejectClaimRe)) {
     return {
       contradicted: true,
-      reason: `Synthesizer prose recommended rejection despite binding mathGate.verdict "${bound}".`
+      reason: `Synthesizer prose recommended rejection despite binding mathGate.verdict "${bound}".`,
     };
   }
 
@@ -71,17 +79,73 @@ function collectRoundtableProvenance(roundtableTrace) {
   return { events, flips, seqBySeat };
 }
 
+function buildQualityMetadata(gate) {
+  const seatEvals = Array.isArray(gate?.seatEvaluations) ? gate.seatEvaluations : [];
+  const seatEvalById = new Map(seatEvals.map((s) => [s.seatId, s]));
+  const qa = gate?.qualityAudit || null;
+
+  const flaggedSeats = [];
+  for (const s of seatEvals) {
+    const isRelevant = (Array.isArray(s.qualityFlags) && s.qualityFlags.length > 0)
+      || s.downweighted
+      || s.excludedFromClean
+      || s.loneWolfProtected;
+    if (!isRelevant) continue;
+    let action = 'STANDARD';
+    if (s.loneWolfProtected) action = 'PRESERVED_LONE_WOLF';
+    else if (s.excludedFromClean) action = 'EXCLUDED';
+    else if (s.downweighted) action = 'DOWNWEIGHTED';
+
+    flaggedSeats.push({
+      seatId: s.seatId,
+      qualityScore: s.qualityScore,
+      qualityTier: s.qualityTier,
+      flags: [...(s.qualityFlags || [])],
+      action,
+      loneWolfProtected: Boolean(s.loneWolfProtected),
+    });
+  }
+
+  let qualityDenoisingNote = null;
+  if (qa && qa.seatCount > 0) {
+    const parts = [];
+    if (qa.excludedSeatCount > 0) {
+      parts.push(`Excluded ${qa.excludedSeatCount} low-quality seat(s) (${qa.excludedSeatIds.join(', ')}) from clean consensus.`);
+    } else if (qa.downweightedSeatCount > 0) {
+      parts.push(`Smoothly downweighted ${qa.downweightedSeatCount} noisy/flagged seat(s) (${qa.flaggedSeatIds.join(', ')}).`);
+    }
+    if (qa.loneWolfProtectedCount > 0) {
+      parts.push(`Preserved ${qa.loneWolfProtectedCount} substantiated lone-wolf dissenting seat(s) (${qa.loneWolfProtectedSeatIds.join(', ')}) at protected weight.`);
+    }
+    if (Array.isArray(gate?.suppressedLowQualityVetoes) && gate.suppressedLowQualityVetoes.length > 0) {
+      parts.push(`Suppressed ${gate.suppressedLowQualityVetoes.length} unsubstantiated low-quality P1 veto attempt(s).`);
+    }
+    if (parts.length > 0) {
+      const delta = Number(gate.meanDeltaFromDenoising ?? 0);
+      const deltaStr = delta >= 0 ? `+${delta}` : String(delta);
+      parts.push(`Quality-weighted mean ${gate.qualityWeightedMean ?? gate.meanEffectiveScore} vs confidence-weighted ${gate.confidenceWeightedMean ?? 0} (delta ${deltaStr}).`);
+      qualityDenoisingNote = parts.join(' ');
+    }
+  }
+
+  return { seatEvalById, flaggedSeats, qualityDenoisingNote };
+}
+
 function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, venueSpec, dossier }) {
   const list = Array.isArray(ballots) ? ballots : [];
   const gate = mathGate || {};
   const venueName = venueSpec?.name || 'target venue';
   const title = dossier?.title || 'the submission';
   const { flips, seqBySeat } = collectRoundtableProvenance(roundtableTrace);
+  const { seatEvalById, flaggedSeats, qualityDenoisingNote } = buildQualityMetadata(gate);
 
-  // Deduplicate unresolved findings into decisive weaknesses with provenance
+  // Deduplicate unresolved findings into decisive weaknesses with provenance,
+  // deprioritizing findings originating solely from excluded low-quality seats
   const grouped = new Map();
   for (const b of list) {
     const seatId = String(b?.seatId || 'unknown');
+    const seatEval = seatEvalById.get(seatId);
+    const isExcludedLowQ = Boolean(seatEval?.excludedFromClean && !seatEval?.loneWolfProtected);
     const findings = Array.isArray(b?.mathGateBallot?.findings) ? b.mathGateBallot.findings : [];
     for (const f of findings) {
       if (!f || f.resolved === true) continue;
@@ -96,21 +160,26 @@ function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, ven
           category,
           summary: String(f.summary || ''),
           remediation: String(f.remediation || ''),
-          seatIds: new Set([seatId])
+          seatIds: new Set([seatId]),
+          hasVerifiedSeat: !isExcludedLowQ,
         });
       } else {
-        grouped.get(key).seatIds.add(seatId);
+        const entry = grouped.get(key);
+        entry.seatIds.add(seatId);
+        if (!isExcludedLowQ) entry.hasVerifiedSeat = true;
       }
     }
   }
 
-  const sortedFindings = [...grouped.values()].sort(
-    (a, b) => (SEVERITY_ORDER[b.severity] || 0) - (SEVERITY_ORDER[a.severity] || 0)
-  );
+  const sortedFindings = [...grouped.values()].sort((a, b) => {
+    if (a.hasVerifiedSeat !== b.hasVerifiedSeat) return a.hasVerifiedSeat ? -1 : 1;
+    return (SEVERITY_ORDER[b.severity] || 0) - (SEVERITY_ORDER[a.severity] || 0);
+  });
 
   const decisiveWeaknesses = sortedFindings.slice(0, 6).map((item) => {
     const seats = [...item.seatIds].join(', ');
-    return `[${item.severity}] (${item.anchor}; seats: ${seats}) ${item.summary}`;
+    const lowQTag = item.hasVerifiedSeat ? '' : ' [low-quality seat, downweighted]';
+    return `[${item.severity}] (${item.anchor}; seats: ${seats}${lowQTag}) ${item.summary}`;
   });
 
   if (decisiveWeaknesses.length === 0 && Array.isArray(gate.blockReasons) && gate.blockReasons.length > 0) {
@@ -130,34 +199,50 @@ function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, ven
       seatIds: seats,
       round: roundtableTrace ? 'r3_rescore' : 'r1_blind',
       eventSeqs: [...new Set(eventSeqs)].slice(0, 6),
-      anchors: [item.anchor]
+      anchors: [item.anchor],
     };
   });
 
-  // Add Position Flip provenance links when roundtable shifts occurred
   for (const flip of flips) {
     provenanceLinks.push({
       claim: `Position Flip (${flip.seatId}: ${flip.fromScore} -> ${flip.toScore}): ${flip.triggerReason}`,
       seatIds: [flip.seatId],
       round: 'r3_rescore',
       eventSeqs: Number.isInteger(flip.triggerSeq) ? [flip.triggerSeq] : [],
-      anchors: []
+      anchors: [],
     });
   }
 
-  // Disagreement resolution narrative
+  // Disagreement resolution narrative (explicitly surfaces Raw vs Denoised + Lone-Wolf Protection + Calibrated P(Accept))
   const resolutionParts = [];
-  resolutionParts.push(
-    `Confidence-weighted effective mean is ${gate.meanEffectiveScore ?? 0} (raw mean ${gate.rawMeanEffectiveScore ?? 0}; score spread ${gate.scoreSpread ?? 0} across ${list.length} seat(s)).`
-  );
+  const hasQualityMetrics = typeof gate.qualityWeightedMean === 'number';
+  if (hasQualityMetrics) {
+    resolutionParts.push(
+      `Quality-weighted effective mean is ${gate.qualityWeightedMean} (confidence-weighted ${gate.confidenceWeightedMean ?? 0}, raw mean ${gate.rawMeanEffectiveScore ?? 0}; score spread ${gate.scoreSpread ?? 0} across ${list.length} seat(s)).`
+    );
+  } else {
+    resolutionParts.push(
+      `Confidence-weighted effective mean is ${gate.meanEffectiveScore ?? 0} (raw mean ${gate.rawMeanEffectiveScore ?? 0}; score spread ${gate.scoreSpread ?? 0} across ${list.length} seat(s)).`
+    );
+  }
+
+  if (qualityDenoisingNote) {
+    resolutionParts.push(qualityDenoisingNote);
+  }
+
   if (gate.highConfidenceRejectVeto) {
     resolutionParts.push(
       `High-Confidence Reject Veto was triggered by ${(gate.vetoSeats || []).join(', ')} with anchored unresolved P0/P1 evidence, mechanically blocking acceptance.`
     );
   }
+  if (gate.subscoreSummary?.soundnessFloorBreached) {
+    resolutionParts.push(
+      `Substantiated soundness=1 floor was breached (mean soundness ${gate.subscoreSummary.meanSoundness}), blocking unconditional acceptance.`
+    );
+  }
   if (gate.arbitrationTriggered) {
     resolutionParts.push(
-      `Because score spread (${gate.scoreSpread}) met the >= 4 polarization threshold, the Area Chair weighed argument specificity, confidence asymmetry, and anchored defects rather than averaging raw scores.`
+      `Because score spread (${gate.scoreSpread}) met the >= 4 polarization threshold, the Area Chair weighed argument specificity, reviewer quality, confidence asymmetry, and anchored defects rather than averaging raw scores.`
     );
   }
   if (Array.isArray(gate.championSeats) && gate.championSeats.length > 0) {
@@ -172,6 +257,11 @@ function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, ven
       `Severity Score Cap clamped ${gate.capViolations.length} soft verdict(s) to enforce defect-score consistency.`
     );
   }
+  if (typeof gate.acceptProbability === 'number') {
+    resolutionParts.push(
+      `Calibrated empirical forecast: P(Accept) = ${(gate.acceptProbability * 100).toFixed(1)}% (predicted tier: ${gate.tierPrediction || 'n/a'}).`
+    );
+  }
   if (roundtableTrace) {
     const strikes = Number(roundtableTrace.killCamStrikes || 0);
     resolutionParts.push(
@@ -181,15 +271,17 @@ function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, ven
 
   // What would flip the decision
   const flipConditions = [];
-  for (const item of sortedFindings.filter((f) => f.severity === 'P0' || f.severity === 'P1').slice(0, 4)) {
+  for (const item of sortedFindings.filter((f) => f.hasVerifiedSeat && (f.severity === 'P0' || f.severity === 'P1')).slice(0, 4)) {
     if (item.remediation) {
       flipConditions.push(`Resolve [${item.severity}] at ${item.anchor}: ${item.remediation}`);
     }
   }
   for (const b of list) {
+    const seatEval = seatEvalById.get(b?.seatId);
+    if (seatEval?.excludedFromClean && !seatEval?.loneWolfProtected) continue;
     const flipIf = b?.mathGateBallot?.flipIf;
     if (typeof flipIf === 'string' && flipIf.trim().length >= 8) {
-      const seatEff = gate.seatEvaluations?.find((s) => s.seatId === b.seatId)?.effectiveScore ?? b?.mathGateBallot?.overallScore;
+      const seatEff = seatEval?.effectiveScore ?? b?.mathGateBallot?.overallScore;
       if (gate.verdict === 'ACCEPT' || Number(seatEff) < 1) {
         flipConditions.push(`${b.seatId}: ${flipIf.trim()}`);
       }
@@ -201,13 +293,19 @@ function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, ven
       .map(([k]) => k);
     flipConditions.push(`Raise breached weakest-link charter dimension(s) above 0: ${zeroDims.join(', ')}.`);
   }
+  if (gate.subscoreSummary?.soundnessFloorBreached) {
+    flipConditions.push('Resolve the substantiated soundness=1 defect raised by clean panel reviewers.');
+  }
 
   const dedupedFlips = [...new Set(flipConditions)].slice(0, 6);
+  const probTail = typeof gate.acceptProbability === 'number'
+    ? ` Calibrated P(Accept) = ${(gate.acceptProbability * 100).toFixed(1)}% (tier: ${gate.tierPrediction || 'n/a'}).`
+    : '';
   const summary = [
-    `Area Chair Meta-Review for "${title}" at ${venueName}: binding mathematical gate verdict is ${gate.verdict || 'UNKNOWN'} (mapped venue tier: ${gate.venueNativeDecision || 'n/a'}).`,
+    `Area Chair Meta-Review for "${title}" at ${venueName}: binding mathematical gate verdict is ${gate.verdict || 'UNKNOWN'} (mapped venue tier: ${gate.venueNativeDecision || 'n/a'}).${probTail}`,
     gate.verdict === 'ACCEPT'
       ? `All 10 charter dimensions cleared D_min = ${gate.globalDMin} >= 1 with zero unresolved P0/P1 defects and no high-confidence reject veto.`
-      : `Acceptance is blocked by ${(gate.blockReasons || []).length > 0 ? gate.blockReasons.join('; ') : 'insufficient consensus margin'}.`
+      : `Acceptance is blocked by ${(gate.blockReasons || []).length > 0 ? gate.blockReasons.join('; ') : 'insufficient consensus margin'}.`,
   ].join(' ');
 
   return {
@@ -220,7 +318,11 @@ function buildDeterministicAcSynthesis({ ballots, mathGate, roundtableTrace, ven
     cannotOverrideMathGate: true,
     acOverrideAttemptBlocked: false,
     blockedOverrideDetail: null,
-    provenanceLinks
+    provenanceLinks,
+    qualityDenoisingNote,
+    flaggedSeats,
+    acceptProbability: typeof gate.acceptProbability === 'number' ? gate.acceptProbability : null,
+    tierPrediction: typeof gate.tierPrediction === 'string' ? gate.tierPrediction : null,
   };
 }
 
@@ -232,14 +334,14 @@ export async function synthesizeAcMetaReview({
   dossier = null,
   model = 'mock/deterministic',
   dryRun = false,
-  confirmNonConfidential = false
+  confirmNonConfidential = false,
 } = {}) {
   const deterministic = buildDeterministicAcSynthesis({
     ballots,
     mathGate,
     roundtableTrace,
     venueSpec,
-    dossier
+    dossier,
   });
 
   const parsedModel = parseModelSpec(model);
@@ -247,15 +349,15 @@ export async function synthesizeAcMetaReview({
     return {
       ...deterministic,
       synthesisMode: 'deterministic',
-      usage: { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
+      usage: { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 },
     };
   }
 
   const systemPrompt = [
     'You are the Area Chair writing the final meta-review for a CS CORE A/A* program committee.',
     `BINDING CONSTRAINT: The deterministic mathematical gate verdict is "${mathGate?.verdict}" (venue tier: "${mathGate?.venueNativeDecision}").`,
-    'You CANNOT override, soften, or contradict mathGate.verdict. Explain WHY the gate produced this decision using concrete seat IDs and manuscript anchors.',
-    'Return ONE strict JSON object with keys: "proposedVerdict", "summary", "disagreementResolution", "decisiveWeaknesses" (string[]), "whatWouldFlipDecision" (string[]).'
+    'You CANNOT override, soften, or contradict mathGate.verdict. Explain WHY the gate produced this decision using concrete seat IDs, reviewer quality denoising notes (including any protected substantiated lone-wolf dissents), and manuscript anchors.',
+    'Return ONE strict JSON object with keys: "proposedVerdict", "summary", "disagreementResolution", "decisiveWeaknesses" (string[]), "whatWouldFlipDecision" (string[]).',
   ].join('\n');
 
   const compactContext = JSON.stringify({
@@ -265,13 +367,30 @@ export async function synthesizeAcMetaReview({
       verdict: mathGate?.verdict,
       venueNativeDecision: mathGate?.venueNativeDecision,
       meanEffectiveScore: mathGate?.meanEffectiveScore,
+      qualityWeightedMean: mathGate?.qualityWeightedMean,
+      denoisedMeanEffectiveScore: mathGate?.denoisedMeanEffectiveScore,
+      confidenceWeightedMean: mathGate?.confidenceWeightedMean,
       rawMeanEffectiveScore: mathGate?.rawMeanEffectiveScore,
+      meanDeltaFromDenoising: mathGate?.meanDeltaFromDenoising,
       scoreSpread: mathGate?.scoreSpread,
       globalDMin: mathGate?.globalDMin,
       highConfidenceRejectVeto: mathGate?.highConfidenceRejectVeto,
       vetoSeats: mathGate?.vetoSeats,
+      suppressedLowQualityVetoes: mathGate?.suppressedLowQualityVetoes,
+      acceptProbability: mathGate?.acceptProbability,
+      tierPrediction: mathGate?.tierPrediction,
+      tierProbabilities: mathGate?.tierProbabilities,
+      subscoreSummary: mathGate?.subscoreSummary,
+      qualityAuditSummary: mathGate?.qualityAudit
+        ? {
+          meanQualityScore: mathGate.qualityAudit.meanQualityScore,
+          flaggedSeatIds: mathGate.qualityAudit.flaggedSeatIds,
+          excludedSeatIds: mathGate.qualityAudit.excludedSeatIds,
+          loneWolfProtectedSeatIds: mathGate.qualityAudit.loneWolfProtectedSeatIds,
+        }
+        : null,
       blockReasons: mathGate?.blockReasons,
-      capViolations: mathGate?.capViolations
+      capViolations: mathGate?.capViolations,
     },
     ballots: (Array.isArray(ballots) ? ballots : []).map((b) => ({
       seatId: b?.seatId,
@@ -279,10 +398,10 @@ export async function synthesizeAcMetaReview({
       overallScore: b?.mathGateBallot?.overallScore,
       confidence: b?.mathGateBallot?.confidence,
       findings: b?.mathGateBallot?.findings,
-      flipIf: b?.mathGateBallot?.flipIf
+      flipIf: b?.mathGateBallot?.flipIf,
     })),
     positionFlips: roundtableTrace?.positionFlips || [],
-    killCamStrikes: roundtableTrace?.killCamStrikes || 0
+    killCamStrikes: roundtableTrace?.killCamStrikes || 0,
   });
 
   try {
@@ -293,7 +412,7 @@ export async function synthesizeAcMetaReview({
       maxTokens: 1200,
       temperature: 0.2,
       confirmNonConfidential,
-      mockContext: { kind: 'ac_meta', mathGate }
+      mockContext: { kind: 'ac_meta', mathGate },
     });
 
     const data = res?.parsedJson;
@@ -302,7 +421,7 @@ export async function synthesizeAcMetaReview({
         ...deterministic,
         synthesisMode: 'deterministic_fallback',
         fallbackReason: 'Provider returned non-JSON AC synthesis.',
-        usage: res?.usage || { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
+        usage: res?.usage || { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 },
       };
     }
 
@@ -317,7 +436,7 @@ export async function synthesizeAcMetaReview({
         acOverrideAttemptBlocked: true,
         blockedOverrideDetail: contradiction.reason,
         synthesisMode: 'llm_override_blocked',
-        usage: res.usage
+        usage: res.usage,
       };
     }
 
@@ -338,8 +457,12 @@ export async function synthesizeAcMetaReview({
       acOverrideAttemptBlocked: false,
       blockedOverrideDetail: null,
       provenanceLinks: deterministic.provenanceLinks,
+      qualityDenoisingNote: deterministic.qualityDenoisingNote,
+      flaggedSeats: deterministic.flaggedSeats,
+      acceptProbability: deterministic.acceptProbability,
+      tierPrediction: deterministic.tierPrediction,
       synthesisMode: 'llm_bound',
-      usage: res.usage
+      usage: res.usage,
     };
   } catch (err) {
     if (err?.code === 'PRIVACY_CONFIRM_REQUIRED') {
@@ -349,7 +472,7 @@ export async function synthesizeAcMetaReview({
       ...deterministic,
       synthesisMode: 'deterministic_fallback',
       fallbackReason: err?.message || 'LLM AC synthesis failed',
-      usage: { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 }
+      usage: { inputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 0 },
     };
   }
 }
