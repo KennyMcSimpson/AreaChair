@@ -29,6 +29,14 @@ import { buildSectionExcerpts, listDemoCases, runDemoCase } from './demo-fixture
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.resolve(MODULE_DIR, '../ui');
 const ASSETS_DIR = path.resolve(MODULE_DIR, '../../assets');
+const PACKAGE_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(MODULE_DIR, '../../package.json'), 'utf8'));
+    return typeof pkg?.version === 'string' && pkg.version.trim() ? pkg.version.trim() : '0.3.1';
+  } catch {
+    return '0.3.1';
+  }
+})();
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -979,7 +987,7 @@ export function createStudioRouter({
         ok: true,
         schemaVersion: '1.0.0',
         name: 'AreaChair Editorial Review Studio',
-        version: '0.3.0',
+        version: PACKAGE_VERSION,
         nodeVersion: process.version,
         venueCount: reg.venueList.length,
         subfieldCount: reg.souls.size,

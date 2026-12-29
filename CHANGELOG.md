@@ -4,7 +4,7 @@ All notable changes to **AreaChair** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.1] - 2026-12-29
 
 ### Added
 - **Native macOS `.app` Bundle, `.dmg`, and Standalone CLI Packaging (`scripts/build-mac.mjs`, `package.json`)**: Adds `npm run build:mac` to build a native macOS `AreaChair.app` bundle (Apple Silicon `arm64` and Intel `x64`), drag-to-Applications `.dmg` (`hdiutil` UDZO + verify), and standalone CLI `.tar.gz` with SHA-256 checksums. Includes an ARC-safe Cocoa `NSStatusItem` menu-bar launcher with `execv()` CLI passthrough, `-psn_*` LaunchServices filtering, Chromium `--app=` window launch, `applicationShouldHandleReopen:` support, and orphan-free `SIGTERM`/`SIGKILL` shutdown.

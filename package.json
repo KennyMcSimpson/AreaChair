@@ -1,6 +1,6 @@
 {
   "name": "areachair",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Zero-dependency CS CORE A/A* peer-review simulator (52 venues across 9 subfields), governed multi-agent Mini-Roundtable with AI-slop Kill Cam, bad-reviewer denoising & calibrated Area Chair math gate (ICLR 2018-2026), and empirical pre-2023 De-AI coach.",
   "type": "module",
   "engines": {
