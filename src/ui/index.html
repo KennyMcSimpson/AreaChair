@@ -65,6 +65,7 @@
           </div>
         </div>
 
+        <button type="button" class="ctrl-btn guide-trigger-btn" id="guide-open-btn" aria-haspopup="dialog" aria-controls="guide-modal" data-i18n="header.guideBtn">Guide</button>
         <button type="button" class="ctrl-btn" id="lang-toggle" data-i18n="header.langBtn">EN / ZH</button>
         <button type="button" class="ctrl-btn" id="theme-toggle" data-i18n="header.themeToDark">Dark</button>
       </div>
@@ -77,6 +78,13 @@
     <!-- TAB 1: START -->
     <section class="tab-panel is-active" id="panel-start" role="tabpanel">
       <div class="start-shell">
+        <div class="start-help-strip" id="start-help-strip">
+          <span class="txt-muted" data-i18n="start.quickHelpPrefix">New here?</span>
+          <button type="button" class="btn-link" id="start-quick-guide-btn" data-i18n="start.quickHelpGuideBtn">Quick Guide (30s)</button>
+          <span class="shortcut-sep" aria-hidden="true">·</span>
+          <button type="button" class="btn-link" id="start-quick-demo-btn" data-i18n="start.quickHelpDemoBtn">Preview ICLR Demo</button>
+        </div>
+
         <article class="card intake-card">
           <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop manuscript files or browse">
             <svg class="dropzone-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
@@ -134,19 +142,90 @@
 
           <hr class="hairline start-card-divider">
 
-          <div class="engine-summary-strip">
-            <div class="engine-summary-left">
-              <span class="status-dot" id="start-engine-dot"></span>
-              <span class="engine-summary-text" id="start-engine-summary"></span>
+          <div class="quick-mode-wrap">
+            <div class="quick-mode-head">
+              <span class="field-label quick-mode-label" data-i18n="start.modeLabel">Review Mode</span>
+              <button type="button" class="btn-link engine-settings-link" id="open-settings-btn" data-i18n="start.openSettingsLink">Advanced &amp; Panel Settings →</button>
             </div>
-            <button type="button" class="btn-link engine-settings-link" id="open-settings-btn" data-i18n="start.openSettingsLink">Engine &amp; Panel Settings →</button>
+            <div class="quick-mode-bar" role="tablist" aria-label="Review Engine Mode">
+              <button type="button" class="quick-mode-btn is-active" role="tab" aria-selected="true" data-quick-engine="none">
+                <span data-i18n="start.modeSingle">Single-Agent Chat</span>
+                <span class="quick-mode-badge" data-i18n="start.modeSingleBadge">Recommended</span>
+              </button>
+              <button type="button" class="quick-mode-btn" role="tab" aria-selected="false" data-quick-engine="cli">
+                <span data-i18n="start.modeCli">Local CLI</span>
+                <span class="quick-mode-meta is-hidden" id="quick-cli-count"></span>
+              </button>
+              <button type="button" class="quick-mode-btn" role="tab" aria-selected="false" data-quick-engine="api">
+                <span data-i18n="start.modeApi">API</span>
+              </button>
+            </div>
+            <div class="quick-mode-hint-row">
+              <div class="engine-summary-left">
+                <span class="status-dot is-info" id="start-engine-dot"></span>
+                <span class="quick-mode-hint" id="start-engine-summary"></span>
+              </div>
+              <button type="button" class="btn-link quick-mode-config-btn is-hidden" id="start-mode-config-btn"></button>
+            </div>
           </div>
         </article>
 
         <div class="cta-bar">
           <button type="button" class="btn btn-secondary btn-lg" id="run-check-btn" data-i18n="start.ctaSecondaryCheck">Preflight &amp; De-AI</button>
-          <button type="button" class="btn btn-primary btn-lg" id="run-primary-btn" data-i18n="start.ctaPrimaryReview">Peer Review &amp; Verdict</button>
+          <button type="button" class="btn btn-primary btn-lg" id="run-primary-btn" data-i18n="start.ctaPrimaryHost">Generate &amp; Copy Review Prompt</button>
         </div>
+
+        <div class="start-manual-link-row" id="start-manual-import-wrap">
+          <button type="button" class="btn-link" id="start-manual-import-link" data-i18n="start.handoffOpenManualLink">Already have an Agent review reply? Paste &amp; render →</button>
+        </div>
+
+        <article class="card handoff-card is-hidden" id="single-agent-handoff" aria-live="polite">
+          <div class="handoff-head">
+            <h2 data-i18n="start.handoffTitle">Single-Agent Live Handoff</h2>
+            <span class="handoff-live-pill" id="host-sync-pill">
+              <span class="handoff-live-dot" id="host-sync-dot" aria-hidden="true"></span>
+              <span id="host-sync-badge">Listening on 127.0.0.1</span>
+            </span>
+          </div>
+
+          <div class="handoff-steps">
+            <div class="host-packet-box is-hidden" id="host-packet-box">
+              <div class="host-packet-head">
+                <span class="txt-good" id="host-packet-hint"></span>
+                <div class="row-actions-inline">
+                  <button type="button" class="btn btn-secondary btn-sm" id="copy-host-packet-btn" data-i18n="start.noneHostCopyBtn">Copy Prompt Packet</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="download-host-packet-btn" data-i18n="start.noneHostDownloadBtn">Download .md</button>
+                </div>
+              </div>
+              <details class="quiet-details handoff-preview-details" id="host-packet-preview-details">
+                <summary data-i18n="start.handoffPreviewToggle">Preview generated review prompt</summary>
+                <div class="details-inner">
+                  <textarea id="host-packet-output" class="textarea packet-textarea" rows="8" readonly></textarea>
+                </div>
+              </details>
+            </div>
+
+            <div class="host-import-box" id="host-import-box">
+              <div class="host-import-head">
+                <strong data-i18n="start.handoffStep2Title">Step 2 · Sync the review back here</strong>
+                <button type="button" class="btn btn-primary btn-sm" id="host-clipboard-import-btn" data-i18n="start.handoffPasteClipboardBtn">Paste from Clipboard &amp; Render</button>
+              </div>
+              <p class="txt-muted host-import-hint" data-i18n="start.handoffAutoNote">Terminal-capable agents (Antigravity, Claude Code, Codex, Cursor, Windsurf, PI) sync results live back to this window automatically.</p>
+              <p class="txt-muted host-import-hint" data-i18n="start.handoffManualNote">Using a web chat (ChatGPT, Claude, DeepSeek, Kimi)? Copy the reply and click Paste from Clipboard &amp; Render above.</p>
+              <details class="quiet-details handoff-manual-details" id="host-manual-import-details">
+                <summary data-i18n="start.handoffManualToggle">Or paste manually / load .json file</summary>
+                <div class="details-inner stack-xs">
+                  <textarea id="host-import-input" class="textarea packet-textarea" rows="5" data-i18n-placeholder="start.noneImportPlaceholder" placeholder="Paste Agent JSON block..."></textarea>
+                  <input type="file" id="host-import-file" class="visually-hidden" accept=".json,.md,.txt">
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="host-import-btn" data-i18n="start.noneImportBtn">Render in Studio</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="host-import-file-btn" data-i18n="start.noneImportFileBtn">Load .json</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </article>
 
         <div class="start-shortcuts is-hidden" id="start-existing-review-wrap">
           <span class="txt-muted" data-i18n="start.shortcutsPrefix">Ready for this paper:</span>
@@ -550,7 +629,7 @@
       <div class="modal-header">
         <div>
           <h2 id="settings-modal-title" data-i18n="settings.title">Review Engine &amp; Panel Settings</h2>
-          <p class="modal-sub" data-i18n="settings.subtitle">Configure your local CLI, API endpoint, Host Agent workflow, and blind panel size.</p>
+          <p class="modal-sub" data-i18n="settings.subtitle">Configure your local CLI, API endpoint, or Single-Agent Chat workflow, and set panel size and deliberation mode.</p>
         </div>
         <button type="button" class="modal-close-btn" id="settings-close-btn" aria-label="Close">&times;</button>
       </div>
@@ -565,7 +644,7 @@
           <div class="segmented-tabs" role="tablist" aria-label="Review Engine Mode">
             <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-engine-tab="cli" data-i18n="start.engineTabCli">Local Agent CLI</button>
             <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="api" data-i18n="start.engineTabApi">API</button>
-            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="none" data-i18n="start.engineTabNone">Host Agent</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-engine-tab="none" data-i18n="start.engineTabNone">Single-Agent Chat</button>
           </div>
 
           <!-- Engine Tab 1: Local Agent CLI -->
@@ -644,37 +723,13 @@
             </div>
           </div>
 
-          <!-- Engine Tab 3: Host Agent -->
+          <!-- Engine Tab 3: Single-Agent Chat -->
           <div class="engine-panel is-hidden" id="engine-panel-none">
             <div class="host-step-card stack-sm">
-              <div class="host-step-head">
-                <strong data-i18n="start.noneStep1Title">1. Generate Blind Review Packet</strong>
-                <button type="button" class="btn btn-primary btn-sm" id="generate-host-packet-btn" data-i18n="start.noneHostGenerateBtn">Generate Prompt Packet</button>
-              </div>
-              <p class="txt-muted host-step-desc" data-i18n="start.noneHostDesc">Generate a 1-click Markdown prompt pack for your active coding agent.</p>
-              <div class="host-packet-box is-hidden" id="host-packet-box">
-                <div class="host-packet-head">
-                  <span class="txt-good" id="host-packet-hint"></span>
-                  <div class="row-actions-inline">
-                    <button type="button" class="btn btn-secondary btn-sm" id="copy-host-packet-btn" data-i18n="start.noneHostCopyBtn">Copy Prompt Packet</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="download-host-packet-btn" data-i18n="start.noneHostDownloadBtn">Download .md</button>
-                  </div>
-                </div>
-                <textarea id="host-packet-output" class="textarea packet-textarea" rows="7" readonly></textarea>
-              </div>
-            </div>
-
-            <div class="host-import-box" id="host-import-box">
-              <div class="host-import-head">
-                <strong data-i18n="start.noneImportTitle">2. Sync Agent Review Back Into Studio</strong>
-                <span class="live-sync-pill"><span class="status-dot"></span><span id="host-sync-badge">SSE</span></span>
-              </div>
-              <p class="txt-muted host-import-hint" data-i18n="start.noneImportLiveHint">Live sync active: agent push-review auto-updates this window, or paste a chat reply below.</p>
-              <textarea id="host-import-input" class="textarea packet-textarea" rows="4" data-i18n-placeholder="start.noneImportPlaceholder" placeholder="Paste Agent JSON block..."></textarea>
-              <input type="file" id="host-import-file" class="visually-hidden" accept=".json,.md,.txt">
+              <strong data-i18n="start.modeSingle">Single-Agent Chat</strong>
+              <p class="txt-muted host-step-desc" data-i18n="start.handoffSettingsRedirectDesc">Single-Agent Chat lives directly on the Start page — no modal or API key needed. Generate a prompt, paste it into any agent chat, and watch results sync live back into Studio.</p>
               <div class="row-actions">
-                <button type="button" class="btn btn-secondary btn-sm" id="host-import-btn" data-i18n="start.noneImportBtn">Render in Studio</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="host-import-file-btn" data-i18n="start.noneImportFileBtn">Load .json</button>
+                <button type="button" class="btn btn-primary btn-sm" id="settings-goto-single-agent-btn" data-i18n="start.handoffSettingsRedirectBtn">Go to Single-Agent Flow on Start →</button>
               </div>
             </div>
           </div>
@@ -722,6 +777,93 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost btn-sm" id="activity-toggle-btn" aria-expanded="false" aria-controls="activity-drawer" data-i18n="settings.activityToggle">Live Activity Stream</button>
         <button type="button" class="btn btn-primary" id="settings-done-btn" data-i18n="settings.done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK GUIDE MODAL -->
+  <div class="modal-backdrop is-hidden" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-dialog guide-modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="guide-modal-title" data-i18n="guide.title">AreaChair Quick Guide</h2>
+          <p class="modal-sub" data-i18n="guide.subtitle">Zero-setup CS CORE A/A* peer review with any single AI Agent or web chat.</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="guide-close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="modal-body stack-lg">
+        <div class="guide-callout stack-xs">
+          <strong data-i18n="guide.mythTitle">No need to paste the GitHub link into an Agent</strong>
+          <p data-i18n="guide.mythBody">Just double-click AreaChair.exe or AreaChair.app, drop your paper, and copy the prompt into any Agent chat you already use. Your manuscript stays 100% local in memory.</p>
+        </div>
+
+        <section class="modal-section stack-sm">
+          <h3 data-i18n="guide.stepsTitle">4-Step Single-Agent Workflow</h3>
+          <div class="guide-steps-grid">
+            <div class="guide-step-card">
+              <span class="guide-step-num">1</span>
+              <strong data-i18n="guide.step1Title">Drop your manuscript</strong>
+              <p class="txt-muted" data-i18n="guide.step1Body">Upload .zip, .tar.gz, .pdf, .docx, .tex, or paste text. AreaChair auto-matches 52 CS CORE A/A* venues.</p>
+            </div>
+            <div class="guide-step-card">
+              <span class="guide-step-num">2</span>
+              <strong data-i18n="guide.step2Title">Generate &amp; copy prompt</strong>
+              <p class="txt-muted" data-i18n="guide.step2Body">Keep Single-Agent Chat selected and click Generate &amp; Copy Review Prompt. Tier-0 checks and the prompt copy automatically.</p>
+            </div>
+            <div class="guide-step-card">
+              <span class="guide-step-num">3</span>
+              <strong data-i18n="guide.step3Title">Paste into ANY Agent</strong>
+              <p class="txt-muted" data-i18n="guide.step3Body">Send it to Antigravity, Cursor, Claude Code, Codex, Windsurf, PI, or ChatGPT/Claude/DeepSeek/Kimi web chat.</p>
+            </div>
+            <div class="guide-step-card">
+              <span class="guide-step-num">4</span>
+              <strong data-i18n="guide.step4Title">Watch results render live</strong>
+              <p class="txt-muted" data-i18n="guide.step4Body">Terminal agents sync automatically via 127.0.0.1. For web chats, copy the reply and click Paste from Clipboard &amp; Render.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="modal-section stack-sm">
+          <h3 data-i18n="guide.modesTitle">Which mode should I pick?</h3>
+          <div class="guide-modes-grid">
+            <div class="guide-mode-card is-recommended">
+              <strong data-i18n="guide.modeSingleTitle">Single-Agent Chat (Recommended)</strong>
+              <p class="txt-muted" data-i18n="guide.modeSingleBody">Zero API keys, zero CLI setup. Works with every desktop agent and web chat via live loopback sync or 1-click clipboard paste.</p>
+            </div>
+            <div class="guide-mode-card">
+              <strong data-i18n="guide.modeCliTitle">Local CLI</strong>
+              <p class="txt-muted" data-i18n="guide.modeCliBody">Run locally installed agent CLIs (Claude Code, Codex, Gemini CLI, Ollama, etc.) directly from Studio in one click.</p>
+            </div>
+            <div class="guide-mode-card">
+              <strong data-i18n="guide.modeApiTitle">API</strong>
+              <p class="txt-muted" data-i18n="guide.modeApiBody">Use an OpenAI-compatible or native API key with strict USD budget caps, dry-run previews, and multi-seat parallelism.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="modal-section stack-sm">
+          <h3 data-i18n="guide.faqTitle">Common Questions</h3>
+          <div class="guide-faq-list">
+            <div class="guide-faq-item">
+              <strong data-i18n="guide.faq1Q">Does AreaChair upload my unpublished paper anywhere?</strong>
+              <p class="txt-muted" data-i18n="guide.faq1A">No. Parsing, Tier-0 checks, De-AI scanning, and the studio server run strictly on 127.0.0.1 in memory.</p>
+            </div>
+            <div class="guide-faq-item">
+              <strong data-i18n="guide.faq2Q">Do I need to keep the AreaChair window open during Agent review?</strong>
+              <p class="txt-muted" data-i18n="guide.faq2A">Keep it open for automatic live sync. If you close it, you can still copy the Agent JSON reply and paste it back anytime.</p>
+            </div>
+            <div class="guide-faq-item">
+              <strong data-i18n="guide.faq3Q">What if my web chat has no terminal access?</strong>
+              <p class="txt-muted" data-i18n="guide.faq3A">It outputs a delimited JSON block at the end of its reply. Copy that reply and click Paste from Clipboard &amp; Render on Start.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" id="guide-demo-btn" data-i18n="guide.demoBtn">Preview ICLR Demo</button>
+        <button type="button" class="btn btn-primary" id="guide-done-btn" data-i18n="guide.doneBtn">Got it</button>
       </div>
     </div>
   </div>

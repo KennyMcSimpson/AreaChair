@@ -124,7 +124,23 @@ function createSseHub() {
   };
 }
 
-function readBoundedJsonBody(req, maxBytes) {
+function decodeJsonPayloadBuffer(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length === 0) return '';
+  // Handle UTF-16LE BOM (e.g. Windows PowerShell 5.1 ">" redirection)
+  if (buf.length >= 2 && buf[0] === 0xff && buf[1] === 0xfe) {
+    return buf.subarray(2).toString('utf16le').replace(/^\uFEFF/, '').trim();
+  }
+  // Handle UTF-16BE BOM
+  if (buf.length >= 2 && buf[0] === 0xfe && buf[1] === 0xff) {
+    const swapped = Buffer.from(buf.subarray(2));
+    swapped.swap16();
+    return swapped.toString('utf16le').replace(/^\uFEFF/, '').trim();
+  }
+  // Strip any leading UTF-8 BOM (e.g. PowerShell Out-File -Encoding utf8)
+  return buf.toString('utf8').replace(/^\uFEFF/, '').trim();
+}
+
+function readBoundedJsonBody(req, maxBytes, { allowRawHostImportFallback = false } = {}) {
   const drainCap = maxBytes + 4 * 1024 * 1024;
   return new Promise((resolve, reject) => {
     const contentLengthHeader = req.headers['content-length'];
@@ -179,7 +195,7 @@ function readBoundedJsonBody(req, maxBytes) {
         return;
       }
       settled = true;
-      const raw = Buffer.concat(chunks).toString('utf8').trim();
+      const raw = decodeJsonPayloadBuffer(Buffer.concat(chunks));
       if (!raw) {
         resolve({});
         return;
@@ -187,6 +203,15 @@ function readBoundedJsonBody(req, maxBytes) {
       try {
         resolve(JSON.parse(raw, prototypeSafeReviver));
       } catch {
+        const fenceIdx = allowRawHostImportFallback ? raw.indexOf('```') : -1;
+        const hasFenceAndBrace = fenceIdx !== -1 && raw.indexOf('{', fenceIdx + 3) !== -1;
+        if (
+          allowRawHostImportFallback
+          && (raw.includes('<<<AREACHAIR_REVIEW_JSON_BEGIN>>>') || hasFenceAndBrace)
+        ) {
+          resolve({ rawText: raw });
+          return;
+        }
         const err = new Error('Malformed JSON request body.');
         err.statusCode = 400;
         err.code = 'INVALID_JSON';
@@ -299,7 +324,9 @@ export async function createStudioServer({
       }
 
       try {
-        jsonBody = await readBoundedJsonBody(req, MAX_BODY_BYTES);
+        jsonBody = await readBoundedJsonBody(req, MAX_BODY_BYTES, {
+          allowRawHostImportFallback: parsedUrl.pathname === '/api/host-import',
+        });
       } catch (err) {
         const status = err?.statusCode || 400;
         if (status === 413) {

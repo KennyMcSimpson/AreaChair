@@ -840,6 +840,15 @@ Install AreaChair.app
 2. Double-click AreaChair.app to launch the native menu-bar app and open
    the local 127.0.0.1 Editorial Review Studio.
 
+Single-Agent Quick Start (No Repo Clone or API Key Needed)
+----------------------------------------------------------
+1. Drop your manuscript (.pdf, .tex, .zip, .docx, .md, or .ipynb) into Studio.
+2. Keep Single-Agent Chat selected and click Generate & Copy Review Prompt.
+3. Paste the prompt into any Agent chat (Antigravity, Cursor, Claude Code,
+   Codex, Windsurf, PI, or ChatGPT/Claude/DeepSeek/Kimi web chat).
+4. Terminal agents auto-sync live to 127.0.0.1; web chats render in 1 click
+   with Paste from Clipboard & Render.
+
 First-Launch Gatekeeper Note (Ad-Hoc Signed Open-Source Release)
 ----------------------------------------------------------------
 If macOS reports that AreaChair cannot be opened because it is from an

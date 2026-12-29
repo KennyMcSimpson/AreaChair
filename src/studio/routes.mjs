@@ -187,10 +187,53 @@ function makeDownloadFilename(prefix, ext) {
   return `${safePrefix}.${ext}`;
 }
 
+function isNodeExecutable() {
+  return /(?:^|[\\/])node(?:\.exe)?$/i.test(process.execPath || '');
+}
+
+function scrubTokenRecursive(value, rawSecret, seen = new WeakMap()) {
+  if (!rawSecret || typeof rawSecret !== 'string' || rawSecret.length < 6) return value;
+  if (typeof value === 'string') {
+    return value.includes(rawSecret) ? value.split(rawSecret).join('[REDACTED:SESSION_TOKEN]') : value;
+  }
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  if (Array.isArray(value)) {
+    const out = [];
+    seen.set(value, out);
+    for (const item of value) out.push(scrubTokenRecursive(item, rawSecret, seen));
+    return out;
+  }
+  const out = {};
+  seen.set(value, out);
+  for (const [k, v] of Object.entries(value)) {
+    if (FORBIDDEN_KEYS.has(k)) continue;
+    out[k] = scrubTokenRecursive(v, rawSecret, seen);
+  }
+  return out;
+}
+
+function buildLoopbackCurlCommand({ baseUrl, sessionId, importToken, platform = process.platform }) {
+  const cleanBase = String(baseUrl || '').trim().replace(/\/+$/, '');
+  const safeSession = String(sessionId || '').trim();
+  const safeToken = String(importToken || '').trim();
+  if (!/^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}$/i.test(cleanBase)) {
+    throw new Error(`Refused non-loopback Studio URL for curl command: "${cleanBase}"`);
+  }
+  if (!/^[a-f0-9]{6,64}$/i.test(safeSession)) {
+    throw new Error(`Invalid sessionId format for curl command: "${safeSession}"`);
+  }
+  if (!/^[a-f0-9]{16,128}$/i.test(safeToken)) {
+    throw new Error('Invalid importToken format for curl command.');
+  }
+  const curlBin = platform === 'win32' ? 'curl.exe' : 'curl';
+  const dataFlag = platform === 'win32' ? '--data-binary "@review.json"' : '--data-binary @review.json';
+  return `${curlBin} -sS --noproxy "127.0.0.1,localhost" -X POST "${cleanBase}/api/host-import?session=${encodeURIComponent(safeSession)}&compact=1" -H "Content-Type: application/json; charset=utf-8" -H "X-AreaChair-Import-Token: ${safeToken}" ${dataFlag}`;
+}
+
 function resolveRuntimePushCommand({ baseUrl, sessionId, importToken }) {
   const cliScript = path.resolve(MODULE_DIR, '../../bin/areachair.mjs');
-  const isNodeExe = /(?:^|[\\/])node(?:\.exe)?$/i.test(process.execPath || '');
-  const launcher = isNodeExe
+  const launcher = isNodeExecutable()
     ? `node "${cliScript}"`
     : `"${process.execPath}"`;
   return `${launcher} push-review --url "${baseUrl}" --session "${sessionId}" --token "${importToken}" --file "<review.json>"`;
@@ -295,9 +338,26 @@ function buildHostAgentPacketMarkdown({
     },
   }, null, 2);
 
+  const curlCmd = sessionId && importToken && studioBaseUrl
+    ? buildLoopbackCurlCommand({ baseUrl: studioBaseUrl, sessionId, importToken })
+    : null;
   const pushCmd = sessionId && importToken && studioBaseUrl
     ? resolveRuntimePushCommand({ baseUrl: studioBaseUrl, sessionId, importToken })
     : null;
+  const showWinExePsNote = Boolean(pushCmd) && process.platform === 'win32' && !isNodeExecutable();
+
+  const tldrSyncNote = L.tldrSyncNote
+    || (curlCmd
+      ? 'TL;DR Sync-Back: After completing the review, save ONLY the raw review JSON object to `review.json` and run the single loopback `curl` command in Section 5 (or repeated at the very bottom) to push the report live into AreaChair Studio. If you have no shell access, wrap the JSON in `<<<AREACHAIR_REVIEW_JSON_BEGIN>>> ... <<<AREACHAIR_REVIEW_JSON_END>>>`.'
+      : 'TL;DR Sync-Back: After completing the review, emit the review JSON wrapped in `<<<AREACHAIR_REVIEW_JSON_BEGIN>>> ... <<<AREACHAIR_REVIEW_JSON_END>>>` so the user can paste it into AreaChair Studio.');
+  const syncCurlTitle = L.syncCurlTitle
+    || 'Option A1 (Primary — Universal 1-line loopback push; works in PowerShell, CMD, Bash & macOS/Linux): Save ONLY the raw review JSON object to `review.json`, then run:';
+  const syncCliFallbackTitle = L.syncCliFallbackTitle
+    || 'Option A2 (Fallback — built-in `push-review` CLI):';
+  const secFinalRecap = L.secFinalRecap
+    || '7. Final Mandatory Step — Sync Your Review Back Now';
+  const finalRecapIntro = L.finalRecapIntro
+    || 'You have reached the end of the manuscript envelope. Emit your full review strictly following Sections 4–5, then sync it back into the open AreaChair Studio window using the command below (or output the delimited JSON block if you have no shell access):';
 
   const cov = dossier?.coverage || null;
   const covSummary = cov
@@ -310,6 +370,8 @@ function buildHostAgentPacketMarkdown({
     L.intro.replace('{seatCount}', String(seats.length)),
     '',
     `> ${L.outputLangRule}`,
+    '',
+    `> ${tldrSyncNote}`,
     '',
     `## ${L.secMeta}`,
     `- **${L.metaVenue}**: ${venueSpec.name} — ${venueSpec.fullName} (CORE ${venueSpec.rankings?.core || 'A'}, ${venueSpec.kind})`,
@@ -388,12 +450,25 @@ function buildHostAgentPacketMarkdown({
     '',
   );
 
+  if (curlCmd) {
+    lines.push(
+      `**${syncCurlTitle}**`,
+      '```bash',
+      curlCmd,
+      '```',
+      '',
+    );
+  }
+
   if (pushCmd) {
     lines.push(
-      `**${L.syncAutoTitle}**`,
+      `**${syncCliFallbackTitle}**`,
       '```bash',
       pushCmd,
       '```',
+      ...(showWinExePsNote
+        ? ['*(PowerShell note: prefix the quoted `.exe` path with `& ` when executing directly in PowerShell.)*']
+        : []),
       '',
     );
   }
@@ -409,6 +484,29 @@ function buildHostAgentPacketMarkdown({
     `## ${L.secManuscript}`,
     '',
     dossier.envelopedText || dossier.text || manuscript.manuscriptText || '',
+    '',
+    `## ${secFinalRecap}`,
+    '',
+    finalRecapIntro,
+    '',
+  );
+
+  if (curlCmd) {
+    lines.push(
+      '```bash',
+      curlCmd,
+      '```',
+      '',
+    );
+  }
+
+  lines.push(
+    'Fallback (no shell / web chat / blocked loopback):',
+    '```text',
+    '<<<AREACHAIR_REVIEW_JSON_BEGIN>>>',
+    '<full review JSON matching Section 5 schema>',
+    '<<<AREACHAIR_REVIEW_JSON_END>>>',
+    '```',
     '',
   );
 
@@ -914,10 +1012,24 @@ export function createStudioRouter({
   const sessionState = {
     lastReport: null,
     lastManuscript: null,
+    activeHostSessionId: null,
     pendingHostSessions: new Map(),
   };
 
   const MAX_PENDING_SESSIONS = 16;
+  const HOST_SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+  function pruneExpiredHostSessions(now = Date.now()) {
+    for (const [sid, sess] of sessionState.pendingHostSessions.entries()) {
+      const age = now - Number(sess?.createdAtMs || 0);
+      if (!Number.isFinite(age) || age > HOST_SESSION_TTL_MS) {
+        sessionState.pendingHostSessions.delete(sid);
+        if (sessionState.activeHostSessionId === sid) {
+          sessionState.activeHostSessionId = null;
+        }
+      }
+    }
+  }
 
   function timingSafeEqualStr(a, b) {
     if (typeof a !== 'string' || typeof b !== 'string') return false;
@@ -929,7 +1041,9 @@ export function createStudioRouter({
 
   function hasImportToken(supplied) {
     if (typeof supplied !== 'string' || !supplied) return false;
+    pruneExpiredHostSessions();
     for (const sess of sessionState.pendingHostSessions.values()) {
+      if (sess.consumedAt) continue;
       if (timingSafeEqualStr(sess.importToken, supplied)) return true;
     }
     return false;
@@ -1119,6 +1233,7 @@ export function createStudioRouter({
         });
         const uiManuscript = enrichManuscriptForUi(manuscript);
         sessionState.lastManuscript = uiManuscript;
+        sessionState.activeHostSessionId = null;
         broadcast('ingest_complete', {
           title: manuscript.title,
           sourceFormat: manuscript.sourceFormat,
@@ -1223,6 +1338,7 @@ export function createStudioRouter({
         const uiManuscript = enrichManuscriptForUi(manuscript);
         sessionState.lastManuscript = uiManuscript;
 
+        pruneExpiredHostSessions();
         const sessionId = crypto.randomBytes(6).toString('hex');
         const importToken = crypto.randomBytes(18).toString('hex');
         const studioBaseUrl = typeof getBaseUrl === 'function' ? getBaseUrl() : null;
@@ -1231,6 +1347,7 @@ export function createStudioRouter({
           const oldestKey = sessionState.pendingHostSessions.keys().next().value;
           if (oldestKey) sessionState.pendingHostSessions.delete(oldestKey);
         }
+        const nowMs = Date.now();
         sessionState.pendingHostSessions.set(sessionId, {
           sessionId,
           importToken,
@@ -1244,8 +1361,11 @@ export function createStudioRouter({
           storyAudit,
           seats,
           dossier,
-          createdAt: new Date().toISOString(),
+          createdAt: new Date(nowMs).toISOString(),
+          createdAtMs: nowMs,
+          consumedAt: null,
         });
+        sessionState.activeHostSessionId = sessionId;
 
         const markdown = buildHostAgentPacketMarkdown({
           lang,
@@ -1272,6 +1392,7 @@ export function createStudioRouter({
         sendJson(res, 200, {
           schemaVersion: '1.0.0',
           sessionId,
+          studioBaseUrl: studioBaseUrl || null,
           lang,
           venueId: venueSpec.id,
           venueSpec,
@@ -1302,26 +1423,49 @@ export function createStudioRouter({
       return;
     }
 
-    // POST /api/host-import (accepts host-agent JSON review from UI paste/upload OR live CLI push-review)
+    // POST /api/host-import (accepts host-agent JSON review from UI paste/upload, direct curl push, OR live CLI push-review)
     if (method === 'POST' && pathname === '/api/host-import') {
       try {
-        const requestedSessionId = typeof jsonBody?.sessionId === 'string' ? jsonBody.sessionId.trim() : '';
+        pruneExpiredHostSessions();
+        if (jsonBody?.sessionId !== undefined && typeof jsonBody.sessionId !== 'string') {
+          sendJson(res, 400, { error: 'Invalid sessionId: expected string.', code: 'INVALID_SESSION_ID' });
+          return;
+        }
+        const bodySessionId = typeof jsonBody?.sessionId === 'string' ? jsonBody.sessionId.trim() : '';
+        const querySessionId = typeof searchParams?.get === 'function' ? String(searchParams.get('session') || '').trim() : '';
+        const requestedSessionId = bodySessionId || querySessionId;
         let session = requestedSessionId ? sessionState.pendingHostSessions.get(requestedSessionId) || null : null;
 
         if (authMode === 'scoped-import') {
-          if (!session || !timingSafeEqualStr(session.importToken, suppliedImportToken)) {
-            sendJson(res, 401, { error: 'Unauthorized: import token does not match sessionId.', code: 'UNAUTHORIZED' });
+          if (bodySessionId && querySessionId && bodySessionId !== querySessionId) {
+            sendJson(res, 401, { error: 'Unauthorized: conflicting session identifiers.', code: 'UNAUTHORIZED' });
+            return;
+          }
+          if (!session || session.consumedAt || !timingSafeEqualStr(session.importToken, suppliedImportToken)) {
+            sendJson(res, 401, { error: 'Unauthorized: import token is expired, consumed, or does not match sessionId.', code: 'UNAUTHORIZED' });
             return;
           }
         } else if (!session && sessionState.pendingHostSessions.size > 0 && !jsonBody?.manuscript && !jsonBody?.text) {
-          // Use most recent host session if user pasted directly in UI
+          // Use most recent active host session if user pasted directly in UI
           const keys = [...sessionState.pendingHostSessions.keys()];
           session = sessionState.pendingHostSessions.get(keys[keys.length - 1]) || null;
         }
 
-        const parsedPayload = extractReviewJsonPayload(
-          jsonBody?.review !== undefined ? jsonBody.review : jsonBody?.rawText,
-        );
+        let reviewInput;
+        if (jsonBody?.review !== undefined) {
+          reviewInput = jsonBody.review;
+        } else if (jsonBody?.rawText !== undefined) {
+          reviewInput = jsonBody.rawText;
+        } else if (
+          Array.isArray(jsonBody?.ballots)
+          || Array.isArray(jsonBody?.r3FinalBallots)
+          || Array.isArray(jsonBody?.r1BlindBallots)
+        ) {
+          reviewInput = jsonBody;
+        } else {
+          reviewInput = undefined;
+        }
+        const parsedPayload = extractReviewJsonPayload(reviewInput);
 
         let manuscript = session?.manuscript || sessionState.lastManuscript || null;
         if (!manuscript && (jsonBody?.manuscript || jsonBody?.text || jsonBody?.files || jsonBody?.contentBase64)) {
@@ -1335,8 +1479,19 @@ export function createStudioRouter({
         }
 
         const venueMatches = session?.venueMatches || matchVenues(manuscript, { top: 8, rootDir });
-        const requestedVenueId = jsonBody?.venueId || parsedPayload.venueId || session?.venueSpec?.id || venueMatches.matches[0]?.venueId || 'iclr';
-        const venueSpec = (session && session.venueSpec?.id === requestedVenueId)
+        const explicitVenueId = String(jsonBody?.venueId || parsedPayload.venueId || '').trim().toLowerCase();
+        if (authMode === 'scoped-import' && session?.venueSpec?.id && explicitVenueId && explicitVenueId !== session.venueSpec.id) {
+          sendJson(res, 400, {
+            error: `Venue mismatch: session "${session.sessionId}" is bound to "${session.venueSpec.id}", got "${explicitVenueId}".`,
+            code: 'VENUE_MISMATCH',
+          });
+          return;
+        }
+        const requestedVenueId = (authMode === 'scoped-import' && session?.venueSpec?.id)
+          ? session.venueSpec.id
+          : (explicitVenueId || session?.venueSpec?.id || venueMatches.matches[0]?.venueId || 'iclr');
+        const sessionVenueMatched = Boolean(session && session.venueSpec?.id === requestedVenueId);
+        const venueSpec = sessionVenueMatched
           ? session.venueSpec
           : getVenue(requestedVenueId, rootDir);
         if (!venueSpec) {
@@ -1344,18 +1499,28 @@ export function createStudioRouter({
           return;
         }
 
-        const tier0 = session?.tier0 || await runTier0Preflight(manuscript, venueSpec);
-        const deai = session?.deai || scanDeAi(manuscript, { subfield: venueSpec.subfield, venueSpec });
-        const deaiRewritePlan = session?.deaiRewritePlan || buildRewritePlan(deai, venueSpec);
-        const storyAudit = session?.storyAudit || analyzeStorytelling(manuscript, venueSpec);
-        const dossier = session?.dossier || buildDossier(manuscript, venueSpec, tier0, {
-          maxChars: 160_000,
-          deaiReport: deai,
-        });
+        const tier0 = sessionVenueMatched && session.tier0
+          ? session.tier0
+          : await runTier0Preflight(manuscript, venueSpec);
+        const deai = sessionVenueMatched && session.deai
+          ? session.deai
+          : scanDeAi(manuscript, { subfield: venueSpec.subfield, venueSpec });
+        const deaiRewritePlan = sessionVenueMatched && session.deaiRewritePlan
+          ? session.deaiRewritePlan
+          : buildRewritePlan(deai, venueSpec);
+        const storyAudit = sessionVenueMatched && session.storyAudit
+          ? session.storyAudit
+          : analyzeStorytelling(manuscript, venueSpec);
+        const dossier = sessionVenueMatched && session.dossier
+          ? session.dossier
+          : buildDossier(manuscript, venueSpec, tier0, {
+              maxChars: 160_000,
+              deaiReport: deai,
+            });
 
-        const fullResult = await buildImportedReport({
+        const rawResult = await buildImportedReport({
           parsedPayload,
-          session,
+          session: sessionVenueMatched ? session : null,
           manuscript,
           venueSpec,
           venueMatches,
@@ -1365,13 +1530,28 @@ export function createStudioRouter({
           storyAudit,
           dossier,
         });
+        const fullResult = session?.importToken
+          ? scrubTokenRecursive(rawResult, session.importToken)
+          : rawResult;
 
-        sessionState.lastReport = fullResult;
-        sessionState.lastManuscript = manuscript;
+        if (authMode === 'scoped-import' && session) {
+          session.consumedAt = new Date().toISOString();
+        }
+
+        const isCurrentSession = Boolean(
+          authMode === 'master'
+          || (session?.sessionId && session.sessionId === sessionState.activeHostSessionId),
+        );
+
+        if (isCurrentSession) {
+          sessionState.lastReport = fullResult;
+          sessionState.lastManuscript = manuscript;
+        }
 
         broadcast('host_review_imported', {
           runId: fullResult.runId,
           sessionId: session?.sessionId || null,
+          isCurrentSession,
           venueId: venueSpec.id,
           venueName: venueSpec.name,
           verdict: fullResult.mathGate?.verdict || fullResult.status,
@@ -1379,6 +1559,22 @@ export function createStudioRouter({
           seatsCount: (fullResult.r3FinalBallots || []).length,
           agentModel: fullResult.model,
         });
+
+        if (typeof searchParams?.get === 'function' && searchParams.get('compact') === '1') {
+          sendJson(res, 200, {
+            schemaVersion: '1.0.0',
+            ok: true,
+            syncedToStudio: isCurrentSession,
+            sessionId: session?.sessionId || null,
+            runId: fullResult.runId,
+            venue: fullResult.venue?.name || fullResult.venue?.id || 'n/a',
+            verdict: fullResult.mathGate?.verdict || fullResult.status,
+            venueNativeDecision: fullResult.mathGate?.venueNativeDecision || fullResult.status,
+            seatsCount: (fullResult.r3FinalBallots || []).length,
+            revisionItems: (fullResult.revisionPlan?.items || []).length,
+          });
+          return;
+        }
 
         sendJson(res, 200, fullResult);
       } catch (err) {

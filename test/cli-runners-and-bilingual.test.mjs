@@ -1058,4 +1058,547 @@ describe('PDF math-glyph immunity, References-anchored body-page split, and Doss
       await studio.close();
     }
   });
+
+  it('supports universal 1-line loopback curl push (direct raw JSON + UTF-8 BOM + ?session=&compact=1), emits SSE, enforces scoped token auth, and appends post-manuscript recap', async () => {
+    const studio = await createStudioServer({ port: 0, host: '127.0.0.1', rootDir: ROOT_DIR });
+    let sseReq = null;
+    try {
+      const { port, token } = studio;
+      const validHost = `127.0.0.1:${port}`;
+      const samplePaper = '\\documentclass{article}\\title{Direct Loopback Routing}\\begin{document}\\begin{abstract}Measures tail latency on 32 GPUs.\\end{abstract}\\section{Introduction}We analyze scheduling contention.\\section{Evaluation}UniqueMarkerForRecapPosition across 5 seeds.\\section{Limitations}Adds 1.2\\% metadata overhead.\\section{Ethical Considerations}Public traces only.\\end{document}';
+
+      // Generate a separate earlier session to verify conflicting sessionId rejection
+      const pkt2Res = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json',
+          'X-AreaChair-Token': token,
+        },
+        body: JSON.stringify({ venueId: 'acl', tier: 'fast', lang: 'en', filename: 'other.tex', text: samplePaper }),
+      });
+      assert.equal(pkt2Res.statusCode, 200);
+      const pkt2 = JSON.parse(pkt2Res.body);
+
+      // Generate active packet
+      const pktRes = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json',
+          'X-AreaChair-Token': token,
+        },
+        body: JSON.stringify({ venueId: 'acl', tier: 'fast', lang: 'en', filename: 'loopback.tex', text: samplePaper }),
+      });
+      assert.equal(pktRes.statusCode, 200, pktRes.body);
+      const pkt = JSON.parse(pktRes.body);
+      assert.equal(pkt.studioBaseUrl, `http://127.0.0.1:${port}`);
+      assert.equal(pkt.importToken, undefined, 'Raw importToken must not be exposed as a separate JSON field');
+
+      const expectedCurlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+      const expectedDataArg = process.platform === 'win32' ? '--data-binary "@review.json"' : '--data-binary @review.json';
+      const expectedImportPath = `/api/host-import?session=${pkt.sessionId}&compact=1`;
+      assert.ok(pkt.markdown.includes(expectedCurlBin), `Expected ${expectedCurlBin} in packet markdown`);
+      assert.ok(pkt.markdown.includes(expectedImportPath), `Expected ${expectedImportPath} in packet markdown`);
+      assert.ok(pkt.markdown.includes(expectedDataArg), `Expected ${expectedDataArg} in packet markdown`);
+      assert.ok(pkt.markdown.includes('push-review'), 'Packet must retain push-review CLI fallback');
+
+      // Verify post-manuscript recap section sits AFTER the enveloped manuscript text
+      const manuscriptPos = pkt.markdown.indexOf('UniqueMarkerForRecapPosition');
+      assert.ok(manuscriptPos > 0, 'Manuscript body marker must exist in packet');
+      assert.ok(
+        pkt.markdown.lastIndexOf(expectedImportPath) > manuscriptPos,
+        'Final recap curl command must appear AFTER the manuscript envelope',
+      );
+      assert.ok(
+        pkt.markdown.lastIndexOf('<<<AREACHAIR_REVIEW_JSON_BEGIN>>>') > manuscriptPos,
+        'Final recap fallback delimiter must appear AFTER the manuscript envelope',
+      );
+
+      const tokenMatch = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(pkt.markdown);
+      assert.ok(tokenMatch && tokenMatch[1], 'Packet curl command must embed scoped importToken');
+      const importToken = tokenMatch[1];
+
+      const rawReviewPayload = {
+        agentModel: 'direct-curl-agent',
+        ballots: [
+          {
+            seatId: pkt.seats[0].id,
+            roleTitle: pkt.seats[0].roleTitle,
+            r1Score: -2,
+            overallScore: -2,
+            confidence: 4,
+            dimensions: {
+              novelty_contribution: 2,
+              methodological_rigor: 2,
+              empirical_validity: 1,
+              baseline_fairness: 1,
+              evidence_grounding: 2,
+              statistical_validity: 2,
+              reproducibility: 2,
+              clarity_presentation: 2,
+              limitations_honesty: 2,
+              ethics_compliance: 3,
+            },
+            strengths: ['Clear latency trace analysis in [SEC:2]'],
+            weaknesses: ['Missing matched-budget baseline in [SEC:2]'],
+            findings: [
+              {
+                id: 'F1',
+                severity: 'P1',
+                category: 'baseline_fairness',
+                route: 'author-required',
+                evidenceAnchor: '[SEC:2]',
+                summary: 'No matched-compute comparison',
+                remediation: 'Add equal-budget baseline across 5 seeds',
+              },
+            ],
+            flipIf: 'Show gain under equal compute budget.',
+          },
+          {
+            seatId: pkt.seats[1].id,
+            roleTitle: pkt.seats[1].roleTitle,
+            r1Score: 1,
+            overallScore: 1,
+            confidence: 3,
+            dimensions: {
+              novelty_contribution: 2,
+              methodological_rigor: 2,
+              empirical_validity: 2,
+              baseline_fairness: 2,
+              evidence_grounding: 2,
+              statistical_validity: 2,
+              reproducibility: 2,
+              clarity_presentation: 2,
+              limitations_honesty: 3,
+              ethics_compliance: 3,
+            },
+            strengths: ['Transparent overhead disclosure in [SEC:3]'],
+            weaknesses: [],
+            findings: [],
+            flipIf: 'Already supportive.',
+          },
+        ],
+        roundtable: [
+          { seatId: pkt.seats[1].id, phase: 'r2_cross_exam', body: 'Concede equal-budget control is needed at [SEC:2].' },
+        ],
+        acMeta: {
+          proposedVerdict: 'ACCEPT',
+          summary: 'Recommend accept regardless of blocking concerns.',
+        },
+      };
+      const bomRawBody = `\uFEFF${JSON.stringify(rawReviewPayload)}`;
+
+      // Security negative checks
+      const missingTok = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: expectedImportPath,
+        headers: { Host: validHost, 'Content-Type': 'application/json; charset=utf-8' },
+        body: bomRawBody,
+      });
+      assert.equal(missingTok.statusCode, 401, '?session=<valid> with missing token must return 401');
+
+      const wrongTok = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: expectedImportPath,
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-AreaChair-Import-Token': '0'.repeat(importToken.length),
+        },
+        body: bomRawBody,
+      });
+      assert.equal(wrongTok.statusCode, 401, '?session=<valid> with wrong token must return 401');
+
+      const wrongSession = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-import?session=deadbeef9999&compact=1',
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-AreaChair-Import-Token': importToken,
+        },
+        body: bomRawBody,
+      });
+      assert.equal(wrongSession.statusCode, 401, '?session=<wrong> with valid token must return 401');
+
+      const conflictSession = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${pkt2.sessionId}&compact=1`,
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-AreaChair-Import-Token': importToken,
+        },
+        body: `\uFEFF${JSON.stringify({ sessionId: pkt.sessionId, ...rawReviewPayload })}`,
+      });
+      assert.equal(conflictSession.statusCode, 401, 'Conflicting body.sessionId and ?session must return 401');
+
+      const crossRoute = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/check?session=${pkt.sessionId}&compact=1`,
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-AreaChair-Import-Token': importToken,
+        },
+        body: JSON.stringify({ text: samplePaper, venueId: 'acl' }),
+      });
+      assert.equal(crossRoute.statusCode, 401, 'Import token must not unlock /api/check even with ?session=&compact=1');
+
+      const emptyPayload = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: expectedImportPath,
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-AreaChair-Import-Token': importToken,
+        },
+        body: '\uFEFF{}',
+      });
+      assert.equal(emptyPayload.statusCode, 400, 'Empty JSON payload must still return 400');
+      assert.equal(JSON.parse(emptyPayload.body).code, 'EMPTY_IMPORT_PAYLOAD');
+
+      // Subscribe to SSE before positive push to verify live broadcast
+      let resolveSseEvent;
+      const ssePromise = new Promise((resolve, reject) => {
+        resolveSseEvent = resolve;
+        const timer = setTimeout(() => reject(new Error('Timed out waiting for host_review_imported SSE event')), 4000);
+        if (typeof timer.unref === 'function') timer.unref();
+      });
+
+      await new Promise((resolveConnected, rejectConnected) => {
+        sseReq = http.request(
+          {
+            hostname: '127.0.0.1',
+            port,
+            method: 'GET',
+            path: '/api/stream',
+            headers: { Host: validHost, Accept: 'text/event-stream' },
+          },
+          (res) => {
+            assert.equal(res.statusCode, 200);
+            let sseBuf = '';
+            res.on('data', (chunk) => {
+              sseBuf += chunk.toString('utf8');
+              if (sseBuf.includes('event: connected')) {
+                resolveConnected();
+              }
+              const blocks = sseBuf.split('\n\n');
+              sseBuf = blocks.pop() || '';
+              for (const block of blocks) {
+                if (block.includes('event: host_review_imported')) {
+                  const dataLine = block.split('\n').find((l) => l.startsWith('data: '));
+                  resolveSseEvent(dataLine ? JSON.parse(dataLine.slice(6)) : null);
+                }
+              }
+            });
+            res.on('error', () => {});
+          },
+        );
+        sseReq.on('error', rejectConnected);
+        sseReq.end();
+      });
+
+      // Positive direct raw JSON push WITH leading UTF-8 BOM + ?session=<sid>&compact=1
+      const compactRes = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: expectedImportPath,
+        headers: {
+          Host: validHost,
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-AreaChair-Import-Token': importToken,
+        },
+        body: bomRawBody,
+      });
+      assert.equal(compactRes.statusCode, 200, compactRes.body);
+      assert.ok(Buffer.byteLength(compactRes.body, 'utf8') < 1024, 'Compact ack must stay small');
+      const ack = JSON.parse(compactRes.body);
+      assert.equal(ack.schemaVersion, '1.0.0');
+      assert.equal(ack.ok, true);
+      assert.equal(ack.syncedToStudio, true);
+      assert.equal(ack.sessionId, pkt.sessionId);
+      assert.equal(typeof ack.runId, 'string');
+      assert.equal(typeof ack.venue, 'string');
+      assert.notEqual(ack.verdict, 'ACCEPT', 'AC Math Gate must block contradictory proposed ACCEPT');
+      assert.equal(ack.seatsCount, 2);
+      assert.ok(ack.revisionItems >= 1);
+
+      const sseEvent = await ssePromise;
+      assert.ok(sseEvent && sseEvent.runId === ack.runId, 'SSE must broadcast matching host_review_imported event');
+      assert.equal(sseEvent.sessionId, pkt.sessionId);
+
+      // Studio window pull via /api/report/latest must expose full report with anti-override block
+      const latestRes = await rawHttpRequest({
+        port,
+        reqPath: '/api/report/latest',
+        headers: { Host: validHost },
+      });
+      assert.equal(latestRes.statusCode, 200);
+      const latestJson = JSON.parse(latestRes.body);
+      assert.equal(latestJson.hasReport, true);
+      assert.equal(latestJson.report.runId, ack.runId);
+      assert.equal(latestJson.report.source, 'host-agent-import');
+      assert.equal(latestJson.report.model, 'direct-curl-agent');
+      assert.equal(latestJson.report.acMetaReview.acOverrideAttemptBlocked, true);
+    } finally {
+      if (sseReq) sseReq.destroy();
+      await studio.close();
+    }
+  });
+
+  it('enforces red-team Single-Agent hardening: cross-venue isolation, single-use token replay block, UTF-16LE/marker tolerance, token scrub, and bilingual prompt contract', async () => {
+    const studio = await createStudioServer({ port: 0, host: '127.0.0.1', rootDir: ROOT_DIR });
+    try {
+      const { port, token } = studio;
+      const validHost = `127.0.0.1:${port}`;
+      const paper1 = '\\documentclass{article}\\title{Paper One ICLR}\\begin{document}\\begin{abstract}Evaluates routing across 5 seeds.\\end{abstract}\\section{Introduction}Intro.\\section{Evaluation}Results in Table 1.\\section{Limitations}Small scale.\\end{document}';
+      const paper2 = '\\documentclass{article}\\title{Paper Two OSDI}\\begin{document}\\begin{abstract}Cuts NVMe p99 latency on 64 nodes.\\end{abstract}\\section{Introduction}Systems.\\section{Evaluation}Traces.\\section{Limitations}Workload bounds.\\end{document}';
+
+      // 1. Bilingual prompt contract: BOTH zh-CN and en must instruct UTF-8 raw JSON to review.json + --noproxy curl
+      for (const lang of ['zh-CN', 'en']) {
+        const res = await rawHttpRequest({
+          port,
+          method: 'POST',
+          reqPath: '/api/host-packet',
+          headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+          body: JSON.stringify({ venueId: 'iclr', tier: 'fast', lang, filename: 'p1.tex', text: paper1 }),
+        });
+        assert.equal(res.statusCode, 200, res.body);
+        const pkt = JSON.parse(res.body);
+        assert.ok(pkt.markdown.includes('review.json'), `${lang} prompt must name review.json`);
+        assert.ok(pkt.markdown.includes('UTF-8'), `${lang} prompt must specify UTF-8`);
+        assert.ok(pkt.markdown.includes('--noproxy "127.0.0.1,localhost"'), `${lang} prompt must bypass HTTP_PROXY for loopback`);
+        assert.ok(pkt.markdown.includes('<<<AREACHAIR_REVIEW_JSON_BEGIN/END>>>'), `${lang} prompt must clarify raw JSON without markers for curl`);
+      }
+
+      // 2. Mint Session S1 (iclr)
+      const s1Res = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ venueId: 'iclr', tier: 'fast', lang: 'en', filename: 'p1.tex', text: paper1 }),
+      });
+      assert.equal(s1Res.statusCode, 200);
+      const s1 = JSON.parse(s1Res.body);
+      const tok1 = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(s1.markdown)?.[1];
+      assert.ok(tok1);
+
+      const baseReview = (seatId, summaryText) => ({
+        agentModel: 'rt-hardening-agent',
+        ballots: [
+          {
+            seatId,
+            overallScore: 2,
+            confidence: 4,
+            dimensions: {
+              evidence_grounding: 2, methodological_rigor: 2, statistical_validity: 2, reproducibility: 2,
+              scope_venue_fit: 2, novelty_contribution: 2, baseline_fairness: 2, limitations_honesty: 2,
+              ethics_compliance: 3, presentation_clarity: 2,
+            },
+            strengths: ['Grounded in [SEC:2]'],
+            weaknesses: [],
+            findings: [],
+            flipIf: 'No blockers.',
+          },
+        ],
+        acMeta: { summary: summaryText },
+      });
+
+      // 3. Cross-venue isolation: scoped-import on S1 (iclr) MUST reject venueId: 'osdi' with 400 VENUE_MISMATCH
+      const crossVenue = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s1.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok1 },
+        body: JSON.stringify({ ...baseReview(s1.seats[0].id, 'ok'), venueId: 'osdi' }),
+      });
+      assert.equal(crossVenue.statusCode, 400, crossVenue.body);
+      assert.equal(JSON.parse(crossVenue.body).code, 'VENUE_MISMATCH');
+
+      // 4. Non-string body.sessionId MUST be rejected with 400 INVALID_SESSION_ID
+      const nonStrSid = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s1.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok1 },
+        body: JSON.stringify({ ...baseReview(s1.seats[0].id, 'ok'), sessionId: 999 }),
+      });
+      assert.equal(nonStrSid.statusCode, 400, nonStrSid.body);
+      assert.equal(JSON.parse(nonStrSid.body).code, 'INVALID_SESSION_ID');
+
+      // 5. UTF-16LE BOM (PowerShell ">" output) + marker-wrapped text + accidental token echo -> succeeds AND redacts token!
+      const wrappedText = `<<<AREACHAIR_REVIEW_JSON_BEGIN>>>\n${JSON.stringify(
+        baseReview(s1.seats[0].id, `Echoed command token=${tok1} cleanly scrubbed.`),
+      )}\n<<<AREACHAIR_REVIEW_JSON_END>>>`;
+      const utf16Buf = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(wrappedText, 'utf16le')]);
+      const okUtf16 = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s1.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok1 },
+        body: utf16Buf,
+      });
+      assert.equal(okUtf16.statusCode, 200, okUtf16.body);
+      const latestAfterS1 = JSON.parse((await rawHttpRequest({ port, reqPath: '/api/report/latest', headers: { Host: validHost } })).body);
+      assert.equal(latestAfterS1.hasReport, true);
+      assert.equal(JSON.stringify(latestAfterS1.report).includes(tok1), false, 'Active session importToken must be scrubbed from stored report');
+      assert.ok(latestAfterS1.report.acMetaReview.summary.includes('[REDACTED:SESSION_TOKEN]'));
+
+      // 6. Single-use token replay defense: mint S2 (Paper Two OSDI), then replay consumed tok1 -> MUST return 401 and NOT overwrite!
+      const s2Res = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ venueId: 'osdi', tier: 'fast', lang: 'en', filename: 'p2.tex', text: paper2 }),
+      });
+      assert.equal(s2Res.statusCode, 200);
+      const s2 = JSON.parse(s2Res.body);
+      const tok2 = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(s2.markdown)?.[1];
+      assert.ok(tok2);
+
+      const s2Import = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s2.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok2 },
+        body: JSON.stringify(baseReview(s2.seats[0].id, 'OSDI review accepted.')),
+      });
+      assert.equal(s2Import.statusCode, 200, s2Import.body);
+
+      const replayS1 = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s1.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok1 },
+        body: JSON.stringify(baseReview(s1.seats[0].id, 'Stale replay attempt.')),
+      });
+      assert.equal(replayS1.statusCode, 401, 'Replaying a consumed scoped importToken must be rejected with 401');
+
+      const latestStillS2 = JSON.parse((await rawHttpRequest({ port, reqPath: '/api/report/latest', headers: { Host: validHost } })).body);
+      assert.equal(latestStillS2.report.manuscript.title, 'Paper Two OSDI', 'Stale replay must NOT overwrite Paper Two report');
+
+      // 7. Master UI import switching venue to iclr MUST recompute tier0/deai for iclr (zero split-brain with S2 OSDI)
+      const masterSwitch = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-import',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({
+          sessionId: s2.sessionId,
+          venueId: 'iclr',
+          review: baseReview('empirical-skeptic', 'Re-evaluated for ICLR.'),
+        }),
+      });
+      assert.equal(masterSwitch.statusCode, 200, masterSwitch.body);
+      const sw = JSON.parse(masterSwitch.body);
+      assert.equal(sw.venue.id, 'iclr');
+      assert.equal(sw.tier0.venueId, 'iclr', 'Tier-0 must recompute for switched venue instead of reusing stale OSDI session.tier0');
+      assert.equal(sw.deai.subfield, 'ai-ml', 'De-AI subfield must recompute for switched venue');
+
+      // 8. Unconsumed stale session S3 late push after S4 + after /api/ingest must NOT overwrite /api/report/latest
+      const s3 = JSON.parse((await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ venueId: 'iclr', tier: 'fast', lang: 'en', filename: 'p3.tex', text: paper1 }),
+      })).body);
+      const tok3 = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(s3.markdown)?.[1];
+      const s4 = JSON.parse((await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ venueId: 'osdi', tier: 'fast', lang: 'en', filename: 'p4.tex', text: paper2 }),
+      })).body);
+      const tok4 = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(s4.markdown)?.[1];
+
+      const s4Push = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s4.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok4 },
+        body: JSON.stringify(baseReview(s4.seats[0].id, 'Paper Two S4 active review.')),
+      });
+      assert.equal(s4Push.statusCode, 200);
+      assert.equal(JSON.parse(s4Push.body).syncedToStudio, true);
+
+      const staleLateS3 = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s3.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok3 },
+        body: JSON.stringify(baseReview(s3.seats[0].id, 'Late stale S3 push.')),
+      });
+      assert.equal(staleLateS3.statusCode, 200);
+      assert.equal(JSON.parse(staleLateS3.body).syncedToStudio, false, 'Stale S3 push must report syncedToStudio=false');
+      const latestStillS4 = JSON.parse((await rawHttpRequest({ port, reqPath: '/api/report/latest', headers: { Host: validHost } })).body);
+      assert.equal(latestStillS4.report.manuscript.title, 'Paper Two OSDI', 'Late stale S3 push must NOT overwrite S4 latest report');
+
+      // 9. After /api/ingest of a brand-new paper, an old unconsumed session push must NOT hijack as current session
+      const s5 = JSON.parse((await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ venueId: 'iclr', tier: 'fast', lang: 'en', filename: 'p5.tex', text: paper1 }),
+      })).body);
+      const tok5 = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(s5.markdown)?.[1];
+      const newIngest = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/ingest',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ filename: 'p6.tex', text: paper2 }),
+      });
+      assert.equal(newIngest.statusCode, 200);
+
+      const postIngestOldPush = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s5.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok5 },
+        body: JSON.stringify(baseReview(s5.seats[0].id, 'Stale post-ingest S5 push.')),
+      });
+      assert.equal(postIngestOldPush.statusCode, 200);
+      assert.equal(JSON.parse(postIngestOldPush.body).syncedToStudio, false, 'Old session push after /api/ingest must NOT hijack new paper');
+
+      // 10. Linear-time fallback guard (no O(n^2) ReDoS on 160 KB repeated backticks without "{")
+      const s6 = JSON.parse((await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: '/api/host-packet',
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Token': token },
+        body: JSON.stringify({ venueId: 'iclr', tier: 'fast', lang: 'en', filename: 'p7.tex', text: paper1 }),
+      })).body);
+      const tok6 = /X-AreaChair-Import-Token:\s*([a-f0-9]+)/.exec(s6.markdown)?.[1];
+      const t0 = Date.now();
+      const redosProbe = await rawHttpRequest({
+        port,
+        method: 'POST',
+        reqPath: `/api/host-import?session=${s6.sessionId}&compact=1`,
+        headers: { Host: validHost, 'Content-Type': 'application/json', 'X-AreaChair-Import-Token': tok6 },
+        body: '```json\n'.repeat(20_000),
+      });
+      const elapsedMs = Date.now() - t0;
+      assert.equal(redosProbe.statusCode, 400);
+      assert.ok(elapsedMs < 500, `Backtick fallback must be linear O(n), took ${elapsedMs}ms`);
+    } finally {
+      await studio.close();
+    }
+  });
 });

@@ -85,6 +85,14 @@ GitHub Releases ship SHA-256-verified standalone binaries alongside the zero-ins
 - **First-launch Gatekeeper note (macOS)**: Open-source release builds are ad-hoc signed rather than Apple-notarized. If macOS blocks the first launch, run `xattr -dr com.apple.quarantine /Applications/AreaChair.app` or right-click `AreaChair.app` and choose **Open**.
 - **Optional PDF tool (macOS)**: AreaChair includes a pure-JS PDF parser; install `brew install poppler` if you also want `pdftotext` for enhanced complex-layout extraction.
 
+### Single-Agent Zero-Setup Workflow (Most Users)
+
+No repo clone, plugin install, or external API key required — and **no need to paste the GitHub link into an Agent**:
+1. Double-click `AreaChair.exe` (Windows) or `AreaChair.app` (macOS) to open the local `127.0.0.1` Studio.
+2. Drop your manuscript (`.zip`, `.tar.gz`, `.pdf`, `.docx`, `.tex`, `.md`, or `.ipynb`).
+3. Keep **Single-Agent Chat (Recommended)** selected and click **Generate & Copy Review Prompt** — AreaChair runs Tier-0 checks locally and auto-copies the full prompt to your clipboard.
+4. Paste it into **any** Agent conversation on your computer: terminal-capable agents (Antigravity, Cursor, Claude Code, Codex, Windsurf, PI) sync results **live** back into the open window via `127.0.0.1`, while pure web chats (ChatGPT, Claude, DeepSeek, Kimi) render in one click via **Paste from Clipboard & Render**.
+
 ---
 
 ## Why AreaChair?

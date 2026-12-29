@@ -36,7 +36,9 @@ const state = {
   activeTab: 'start',
   rtMode: 'chat',
   scoreViewMode: 'denoised',
-  engineTab: 'cli',
+  engineTab: 'none',
+  hostPacketAutoCopied: false,
+  hostPacketSuspicious: false,
   selectedCliModel: null,
   selectedPresetId: 'deepseek',
   apiModel: 'deepseek-chat',
@@ -64,6 +66,7 @@ const state = {
   currentDiff: null,
   currentHostPacket: null,
   currentHostSessionId: null,
+  hostImportBusy: false,
   sseState: 'connecting',
   isBusy: false,
 };
@@ -261,15 +264,48 @@ function formatDiffCap(raw) {
     .replace(/\b(body_only|all_inclusive|no_strict_limit)\b/g, (m) => te(m));
 }
 
-function clearHostPacketBox() {
+function updateManualImportLinkVisibility() {
+  const wrap = document.getElementById('start-manual-import-wrap');
+  const card = document.getElementById('single-agent-handoff');
+  if (!wrap) return;
+  const show = state.engineTab === 'none' && (!card || card.classList.contains('is-hidden'));
+  wrap.classList.toggle('is-hidden', !show);
+}
+
+function getStudioDisplayUrl() {
+  return state.currentHostPacket?.studioBaseUrl || window.location.origin || 'http://127.0.0.1';
+}
+
+function renderHostPacketHint() {
+  const hint = document.getElementById('host-packet-hint');
+  if (!hint || !state.currentHostPacket) return;
+  const covPct = state.currentHostPacket.coverage?.mainBodyCoveragePct ?? 100;
+  if (state.hostPacketSuspicious) {
+    hint.className = 'txt-bad';
+    hint.textContent = t('start.noneHostWarnHint', { cov: covPct });
+  } else if (state.hostPacketAutoCopied) {
+    hint.className = 'txt-good';
+    hint.textContent = t('start.handoffStep1Copied');
+  } else {
+    hint.className = 'txt-warn';
+    hint.textContent = t('start.handoffStep1CopyFallback');
+  }
+}
+
+function clearHostPacketBox(hideCard = true) {
   state.currentHostPacket = null;
   state.currentHostSessionId = null;
+  state.hostPacketAutoCopied = false;
+  state.hostPacketSuspicious = false;
   const box = document.getElementById('host-packet-box');
   const out = document.getElementById('host-packet-output');
   const hint = document.getElementById('host-packet-hint');
+  const card = document.getElementById('single-agent-handoff');
   if (box) box.classList.add('is-hidden');
   if (out) out.value = '';
   if (hint) hint.textContent = '';
+  if (hideCard && card) card.classList.add('is-hidden');
+  updateManualImportLinkVisibility();
 }
 
 function el(tag, className, text) {
@@ -496,11 +532,21 @@ function applyStaticI18n() {
   const brandBtn = document.getElementById('brand-home-btn');
   if (brandBtn) brandBtn.setAttribute('aria-label', t('meta.brandName'));
 
+  const guideBtn = document.getElementById('guide-open-btn');
+  if (guideBtn) guideBtn.setAttribute('aria-label', t('header.guideAria'));
+
   const closeBtn = document.getElementById('settings-close-btn');
   if (closeBtn) closeBtn.setAttribute('aria-label', t('inspector.close'));
 
+  const guideCloseBtn = document.getElementById('guide-close-btn');
+  if (guideCloseBtn) guideCloseBtn.setAttribute('aria-label', t('inspector.close'));
+
+  const dropzoneEl = document.getElementById('dropzone');
+  if (dropzoneEl) dropzoneEl.setAttribute('aria-label', t('start.dropAria'));
+
   document.querySelector('.nav-steps')?.setAttribute('aria-label', t('aria.navSteps'));
   document.querySelector('.segmented-tabs')?.setAttribute('aria-label', t('aria.engineMode'));
+  document.querySelector('.quick-mode-bar')?.setAttribute('aria-label', t('aria.engineMode'));
 }
 
 function applyLanguage(lang, persist = true) {
@@ -573,6 +619,8 @@ function refreshAllDynamicViews() {
   renderLocalAgentsUi();
   renderApiPresetsUi();
   renderSseStatusTag();
+  renderHostPacketHint();
+  updateManualImportLinkVisibility();
   updateContextTopbars();
   renderExistingReviewLink();
   if (state.methodsData) renderMethodsTable(state.methodsData);
@@ -592,13 +640,20 @@ function refreshAllDynamicViews() {
   if (state.currentDiff) renderDiffResult(state.currentDiff);
 }
 
+function syncBodyModalLock() {
+  const settingsHidden = document.getElementById('settings-modal')?.classList.contains('is-hidden') ?? true;
+  const guideHidden = document.getElementById('guide-modal')?.classList.contains('is-hidden') ?? true;
+  document.body.classList.toggle('modal-open', !(settingsHidden && guideHidden));
+}
+
 function openSettingsModal(targetEngineTab = null) {
   const modal = document.getElementById('settings-modal');
   if (!modal) return;
   closeExportMenu();
-  if (targetEngineTab) switchEngineTab(targetEngineTab);
+  closeGuideModal();
+  if (targetEngineTab) switchEngineTab(targetEngineTab, true);
   modal.classList.remove('is-hidden');
-  document.body.classList.add('modal-open');
+  syncBodyModalLock();
   document.getElementById('settings-close-btn')?.focus();
 }
 
@@ -606,8 +661,25 @@ function closeSettingsModal() {
   const modal = document.getElementById('settings-modal');
   if (!modal) return;
   modal.classList.add('is-hidden');
-  document.body.classList.remove('modal-open');
+  syncBodyModalLock();
   updateEngineStatusUi();
+}
+
+function openGuideModal() {
+  const modal = document.getElementById('guide-modal');
+  if (!modal) return;
+  closeExportMenu();
+  closeSettingsModal();
+  modal.classList.remove('is-hidden');
+  syncBodyModalLock();
+  document.getElementById('guide-close-btn')?.focus();
+}
+
+function closeGuideModal() {
+  const modal = document.getElementById('guide-modal');
+  if (!modal) return;
+  modal.classList.add('is-hidden');
+  syncBodyModalLock();
 }
 
 function closeExportMenu() {
@@ -658,16 +730,37 @@ function switchRtMode(mode) {
   document.getElementById('rt-view-log')?.classList.toggle('is-hidden', state.rtMode !== 'log');
 }
 
-function switchEngineTab(tabId) {
-  state.engineTab = ['cli', 'api', 'none'].includes(tabId) ? tabId : 'cli';
+function switchEngineTab(tabId, persist = true) {
+  state.engineTab = ['cli', 'api', 'none'].includes(tabId) ? tabId : 'none';
+  if (persist) {
+    try {
+      window.localStorage.setItem('areachair-engine-tab', state.engineTab);
+    } catch {
+      // Ignore storage error
+    }
+  }
   for (const btn of document.querySelectorAll('.seg-btn')) {
     const active = btn.dataset.engineTab === state.engineTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  for (const btn of document.querySelectorAll('[data-quick-engine]')) {
+    const active = btn.dataset.quickEngine === state.engineTab;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   }
   for (const id of ['cli', 'api', 'none']) {
     document.getElementById(`engine-panel-${id}`)?.classList.toggle('is-hidden', id !== state.engineTab);
   }
+  const handoffCard = document.getElementById('single-agent-handoff');
+  if (handoffCard) {
+    if (state.engineTab !== 'none') {
+      handoffCard.classList.add('is-hidden');
+    } else if (state.currentHostPacket) {
+      handoffCard.classList.remove('is-hidden');
+    }
+  }
+  updateManualImportLinkVisibility();
   updateEngineStatusUi();
   updatePrimaryCtaLabel();
 }
@@ -735,17 +828,60 @@ function buildApiModelSpec(preset, modelInput) {
 function renderStartEngineSummary() {
   const sumEl = document.getElementById('start-engine-summary');
   const dotEl = document.getElementById('start-engine-dot');
+  const configBtn = document.getElementById('start-mode-config-btn');
+  const cliCountEl = document.getElementById('quick-cli-count');
+  const readyCliCount = (state.localAgents || []).filter((a) => (
+    (a.kind === 'ollama-http' || a.id === 'ollama')
+      ? state.ollamaModels.length > 0
+      : Boolean(a.available)
+  )).length;
+
+  if (cliCountEl) {
+    if (readyCliCount > 0) {
+      cliCountEl.textContent = String(readyCliCount);
+      cliCountEl.classList.remove('is-hidden');
+    } else {
+      cliCountEl.textContent = '';
+      cliCountEl.classList.add('is-hidden');
+    }
+  }
+
   if (!sumEl) return;
   const desc = getActiveEngineDescriptor();
-  const tierVal = document.getElementById('tier-select')?.value || 'standard';
-  const rtVal = document.getElementById('roundtable-select')?.value || 'api';
-  const tierKey = tierVal === 'fast'
-    ? 'start.tierShortFast'
-    : (tierVal === 'deep' ? 'start.tierShortDeep' : 'start.tierShortStandard');
-  const rtKey = rtVal === 'none' ? 'start.roundtableShortNone' : 'start.roundtableShortFull';
-  sumEl.textContent = `${t('start.engineSummaryPrefix')}${desc.modeLabel} · ${t(tierKey)}${t(rtKey)}`;
+  let tone = desc.dotTone;
+
+  if (state.engineTab === 'none') {
+    tone = 'info';
+    sumEl.textContent = t('start.modeHintSingle');
+    configBtn?.classList.add('is-hidden');
+  } else if (state.engineTab === 'cli') {
+    if (readyCliCount > 0) {
+      tone = 'good';
+      sumEl.textContent = t('start.modeHintCliReady', { count: readyCliCount, active: desc.modeLabel });
+    } else {
+      tone = 'warn';
+      sumEl.textContent = t('start.modeHintCliMissing');
+    }
+    if (configBtn) {
+      configBtn.textContent = t('start.configCliLink');
+      configBtn.classList.remove('is-hidden');
+    }
+  } else {
+    if (desc.dotTone === 'good') {
+      tone = 'good';
+      sumEl.textContent = t('start.modeHintApiReady', { model: desc.tagText });
+    } else {
+      tone = 'warn';
+      sumEl.textContent = t('start.modeHintApiMissing', { model: desc.tagText });
+    }
+    if (configBtn) {
+      configBtn.textContent = t('start.configApiLink');
+      configBtn.classList.remove('is-hidden');
+    }
+  }
+
   if (dotEl) {
-    dotEl.className = `status-dot${desc.dotTone === 'good' ? '' : ` is-${desc.dotTone}`}`;
+    dotEl.className = `status-dot${tone === 'good' ? '' : ` is-${tone}`}`;
   }
 }
 
@@ -770,7 +906,9 @@ function updatePrimaryCtaLabel() {
     btn.textContent = t('start.ctaWorking');
     return;
   }
-  btn.textContent = t('start.ctaPrimaryReview');
+  btn.textContent = state.engineTab === 'none'
+    ? t('start.ctaPrimaryHost')
+    : t('start.ctaPrimaryReview');
 }
 
 function setBusy(busy) {
@@ -785,13 +923,23 @@ function setBusy(busy) {
 function renderSseStatusTag() {
   const tag = document.getElementById('sse-state-tag');
   const syncBadge = document.getElementById('host-sync-badge');
+  const syncPill = document.getElementById('host-sync-pill');
+  const syncDot = document.getElementById('host-sync-dot');
   const text = state.sseState === 'live'
     ? t('header.streamLive')
     : state.sseState === 'reconnecting'
       ? t('header.streamReconnecting')
       : t('header.streamOffline');
   if (tag) tag.textContent = text;
-  if (syncBadge) syncBadge.textContent = text;
+  if (syncBadge) {
+    if (state.sseState === 'live') {
+      syncBadge.textContent = t('start.handoffLiveWaitUrl', { url: getStudioDisplayUrl() });
+    } else {
+      syncBadge.textContent = text;
+    }
+  }
+  if (syncPill) syncPill.classList.toggle('is-offline', state.sseState !== 'live');
+  if (syncDot) syncDot.classList.toggle('is-paused', state.sseState !== 'live');
 }
 
 function connectSse() {
@@ -828,7 +976,10 @@ function connectSse() {
         }
         appendFeed(evName, parsed);
         if (evName === 'host_review_imported') {
-          pullLatestImportedReport(parsed).catch(() => {});
+          pullLatestImportedReport(parsed).catch((err) => {
+            appendFeed('host_import_sync_error', err?.message || 'Unknown error');
+            showToast(t('toasts.hostImportSyncError', { error: err?.message || 'Unknown error' }), 'warn');
+          });
         }
       });
     }
@@ -989,8 +1140,10 @@ function renderVenueSuggestions() {
         if (searchEl) searchEl.value = '';
         populateVenueSelects();
         sel.value = m.venueId;
+        clearHostPacketBox();
         renderSelectedVenuePreview();
         renderVenueSuggestions();
+        updateContextTopbars();
         showToast(t('toasts.venuePicked', { venue: m.name }), 'good');
       }
     });
@@ -3966,22 +4119,43 @@ async function runHostPacketAction() {
     updateContextTopbars();
     renderExistingReviewLink();
 
-    const box = document.getElementById('host-packet-box');
-    const out = document.getElementById('host-packet-output');
-    const hint = document.getElementById('host-packet-hint');
     const covPct = res.coverage?.mainBodyCoveragePct ?? 100;
     const suspicious = Boolean(res.coverage?.extractionSuspicious || covPct < 95);
-    if (box && out && hint) {
-      box.classList.remove('is-hidden');
-      out.value = res.markdown || '';
-      hint.textContent = suspicious
-        ? t('start.noneHostWarnHint', { cov: covPct })
-        : t('start.noneHostReadyHint', { chars: res.charCount || (res.markdown || '').length, cov: covPct });
+    const markdown = res.markdown || '';
+    let copied = false;
+    if (markdown && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(markdown);
+        copied = true;
+      } catch {
+        copied = false;
+      }
     }
-    showToast(
-      suspicious ? t('toasts.hostPacketWarn', { cov: covPct }) : t('toasts.hostPacketReady', { cov: covPct }),
-      suspicious ? 'bad' : 'good',
-    );
+    state.hostPacketAutoCopied = copied;
+    state.hostPacketSuspicious = suspicious;
+
+    const handoffCard = document.getElementById('single-agent-handoff');
+    const box = document.getElementById('host-packet-box');
+    const out = document.getElementById('host-packet-output');
+    const previewDetails = document.getElementById('host-packet-preview-details');
+    if (handoffCard) handoffCard.classList.remove('is-hidden');
+    if (box && out) {
+      box.classList.remove('is-hidden');
+      out.value = markdown;
+    }
+    if (previewDetails) previewDetails.open = false;
+    renderHostPacketHint();
+    renderSseStatusTag();
+    updateManualImportLinkVisibility();
+    handoffCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    if (suspicious) {
+      showToast(t('toasts.hostPacketWarn', { cov: covPct }), 'bad');
+    } else if (copied) {
+      showToast(t('toasts.hostPacketAutoCopied', { cov: covPct }), 'good');
+    } else {
+      showToast(t('toasts.hostPacketReady', { cov: covPct }), 'good');
+    }
   } catch (err) {
     showToast(t('toasts.hostPacketFailed', { error: err.message }), 'bad');
   } finally {
@@ -3989,13 +4163,75 @@ async function runHostPacketAction() {
   }
 }
 
+async function runDemoAction(caseId = 'ml-iclr') {
+  showToast(t('toasts.loadingDemo', { label: 'ICLR ML' }), 'accent');
+  setBusy(true);
+  try {
+    const data = await apiGet(`/api/demo/${encodeURIComponent(caseId)}`);
+    closeGuideModal();
+    closeSettingsModal();
+    applyFullReportToUi(data);
+    switchTab('review');
+    showToast(t('toasts.demoLoaded', {
+      venue: data.venue?.name || 'ICLR',
+      verdict: tv(data.mathGate?.verdict || data.status),
+    }), 'good');
+  } catch (err) {
+    showToast(t('toasts.demoFailed', { error: err.message }), 'bad');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function runClipboardImportAction() {
+  const manualDetails = document.getElementById('host-manual-import-details');
+  const ta = document.getElementById('host-import-input');
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+    if (manualDetails) manualDetails.open = true;
+    ta?.focus();
+    showToast(t('toasts.clipboardReadBlocked'), 'warn');
+    return;
+  }
+  try {
+    const clipText = await navigator.clipboard.readText();
+    if (!String(clipText || '').trim()) {
+      showToast(t('toasts.clipboardImportEmpty'), 'warn');
+      return;
+    }
+    if (ta) ta.value = clipText;
+    await runHostImportAction(clipText);
+  } catch {
+    if (manualDetails) manualDetails.open = true;
+    ta?.focus();
+    showToast(t('toasts.clipboardReadBlocked'), 'warn');
+  }
+}
+
 async function pullLatestImportedReport(evMeta) {
+  if (evMeta?.sessionId && state.currentHostSessionId && evMeta.sessionId !== state.currentHostSessionId) {
+    showToast(t('toasts.hostImportStaleSkipped'), 'warn');
+    return;
+  }
+  if (evMeta?.isCurrentSession === false) {
+    showToast(t('toasts.hostImportStaleSkipped'), 'warn');
+    return;
+  }
   const latest = await apiGet('/api/report/latest');
   if (!latest?.hasReport || !latest.report) return;
   if (state.currentReport?.runId && state.currentReport.runId === latest.report.runId) {
     return;
   }
+  const settingsOpen = !document.getElementById('settings-modal')?.classList.contains('is-hidden');
   applyFullReportToUi(latest.report);
+  if (settingsOpen && state.engineTab !== 'none') {
+    showToast(t('toasts.hostImportAutoSync', {
+      venue: evMeta?.venueName || latest.report.venue?.name || '',
+      verdict: tv(latest.report.mathGate?.verdict || latest.report.status),
+    }), 'good');
+    return;
+  }
+  closeSettingsModal();
+  closeGuideModal();
   switchTab('review');
   showToast(t('toasts.hostImportAutoSync', {
     venue: evMeta?.venueName || latest.report.venue?.name || '',
@@ -4004,17 +4240,23 @@ async function pullLatestImportedReport(evMeta) {
 }
 
 async function runHostImportAction(rawTextOverride = null) {
+  if (state.hostImportBusy) return;
   const inp = document.getElementById('host-import-input');
   const rawText = rawTextOverride !== null ? String(rawTextOverride) : (inp?.value || '');
   if (!rawText.trim()) {
     showToast(t('toasts.hostImportEmpty'), 'bad');
     return;
   }
+  state.hostImportBusy = true;
   const btn = document.getElementById('host-import-btn');
+  const clipBtn = document.getElementById('host-clipboard-import-btn');
+  const fileBtn = document.getElementById('host-import-file-btn');
   if (btn) {
     btn.disabled = true;
     btn.textContent = t('start.noneImportWorking');
   }
+  if (clipBtn) clipBtn.disabled = true;
+  if (fileBtn) fileBtn.disabled = true;
   try {
     const venueId = document.getElementById('venue-select')?.value || 'iclr';
     const data = await apiPost('/api/host-import', {
@@ -4024,6 +4266,8 @@ async function runHostImportAction(rawTextOverride = null) {
       rawText,
     });
     applyFullReportToUi(data);
+    closeSettingsModal();
+    closeGuideModal();
     switchTab('review');
     showToast(t('toasts.hostImportOk', {
       venue: data.venue?.name || venueId,
@@ -4032,10 +4276,13 @@ async function runHostImportAction(rawTextOverride = null) {
   } catch (err) {
     showToast(t('toasts.hostImportFailed', { error: err.message }), 'bad');
   } finally {
+    state.hostImportBusy = false;
     if (btn) {
       btn.disabled = false;
       btn.textContent = t('start.noneImportBtn');
     }
+    if (clipBtn) clipBtn.disabled = false;
+    if (fileBtn) fileBtn.disabled = false;
   }
 }
 
@@ -4087,7 +4334,6 @@ async function runPrimaryAction() {
   }
 
   if (state.engineTab === 'none') {
-    openSettingsModal('none');
     await runHostPacketAction();
     return;
   }
@@ -4184,6 +4430,16 @@ function bindEvents() {
   }
 
   // Header controls
+  document.getElementById('guide-open-btn')?.addEventListener('click', openGuideModal);
+  document.getElementById('start-quick-guide-btn')?.addEventListener('click', openGuideModal);
+  document.getElementById('guide-close-btn')?.addEventListener('click', closeGuideModal);
+  document.getElementById('guide-done-btn')?.addEventListener('click', closeGuideModal);
+  document.getElementById('guide-modal')?.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeGuideModal();
+  });
+  document.getElementById('guide-demo-btn')?.addEventListener('click', () => runDemoAction('ml-iclr'));
+  document.getElementById('start-quick-demo-btn')?.addEventListener('click', () => runDemoAction('ml-iclr'));
+
   document.getElementById('lang-toggle')?.addEventListener('click', () => {
     applyLanguage(state.lang === 'zh-CN' ? 'en' : 'zh-CN');
   });
@@ -4194,6 +4450,15 @@ function bindEvents() {
   // Settings Modal triggers & dismissal
   document.getElementById('engine-settings-btn')?.addEventListener('click', () => openSettingsModal());
   document.getElementById('open-settings-btn')?.addEventListener('click', () => openSettingsModal());
+  document.getElementById('start-mode-config-btn')?.addEventListener('click', () => {
+    openSettingsModal(state.engineTab === 'api' ? 'api' : 'cli');
+  });
+  document.getElementById('settings-goto-single-agent-btn')?.addEventListener('click', () => {
+    closeSettingsModal();
+    switchEngineTab('none', true);
+    switchTab('start');
+    document.getElementById('run-primary-btn')?.focus();
+  });
   document.getElementById('settings-close-btn')?.addEventListener('click', closeSettingsModal);
   document.getElementById('settings-done-btn')?.addEventListener('click', closeSettingsModal);
   document.getElementById('settings-modal')?.addEventListener('click', (e) => {
@@ -4233,6 +4498,11 @@ function bindEvents() {
     const pop = document.getElementById('export-popover');
     if (pop && !pop.classList.contains('is-hidden')) {
       closeExportMenu();
+      return;
+    }
+    const guideModal = document.getElementById('guide-modal');
+    if (guideModal && !guideModal.classList.contains('is-hidden')) {
+      closeGuideModal();
       return;
     }
     const modal = document.getElementById('settings-modal');
@@ -4339,14 +4609,18 @@ function bindEvents() {
     updateContextTopbars();
   });
   document.getElementById('venue-select')?.addEventListener('change', () => {
+    clearHostPacketBox();
     renderSelectedVenuePreview();
     renderVenueSuggestions();
     updateContextTopbars();
   });
 
-  // Engine tabs
+  // Engine tabs (Settings modal + Start inline 3-mode quick switcher)
   for (const btn of document.querySelectorAll('.seg-btn')) {
-    btn.addEventListener('click', () => switchEngineTab(btn.dataset.engineTab));
+    btn.addEventListener('click', () => switchEngineTab(btn.dataset.engineTab, true));
+  }
+  for (const btn of document.querySelectorAll('[data-quick-engine]')) {
+    btn.addEventListener('click', () => switchEngineTab(btn.dataset.quickEngine, true));
   }
   document.getElementById('cli-rescan-btn')?.addEventListener('click', () => probeLocalAgents(true));
   document.getElementById('cli-apply-paths-btn')?.addEventListener('click', () => {
@@ -4373,13 +4647,25 @@ function bindEvents() {
   });
   document.getElementById('api-estimate-btn')?.addEventListener('click', runCostEstimateAction);
 
-  // Host Agent packet generator & import controls
-  document.getElementById('generate-host-packet-btn')?.addEventListener('click', runHostPacketAction);
+  // Single-Agent Live Handoff & import controls on Start
+  document.getElementById('start-manual-import-link')?.addEventListener('click', () => {
+    const handoffCard = document.getElementById('single-agent-handoff');
+    const manualDetails = document.getElementById('host-manual-import-details');
+    if (handoffCard) handoffCard.classList.remove('is-hidden');
+    if (manualDetails) manualDetails.open = true;
+    renderSseStatusTag();
+    updateManualImportLinkVisibility();
+    handoffCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    document.getElementById('host-import-input')?.focus();
+  });
+  document.getElementById('host-clipboard-import-btn')?.addEventListener('click', runClipboardImportAction);
   document.getElementById('copy-host-packet-btn')?.addEventListener('click', async () => {
     const txt = document.getElementById('host-packet-output')?.value || '';
     if (!txt) return;
     try {
       await navigator.clipboard.writeText(txt);
+      state.hostPacketAutoCopied = true;
+      renderHostPacketHint();
       showToast(t('toasts.hostPacketCopied'), 'good');
     } catch {
       showToast(t('toasts.hostPacketCopyFailed'), 'warn');
@@ -4675,17 +4961,22 @@ async function bootstrap() {
       if (Array.isArray(agentsRes.apiPresets) && agentsRes.apiPresets.length > 0) {
         state.apiPresets = agentsRes.apiPresets;
       }
-      const hasLocal = state.localAgents.some((a) => a.available && a.kind !== 'ollama-http') || state.ollamaModels.length > 0;
       const envPreset = state.apiPresets.find((p) => p.hasEnvKey && !p.local);
-      if (!hasLocal && envPreset) {
+      if (envPreset) {
         state.selectedPresetId = envPreset.id;
         state.apiModel = envPreset.defaultModel || '';
         state.apiBaseUrl = envPreset.baseUrl || '';
-        switchEngineTab('api');
-      } else if (!hasLocal) {
-        switchEngineTab('none');
       }
     }
+
+    let savedEngine = null;
+    try {
+      savedEngine = window.localStorage.getItem('areachair-engine-tab');
+    } catch {
+      savedEngine = null;
+    }
+    const initialEngine = ['none', 'cli', 'api'].includes(savedEngine) ? savedEngine : 'none';
+    switchEngineTab(initialEngine, false);
 
     populateVenueSelects();
     renderLocalAgentsUi();
