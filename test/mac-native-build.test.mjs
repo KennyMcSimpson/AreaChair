@@ -313,6 +313,7 @@ test('generateSeaEntryCjs filters -psn_*, augments macOS PATH, uses Chromium app
     process: mockProcess,
     require: (id) => {
       if (id === 'node:fs') return { existsSync: (p) => existing.has(p) };
+      if (id === 'node:module') return { createRequire: () => () => ({ loadEsm: async () => ({}) }) };
       if (id === 'node:os') return { homedir: () => mockHome };
       if (id === 'node:path') return path.posix;
       if (id === 'node:sea') return { getRawAsset: () => Buffer.alloc(0) };

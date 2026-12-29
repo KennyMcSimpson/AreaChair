@@ -641,10 +641,10 @@ export function generateSeaEntryCjs(bundleHash, version) {
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const { createRequire } = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 const sea = require('node:sea');
-const { pathToFileURL } = require('node:url');
 const zlib = require('node:zlib');
 
 const BUNDLE_HASH = ${JSON.stringify(bundleHash)};
@@ -860,9 +860,24 @@ function openDesktopAppWindow(url) {
   return { launcher: 'none', executable: null };
 }
 
+function importExtractedEsm(runtimeRoot, absPath) {
+  const bridgePath = path.join(runtimeRoot, '.sea-esm-bridge.cjs');
+  if (!fs.existsSync(bridgePath)) {
+    writeAtomic(
+      bridgePath,
+      "'use strict';\\nconst { pathToFileURL } = require('node:url');\\nexports.loadEsm = (p) => import(pathToFileURL(p).href);\\n",
+    );
+  }
+  const diskRequire = createRequire(path.join(runtimeRoot, 'package.json'));
+  const bridge = diskRequire(bridgePath);
+  return bridge.loadEsm(absPath);
+}
+
 async function runDesktopMode(runtimeRoot) {
-  const serverModuleUrl = pathToFileURL(path.join(runtimeRoot, 'src', 'studio', 'server.mjs')).href;
-  const { createStudioServer } = await import(serverModuleUrl);
+  const { createStudioServer } = await importExtractedEsm(
+    runtimeRoot,
+    path.join(runtimeRoot, 'src', 'studio', 'server.mjs'),
+  );
 
   let handle;
   try {
@@ -916,7 +931,7 @@ async function main() {
 
   const cliPath = path.join(runtimeRoot, 'bin', 'areachair.mjs');
   process.argv = [process.execPath, cliPath, ...cliArgs];
-  await import(pathToFileURL(cliPath).href);
+  await importExtractedEsm(runtimeRoot, cliPath);
 }
 
 main().catch((err) => {
