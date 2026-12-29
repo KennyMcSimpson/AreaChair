@@ -154,8 +154,8 @@ jobs:
             release-assets/AreaChair-macos-x64.tar.gz
             release-assets/AreaChair-macos-x64.tar.gz.sha256
           )
-          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "${assets[@]}" --clobber
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG_NAME" "${assets[@]}" --generate-notes --title "AreaChair $TAG_NAME"
+            gh release create "$TAG_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --generate-notes --title "AreaChair $TAG_NAME"
           fi

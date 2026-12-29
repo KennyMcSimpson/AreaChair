@@ -1298,11 +1298,7 @@ async function main() {
     await runHdiutilCreateWithRetry(
       ['create', '-volname', 'AreaChair', '-srcfolder', dmgStageDir, '-ov', '-format', 'UDZO', dmgPath],
     );
-    execFileSync('hdiutil', ['verify', dmgPath], {
-      shell: false,
-      stdio: 'pipe',
-      timeout: 120_000,
-    });
+    await runHdiutilCreateWithRetry(['verify', dmgPath]);
     const dmgMeta = writeSha256File(dmgPath);
     artifacts.dmg = { path: dmgPath, ...dmgMeta };
   }

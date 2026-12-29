@@ -180,6 +180,12 @@ test('assets/macos-entitlements.plist declares V8 JIT entitlements and scripts s
   );
   assert.equal(buildMacSrc.includes("COPYFILE_DISABLE: '1'"), true);
   assert.equal(buildMacSrc.includes('runHdiutilCreateWithRetry'), true);
+  assert.equal(buildMacSrc.includes("runHdiutilCreateWithRetry(['verify', dmgPath])"), true);
+
+  const releaseYmlSrc = fs.readFileSync(path.join(REPO_ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+  assert.equal(releaseYmlSrc.includes('gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY"'), true);
+  assert.equal(releaseYmlSrc.includes('gh release upload "$TAG_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber'), true);
+  assert.equal(releaseYmlSrc.includes('gh release create "$TAG_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY"'), true);
 
   const buildExeSrc = fs.readFileSync(path.join(REPO_ROOT, 'scripts', 'build-exe.mjs'), 'utf8');
   assert.equal(buildExeSrc.includes('macos-entitlements.plist'), true);
