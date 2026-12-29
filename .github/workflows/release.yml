@@ -64,20 +64,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 24
+      - name: Setup Node.js 26 (native --build-sea)
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Run full verification gates
         run: npm run check
-
-      - name: Install pinned postject tool
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/postject-tool"
-          npm --prefix "$RUNNER_TEMP/postject-tool" install --no-audit --no-fund postject@1.0.0-alpha.6
-          echo "POSTJECT_BIN=$RUNNER_TEMP/postject-tool/node_modules/.bin/postject" >> "$GITHUB_ENV"
 
       - name: Build and verify native macOS DMG and CLI tarball
         shell: bash

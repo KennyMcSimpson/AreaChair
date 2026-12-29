@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-import { generateSeaEntryCjs, writeFileAtomic } from '../scripts/build-exe.mjs';
+import { generateSeaEntryCjs, supportsBuiltInBuildSea, writeFileAtomic } from '../scripts/build-exe.mjs';
 import {
   MACOS_LAUNCHER_OBJC_SOURCE,
   buildIcnsFromIco,
@@ -446,4 +446,13 @@ test('getMacOsExtraSearchDirs selects top-3 NVM versions by descending numeric s
     path.join(nvmNodeRoot, 'v22.5.0', 'bin'),
     path.join(nvmNodeRoot, 'v20.11.0', 'bin'),
   ]);
+});
+
+test('supportsBuiltInBuildSea detects Node >= 25.5 native SEA support cleanly', () => {
+  assert.equal(supportsBuiltInBuildSea('22.14.0'), false);
+  assert.equal(supportsBuiltInBuildSea('24.24.0'), false);
+  assert.equal(supportsBuiltInBuildSea('25.4.9'), false);
+  assert.equal(supportsBuiltInBuildSea('25.5.0'), true);
+  assert.equal(supportsBuiltInBuildSea('v26.0.0'), true);
+  assert.equal(supportsBuiltInBuildSea(''), false);
 });

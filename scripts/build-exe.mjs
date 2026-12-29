@@ -1061,34 +1061,15 @@ function resolvePostjectBinary() {
   );
 }
 
-function injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath) {
-  fs.writeFileSync(stagedExe, rawNodeExe);
-  execFileSync('codesign', ['--remove-signature', stagedExe], {
-    shell: false,
-    stdio: 'pipe',
-    timeout: 60_000,
-  });
+export function supportsBuiltInBuildSea(nodeVersion = process.versions.node) {
+  const parts = String(nodeVersion || '').replace(/^v/i, '').split('.');
+  const major = Number.parseInt(parts[0] || '0', 10);
+  const minor = Number.parseInt(parts[1] || '0', 10);
+  if (!Number.isFinite(major) || !Number.isFinite(minor)) return false;
+  return major > 25 || (major === 25 && minor >= 5);
+}
 
-  const postject = resolvePostjectBinary();
-  const sentinelFuse = SEA_FUSE_PREFIX.slice(0, -1);
-  execFileSync(
-    postject,
-    [
-      stagedExe,
-      'NODE_SEA_BLOB',
-      blobPath,
-      '--sentinel-fuse',
-      sentinelFuse,
-      '--macho-segment-name',
-      'NODE_SEA',
-    ],
-    {
-      shell: false,
-      stdio: 'pipe',
-      timeout: 120_000,
-    },
-  );
-
+function signMacExecutable(stagedExe) {
   const identity = (process.env.APPLE_CODESIGN_IDENTITY || '-').trim() || '-';
   const entitlementsPath = path.join(REPO_ROOT, 'assets', 'macos-entitlements.plist');
   let signArgs;
@@ -1119,6 +1100,38 @@ function injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath) {
     timeout: 60_000,
   });
 
+  return identity;
+}
+
+function injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath) {
+  fs.writeFileSync(stagedExe, rawNodeExe);
+  execFileSync('codesign', ['--remove-signature', stagedExe], {
+    shell: false,
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+
+  const postject = resolvePostjectBinary();
+  const sentinelFuse = SEA_FUSE_PREFIX.slice(0, -1);
+  execFileSync(
+    postject,
+    [
+      stagedExe,
+      'NODE_SEA_BLOB',
+      blobPath,
+      '--sentinel-fuse',
+      sentinelFuse,
+      '--macho-segment-name',
+      'NODE_SEA',
+    ],
+    {
+      shell: false,
+      stdio: 'pipe',
+      timeout: 120_000,
+    },
+  );
+
+  const identity = signMacExecutable(stagedExe);
   return {
     injector: 'postject-macho-codesign',
     codesignIdentity: identity,
@@ -1202,13 +1215,15 @@ function main() {
   const entryPath = path.join(buildDir, 'sea-entry.cjs');
   const blobPath = path.join(buildDir, 'sea-prep.blob');
   const seaConfigPath = path.join(buildDir, 'sea-config.json');
+  const stagedExe = path.join(buildDir, process.platform === 'win32' ? 'AreaChair-staged.exe' : 'AreaChair-staged');
+  const useBuiltInSea = process.platform !== 'win32' && supportsBuiltInBuildSea();
 
   fs.writeFileSync(entryPath, generateSeaEntryCjs(bundle.bundleHash, version), 'utf8');
   fs.writeFileSync(
     seaConfigPath,
     `${JSON.stringify({
       main: entryPath,
-      output: blobPath,
+      output: useBuiltInSea ? stagedExe : blobPath,
       disableExperimentalSEAWarning: true,
       useSnapshot: false,
       useCodeCache: false,
@@ -1219,28 +1234,50 @@ function main() {
     'utf8',
   );
 
-  // 3. Build SEA preparation blob via Node 24 built-in --experimental-sea-config
-  execFileSync(process.execPath, ['--experimental-sea-config', seaConfigPath], {
-    shell: false,
-    windowsHide: true,
-    stdio: 'pipe',
-    timeout: 60_000,
-  });
+  let injection;
+  if (useBuiltInSea) {
+    // 3-4. Node >= 25.5 built-in --build-sea (LIEF native injection; avoids postject & Node 24 darwin-x64 Mach-O TLS issue)
+    execFileSync(process.execPath, ['--build-sea', seaConfigPath], {
+      shell: false,
+      stdio: 'pipe',
+      timeout: 120_000,
+    });
+    if (!fs.existsSync(stagedExe)) {
+      throw new Error(`Built-in --build-sea did not produce ${stagedExe}`);
+    }
+    if (process.platform === 'darwin') {
+      const identity = signMacExecutable(stagedExe);
+      injection = {
+        injector: 'node-build-sea-codesign',
+        codesignIdentity: identity,
+        signed: true,
+      };
+    } else {
+      injection = { injector: 'node-build-sea' };
+    }
+  } else {
+    // 3. Build SEA preparation blob via Node 22/24 --experimental-sea-config
+    execFileSync(process.execPath, ['--experimental-sea-config', seaConfigPath], {
+      shell: false,
+      windowsHide: true,
+      stdio: 'pipe',
+      timeout: 60_000,
+    });
 
-  if (!fs.existsSync(blobPath)) {
-    throw new Error(`SEA blob was not generated at ${blobPath}`);
+    if (!fs.existsSync(blobPath)) {
+      throw new Error(`SEA blob was not generated at ${blobPath}`);
+    }
+
+    // 4. Copy Node binary, flip NODE_SEA_FUSE sentinel, inject NODE_SEA_BLOB (and custom .ico on Windows)
+    const rawNodeExe = fs.readFileSync(process.execPath);
+    const icoPath = path.join(REPO_ROOT, 'assets', 'areachair.ico');
+
+    injection = process.platform === 'win32'
+      ? injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir, icoPath)
+      : process.platform === 'darwin'
+        ? injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath)
+        : injectSeaBlobLinux(stagedExe, rawNodeExe, blobPath);
   }
-
-  // 4. Copy Node binary, flip NODE_SEA_FUSE sentinel, inject NODE_SEA_BLOB (and custom .ico on Windows)
-  const rawNodeExe = fs.readFileSync(process.execPath);
-  const stagedExe = path.join(buildDir, process.platform === 'win32' ? 'AreaChair-staged.exe' : 'AreaChair-staged');
-  const icoPath = path.join(REPO_ROOT, 'assets', 'areachair.ico');
-
-  const injection = process.platform === 'win32'
-    ? injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir, icoPath)
-    : process.platform === 'darwin'
-      ? injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath)
-      : injectSeaBlobLinux(stagedExe, rawNodeExe, blobPath);
 
   if (process.platform !== 'win32') {
     fs.chmodSync(stagedExe, 0o755);
