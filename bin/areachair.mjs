@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -15,7 +16,7 @@ import {
   assertSafePath,
   resolveSafeSubpath,
 } from '../src/core/path-safety.mjs';
-import { ingestManuscript } from '../src/core/ingest.mjs';
+import { ingestManuscript, resolvePdftotextBinary } from '../src/core/ingest.mjs';
 import {
   getVenue,
   listVenues,
@@ -185,6 +186,9 @@ function parseArgv(argv) {
         positional.push(argv[j]);
       }
       break;
+    }
+    if (arg.startsWith('-psn_')) {
+      continue;
     }
     if (arg === '-v') {
       flags.version = true;
@@ -559,10 +563,18 @@ function openStudioBrowser(url, { appMode = true } = {}) {
 
   if (process.platform === 'darwin') {
     if (appMode) {
-      const macApps = [
-        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      const appRoots = ['/Applications'];
+      const home = os.homedir();
+      if (home) {
+        appRoots.push(path.join(home, 'Applications'));
+      }
+      const browserBundles = [
+        path.join('Microsoft Edge.app', 'Contents', 'MacOS', 'Microsoft Edge'),
+        path.join('Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome'),
+        path.join('Brave Browser.app', 'Contents', 'MacOS', 'Brave Browser'),
+        path.join('Chromium.app', 'Contents', 'MacOS', 'Chromium'),
       ];
+      const macApps = appRoots.flatMap((root) => browserBundles.map((rel) => path.join(root, rel)));
       for (const exe of macApps) {
         if (fs.existsSync(exe) && spawnDetached(exe, [`--app=${url}`, '--window-size=1400,920'])) {
           return { opened: true, launcher: 'chromium-app', executable: exe };
@@ -1733,8 +1745,12 @@ function cmdMcp(flags) {
 }
 
 function checkPdftotextAvailable() {
+  const bin = resolvePdftotextBinary();
+  if (!bin) {
+    return { available: false, detail: 'optional (built-in JS PDF parser active)' };
+  }
   try {
-    const out = execFileSync('pdftotext', ['-v'], {
+    const out = execFileSync(bin, ['-v'], {
       shell: false,
       windowsHide: true,
       timeout: 1500,
@@ -1742,12 +1758,12 @@ function checkPdftotextAvailable() {
       encoding: 'utf8',
     });
     const firstLine = String(out || '').split(/\r?\n/)[0] || 'available';
-    return { available: true, detail: firstLine.trim() || 'available' };
+    return { available: true, detail: firstLine.trim() || 'available', path: bin };
   } catch (err) {
     // Some pdftotext builds print version to stderr and exit non-zero on -v
     const stderrText = err && err.stderr ? String(err.stderr) : '';
     if (/pdftotext\s+version/i.test(stderrText)) {
-      return { available: true, detail: stderrText.split(/\r?\n/)[0].trim() };
+      return { available: true, detail: stderrText.split(/\r?\n/)[0].trim(), path: bin };
     }
     return { available: false, detail: 'optional (built-in JS PDF parser active)' };
   }

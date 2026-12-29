@@ -9,7 +9,7 @@
     <a href="#52-core-aa-venues-across-all-9-cs-subfields"><img src="https://img.shields.io/badge/venues-52%20CORE%20A%2FA*-181715?style=flat-square" alt="52 CORE A/A* Venues" /></a>
     <a href="docs/ICLR-BENCHMARK.md"><img src="https://img.shields.io/badge/ICLR%202018--2026-54%2C195%20Papers%20%7C%200.941%20AUROC-1b5e9c?style=flat-square" alt="ICLR 2018-2026 Benchmark" /></a>
     <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0%20npm%20deps-1f6f43?style=flat-square" alt="0 Dependencies" /></a>
-    <a href="test/"><img src="https://img.shields.io/badge/tests-134%20passing-1f6f43?style=flat-square" alt="134 Passing Tests" /></a>
+    <a href="test/"><img src="https://img.shields.io/badge/tests-148%20passing-1f6f43?style=flat-square" alt="148 Passing Tests" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-57534c?style=flat-square" alt="MIT License" /></a>
   </p>
 
@@ -70,7 +70,20 @@ node bin/areachair.mjs bench --input ./strat_test.jsonl --denoise --bootstrap 10
 
 # 9. Build a zero-dependency standalone Windows desktop executable (custom crimson icon)
 node scripts/build-exe.mjs
+
+# 10. Build native macOS AreaChair.app + drag-to-Applications .dmg + CLI .tar.gz (run on macOS)
+node scripts/build-mac.mjs
 ```
+
+### Native macOS & Windows Standalone Downloads
+
+GitHub Releases ship SHA-256-verified standalone binaries alongside the zero-install Node.js package:
+- **Windows (`x64`)**: `AreaChair-win-x64.exe` — double-click to launch the local Studio window or invoke CLI flags directly.
+- **macOS (`arm64` Apple Silicon & `x64` Intel)**:
+  - `AreaChair-macos-<arch>.dmg` — drag `AreaChair.app` to `Applications` for a native menu-bar Studio launcher (Chromium `--app=` window with default-browser fallback, Retina icon, and full CLI passthrough via `/Applications/AreaChair.app/Contents/MacOS/AreaChair`).
+  - `AreaChair-macos-<arch>.tar.gz` — standalone `areachair` CLI executable for terminal and CI workflows.
+- **First-launch Gatekeeper note (macOS)**: Open-source release builds are ad-hoc signed rather than Apple-notarized. If macOS blocks the first launch, run `xattr -dr com.apple.quarantine /Applications/AreaChair.app` or right-click `AreaChair.app` and choose **Open**.
+- **Optional PDF tool (macOS)**: AreaChair includes a pure-JS PDF parser; install `brew install poppler` if you also want `pdftotext` for enhanced complex-layout extraction.
 
 ---
 
@@ -256,7 +269,7 @@ node bin/areachair.mjs install pi            # Native PI skill directory
 node scripts/public-scan.mjs       # 0 CJK (outside i18n.js), 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 rm/innerHTML/shell:true, node --check
 node scripts/verify-registry.mjs   # 52/52 venues, 9/9 subfields, 52/52 unique forms, frozen dataset SHA-256 checksums
 node scripts/verify-contracts.mjs  # End-to-end validation of all 10 versioned JSON contracts (1.0.0)
-node --test test/*.test.mjs        # 134 unit + adversarial red-team security tests across 30 suites
+node --test test/*.test.mjs        # 148 unit + adversarial red-team security tests across 30 suites
 ```
 
 ---

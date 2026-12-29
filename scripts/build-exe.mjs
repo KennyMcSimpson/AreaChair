@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import zlib from 'node:zlib';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -555,7 +555,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-function writeFileAtomic(filePath, content) {
+export function writeFileAtomic(filePath, content, { mode } = {}) {
   const resolved = path.resolve(filePath);
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
   const suffix = crypto.randomBytes(4).toString('hex');
@@ -564,6 +564,9 @@ function writeFileAtomic(filePath, content) {
     ? content
     : Buffer.from(String(content), 'utf8');
   fs.writeFileSync(tmpPath, data);
+  if (mode !== undefined && process.platform !== 'win32') {
+    fs.chmodSync(tmpPath, mode);
+  }
   fs.renameSync(tmpPath, resolved);
   return resolved;
 }
@@ -633,7 +636,7 @@ function packRuntimeBundle(files) {
   };
 }
 
-function generateSeaEntryCjs(bundleHash, version) {
+export function generateSeaEntryCjs(bundleHash, version) {
   return `'use strict';
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
@@ -648,6 +651,64 @@ const BUNDLE_HASH = ${JSON.stringify(bundleHash)};
 const APP_VERSION = ${JSON.stringify(version)};
 
 const SLEEP_ARR = new Int32Array(new SharedArrayBuffer(4));
+
+function safeWriteStdout(text) {
+  try {
+    if (process.stdout && !process.stdout.destroyed && process.stdout.writable) {
+      process.stdout.write(text);
+    }
+  } catch (err) {
+    if (!err || err.code !== 'EPIPE') throw err;
+  }
+}
+
+if (process.stdout && typeof process.stdout.on === 'function') {
+  process.stdout.on('error', (err) => {
+    if (err && err.code === 'EPIPE') return;
+    throw err;
+  });
+}
+
+function filterLaunchServicesArgs(args) {
+  if (process.platform !== 'darwin') return args;
+  return args.filter((arg) => typeof arg === 'string' && !arg.startsWith('-psn_'));
+}
+
+function augmentMacOsGuiPath() {
+  if (process.platform !== 'darwin') return process.env.PATH || '';
+  const home = os.homedir();
+  const extraDirs = [
+    '/opt/homebrew/bin',
+    '/opt/homebrew/sbin',
+    '/usr/local/bin',
+    '/opt/local/bin',
+    path.join(home, '.local', 'bin'),
+    path.join(home, '.npm-global', 'bin'),
+    path.join(home, '.volta', 'bin'),
+    path.join(home, '.bun', 'bin'),
+    path.join(home, '.cargo', 'bin'),
+    path.join(home, '.asdf', 'shims'),
+    path.join(home, '.mise', 'shims'),
+    '/Applications/Ollama.app/Contents/Resources',
+  ];
+  const rawExisting = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  const existing = [];
+  const seen = new Set();
+  for (const dir of rawExisting) {
+    if (!seen.has(dir)) {
+      existing.push(dir);
+      seen.add(dir);
+    }
+  }
+  for (const dir of extraDirs) {
+    if (dir && !seen.has(dir) && fs.existsSync(dir)) {
+      existing.push(dir);
+      seen.add(dir);
+    }
+  }
+  process.env.PATH = existing.join(path.delimiter);
+  return process.env.PATH;
+}
 
 function writeAtomic(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -776,6 +837,21 @@ function openDesktopAppWindow(url) {
   }
 
   if (process.platform === 'darwin') {
+    const appRoots = ['/Applications', path.join(os.homedir(), 'Applications')];
+    const macBrowsers = [
+      { launcher: 'msedge', rel: path.join('Microsoft Edge.app', 'Contents', 'MacOS', 'Microsoft Edge') },
+      { launcher: 'chrome', rel: path.join('Google Chrome.app', 'Contents', 'MacOS', 'Google Chrome') },
+      { launcher: 'brave', rel: path.join('Brave Browser.app', 'Contents', 'MacOS', 'Brave Browser') },
+      { launcher: 'chromium', rel: path.join('Chromium.app', 'Contents', 'MacOS', 'Chromium') },
+    ];
+    for (const root of appRoots) {
+      for (const browser of macBrowsers) {
+        const exe = path.join(root, browser.rel);
+        if (fs.existsSync(exe) && spawnDetached(exe, ['--app=' + url, '--window-size=1400,920'])) {
+          return { launcher: browser.launcher, executable: exe };
+        }
+      }
+    }
     if (spawnDetached('open', [url])) return { launcher: 'open', executable: 'open' };
     return { launcher: 'none', executable: null };
   }
@@ -799,15 +875,15 @@ async function runDesktopMode(runtimeRoot) {
     }
   }
 
-  process.stdout.write('AreaChair Editorial Review Studio v' + APP_VERSION + '\\n');
-  process.stdout.write('URL: ' + handle.url + '\\n');
-  process.stdout.write('Security: 127.0.0.1 loopback only, strict CSP, ephemeral fragment token.\\n');
+  safeWriteStdout('AreaChair Editorial Review Studio v' + APP_VERSION + '\\n');
+  safeWriteStdout('URL: ' + handle.url + '\\n');
+  safeWriteStdout('Security: 127.0.0.1 loopback only, strict CSP, ephemeral fragment token.\\n');
 
   const opened = openDesktopAppWindow(handle.url);
   if (opened.launcher !== 'none') {
-    process.stdout.write('Launched desktop app window via ' + opened.launcher + '. Press Ctrl+C to stop.\\n');
+    safeWriteStdout('Launched desktop app window via ' + opened.launcher + '. Press Ctrl+C to stop.\\n');
   } else {
-    process.stdout.write('Open the URL above in your browser. Press Ctrl+C to stop.\\n');
+    safeWriteStdout('Open the URL above in your browser. Press Ctrl+C to stop.\\n');
   }
 
   await new Promise((resolve) => {
@@ -827,8 +903,11 @@ async function runDesktopMode(runtimeRoot) {
 }
 
 async function main() {
+  if (process.platform === 'darwin') {
+    augmentMacOsGuiPath();
+  }
   const runtimeRoot = ensureRuntimeExtracted();
-  const cliArgs = process.argv.slice(2);
+  const cliArgs = filterLaunchServicesArgs(process.argv.slice(2));
 
   if (cliArgs.length === 0) {
     await runDesktopMode(runtimeRoot);
@@ -959,24 +1038,106 @@ function injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir, icoPath
   );
 }
 
-function injectSeaBlobNonWindows(stagedExe, rawNodeExe, blobPath) {
-  const postject = findWorkingExecutable(['postject']);
-  if (!postject) {
-    throw new Error(
-      `Standalone SEA injection on ${process.platform} requires "postject" on PATH (Windows builds use zero-dependency UpdateResourceW).`,
-    );
+function resolvePostjectBinary() {
+  const envBin = (process.env.POSTJECT_BIN || '').trim();
+  if (envBin) {
+    if (!fs.existsSync(envBin)) {
+      throw new Error(`POSTJECT_BIN points to a missing file: ${envBin}`);
+    }
+    const st = fs.statSync(envBin);
+    if (!st.isFile()) {
+      throw new Error(`POSTJECT_BIN is not a regular file: ${envBin}`);
+    }
+    if (process.platform !== 'win32') {
+      fs.accessSync(envBin, fs.constants.X_OK);
+    }
+    return envBin;
   }
+  const found = findWorkingExecutable(['postject'], ['--version'])
+    || findWorkingExecutable(['postject'], ['--help']);
+  if (found) return found;
+  throw new Error(
+    `Standalone SEA injection on ${process.platform} requires "postject". Set POSTJECT_BIN or install postject@1.0.0-alpha.6 into a temporary prefix (for example: npm --prefix "$TMPDIR/postject-tool" install --no-audit --no-fund postject@1.0.0-alpha.6).`,
+  );
+}
+
+function injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath) {
   fs.writeFileSync(stagedExe, rawNodeExe);
-  const args = [stagedExe, 'NODE_SEA_BLOB', blobPath, '--sentinel-fuse', SEA_FUSE_PREFIX.slice(0, -1)];
-  if (process.platform === 'darwin') {
-    args.push('--macho-segment-name', 'NODE_SEA');
-  }
-  execFileSync(postject, args, {
+  execFileSync('codesign', ['--remove-signature', stagedExe], {
     shell: false,
-    windowsHide: true,
     stdio: 'pipe',
-    timeout: 30_000,
+    timeout: 60_000,
   });
+
+  const postject = resolvePostjectBinary();
+  const sentinelFuse = SEA_FUSE_PREFIX.slice(0, -1);
+  execFileSync(
+    postject,
+    [
+      stagedExe,
+      'NODE_SEA_BLOB',
+      blobPath,
+      '--sentinel-fuse',
+      sentinelFuse,
+      '--macho-segment-name',
+      'NODE_SEA',
+    ],
+    {
+      shell: false,
+      stdio: 'pipe',
+      timeout: 120_000,
+    },
+  );
+
+  const identity = (process.env.APPLE_CODESIGN_IDENTITY || '-').trim() || '-';
+  const entitlementsPath = path.join(REPO_ROOT, 'assets', 'macos-entitlements.plist');
+  let signArgs;
+  if (identity === '-') {
+    signArgs = ['--force', '--sign', '-', stagedExe];
+  } else {
+    if (!fs.existsSync(entitlementsPath)) {
+      throw new Error(`Missing macOS entitlements plist for Hardened Runtime signing: ${entitlementsPath}`);
+    }
+    signArgs = [
+      '--force',
+      '--options', 'runtime',
+      '--timestamp',
+      '--entitlements', entitlementsPath,
+      '--sign', identity,
+      stagedExe,
+    ];
+  }
+  execFileSync('codesign', signArgs, {
+    shell: false,
+    stdio: 'pipe',
+    timeout: 120_000,
+  });
+
+  execFileSync('codesign', ['--verify', '--strict', stagedExe], {
+    shell: false,
+    stdio: 'pipe',
+    timeout: 60_000,
+  });
+
+  return {
+    injector: 'postject-macho-codesign',
+    codesignIdentity: identity,
+    signed: true,
+  };
+}
+
+function injectSeaBlobLinux(stagedExe, rawNodeExe, blobPath) {
+  const postject = resolvePostjectBinary();
+  fs.writeFileSync(stagedExe, rawNodeExe);
+  execFileSync(
+    postject,
+    [stagedExe, 'NODE_SEA_BLOB', blobPath, '--sentinel-fuse', SEA_FUSE_PREFIX.slice(0, -1)],
+    {
+      shell: false,
+      stdio: 'pipe',
+      timeout: 120_000,
+    },
+  );
   return { injector: 'postject' };
 }
 
@@ -1028,7 +1189,7 @@ function main() {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   const version = String(pkg.version || '0.3.0');
 
-  const buildDir = path.join(os.tmpdir(), 'areachair-sea-build');
+  const buildDir = path.join(os.tmpdir(), `areachair-sea-build-${process.pid}`);
   fs.mkdirSync(buildDir, { recursive: true });
 
   // 1. Pack runtime files into deterministic deflated bundle
@@ -1077,7 +1238,9 @@ function main() {
 
   const injection = process.platform === 'win32'
     ? injectSeaBlobWindows(stagedExe, rawNodeExe, blobPath, buildDir, icoPath)
-    : injectSeaBlobNonWindows(stagedExe, rawNodeExe, blobPath);
+    : process.platform === 'darwin'
+      ? injectSeaBlobMacOS(stagedExe, rawNodeExe, blobPath)
+      : injectSeaBlobLinux(stagedExe, rawNodeExe, blobPath);
 
   if (process.platform !== 'win32') {
     fs.chmodSync(stagedExe, 0o755);
@@ -1085,7 +1248,11 @@ function main() {
 
   // Write final deliverable atomically to dist/AreaChair.exe (or --out)
   const finalBytes = fs.readFileSync(stagedExe);
-  const finalExePath = writeFileAtomic(opts.out, finalBytes);
+  const finalExePath = writeFileAtomic(
+    opts.out,
+    finalBytes,
+    process.platform !== 'win32' ? { mode: 0o755 } : undefined,
+  );
   const finalSha256 = crypto.createHash('sha256').update(finalBytes).digest('hex');
 
   // 5. Verify built executable
@@ -1121,9 +1288,21 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (err) {
-  process.stderr.write(`[build-exe] FAIL: ${err && err.stack ? err.stack : String(err)}\n`);
-  process.exit(1);
+function isDirectCliInvocation(metaUrl) {
+  if (!process.argv[1]) return false;
+  const realpathFn = typeof fs.realpathSync.native === 'function' ? fs.realpathSync.native : fs.realpathSync;
+  try {
+    return realpathFn(fileURLToPath(metaUrl)) === realpathFn(path.resolve(process.argv[1]));
+  } catch {
+    return metaUrl === pathToFileURL(path.resolve(process.argv[1])).href;
+  }
+}
+
+if (isDirectCliInvocation(import.meta.url)) {
+  try {
+    main();
+  } catch (err) {
+    process.stderr.write(`[build-exe] FAIL: ${err && err.stack ? err.stack : String(err)}\n`);
+    process.exit(1);
+  }
 }

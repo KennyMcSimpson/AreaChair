@@ -328,7 +328,90 @@ export function parseNpmCmdShim(cmdFilePath) {
   return null;
 }
 
-function collectSearchDirectories(extraDirs = []) {
+function parseNodeSemver(name) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(name || '').trim());
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+/**
+ * Returns existing standard macOS tool directories that GUI-launched Finder/LaunchServices
+ * processes often omit from PATH, including Homebrew, MacPorts, Ollama.app, common JS/Rust
+ * shims, and the latest 3 installed NVM Node.js version bin directories.
+ */
+export function getMacOsExtraSearchDirs(home = os.homedir(), fsImpl = fs) {
+  const isDir = (dirPath) => {
+    try {
+      return Boolean(fsImpl.statSync(dirPath).isDirectory());
+    } catch {
+      return false;
+    }
+  };
+
+  const candidates = [
+    '/opt/homebrew/bin',
+    '/opt/homebrew/sbin',
+    '/usr/local/bin',
+    '/opt/local/bin',
+    '/Applications/Ollama.app/Contents/Resources',
+  ];
+
+  if (typeof home === 'string' && home.trim().length > 0) {
+    candidates.push(
+      path.join(home, '.npm-global', 'bin'),
+      path.join(home, '.volta', 'bin'),
+      path.join(home, '.bun', 'bin'),
+      path.join(home, '.cargo', 'bin'),
+      path.join(home, '.asdf', 'shims'),
+      path.join(home, '.mise', 'shims'),
+    );
+
+    const nvmNodeDir = path.join(home, '.nvm', 'versions', 'node');
+    if (isDir(nvmNodeDir)) {
+      let entries = [];
+      try {
+        entries = fsImpl.readdirSync(nvmNodeDir);
+      } catch {
+        entries = [];
+      }
+      const parsedVersions = [];
+      for (const entry of entries) {
+        const name = typeof entry === 'string' ? entry : entry?.name;
+        const ver = parseNodeSemver(name);
+        if (ver) {
+          parsedVersions.push({ name, ver });
+        }
+      }
+      parsedVersions.sort((a, b) => (
+        (b.ver[0] - a.ver[0])
+        || (b.ver[1] - a.ver[1])
+        || (b.ver[2] - a.ver[2])
+      ));
+      let added = 0;
+      for (const item of parsedVersions) {
+        if (added >= 3) break;
+        const binDir = path.join(nvmNodeDir, item.name, 'bin');
+        if (isDir(binDir)) {
+          candidates.push(binDir);
+          added += 1;
+        }
+      }
+    }
+  }
+
+  const seen = new Set();
+  const dirs = [];
+  for (const dir of candidates) {
+    if (seen.has(dir)) continue;
+    seen.add(dir);
+    if (isDir(dir)) {
+      dirs.push(dir);
+    }
+  }
+  return dirs;
+}
+
+export function collectSearchDirectories(extraDirs = []) {
   const rawDirs = [];
 
   const envPath = process.env.PATH || process.env.Path || '';
@@ -355,7 +438,9 @@ function collectSearchDirectories(extraDirs = []) {
   if (process.env.CODEX_HOME) {
     rawDirs.push(path.join(process.env.CODEX_HOME, '.sandbox-bin'));
   }
-  if (process.platform !== 'win32') {
+  if (process.platform === 'darwin') {
+    rawDirs.push(...getMacOsExtraSearchDirs(home, fs));
+  } else if (process.platform !== 'win32') {
     rawDirs.push('/opt/homebrew/bin');
     rawDirs.push('/usr/local/bin');
   }

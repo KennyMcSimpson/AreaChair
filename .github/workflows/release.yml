@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows-exe:
@@ -39,7 +39,7 @@ jobs:
             (New-Object System.Text.UTF8Encoding($false))
           )
 
-      - name: Upload executable workflow artifact
+      - name: Upload Windows executable artifact
         uses: actions/upload-artifact@v4
         with:
           name: AreaChair-win-x64
@@ -48,16 +48,121 @@ jobs:
             dist/AreaChair-win-x64.exe.sha256
           if-no-files-found: error
 
-      - name: Publish GitHub Release assets
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+  build-macos-native:
+    name: Build Native macOS App (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run full verification gates
+        run: npm run check
+
+      - name: Install pinned postject tool
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/postject-tool"
+          npm --prefix "$RUNNER_TEMP/postject-tool" install --no-audit --no-fund postject@1.0.0-alpha.6
+          echo "POSTJECT_BIN=$RUNNER_TEMP/postject-tool/node_modules/.bin/postject" >> "$GITHUB_ENV"
+
+      - name: Build and verify native macOS DMG and CLI tarball
+        shell: bash
+        run: node scripts/build-mac.mjs --arch "${{ matrix.arch }}"
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AreaChair-macos-${{ matrix.arch }}
+          path: |
+            dist/AreaChair-macos-${{ matrix.arch }}.dmg
+            dist/AreaChair-macos-${{ matrix.arch }}.dmg.sha256
+            dist/AreaChair-macos-${{ matrix.arch }}.tar.gz
+            dist/AreaChair-macos-${{ matrix.arch }}.tar.gz.sha256
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - build-windows-exe
+      - build-macos-native
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify all 10 expected release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -lh release-assets
+          expected=(
+            "AreaChair-win-x64.exe"
+            "AreaChair-win-x64.exe.sha256"
+            "AreaChair-macos-arm64.dmg"
+            "AreaChair-macos-arm64.dmg.sha256"
+            "AreaChair-macos-arm64.tar.gz"
+            "AreaChair-macos-arm64.tar.gz.sha256"
+            "AreaChair-macos-x64.dmg"
+            "AreaChair-macos-x64.dmg.sha256"
+            "AreaChair-macos-x64.tar.gz"
+            "AreaChair-macos-x64.tar.gz.sha256"
+          )
+          for f in "${expected[@]}"; do
+            test -s "release-assets/$f" || { echo "Missing or empty asset: $f"; exit 1; }
+          done
+          (
+            cd release-assets
+            sha256sum -c \
+              AreaChair-win-x64.exe.sha256 \
+              AreaChair-macos-arm64.dmg.sha256 \
+              AreaChair-macos-arm64.tar.gz.sha256 \
+              AreaChair-macos-x64.dmg.sha256 \
+              AreaChair-macos-x64.tar.gz.sha256
+          )
+          echo "Verified ${#expected[@]}/${#expected[@]} expected release assets and all 5 SHA-256 checksums."
+
+      - name: Publish or update GitHub Release assets
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
-          gh release view "$env:TAG_NAME" *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload "$env:TAG_NAME" dist/AreaChair-win-x64.exe dist/AreaChair-win-x64.exe.sha256 --clobber
-          } else {
-            gh release create "$env:TAG_NAME" dist/AreaChair-win-x64.exe dist/AreaChair-win-x64.exe.sha256 --generate-notes --title "AreaChair $env:TAG_NAME"
-          }
+          set -euo pipefail
+          assets=(
+            release-assets/AreaChair-win-x64.exe
+            release-assets/AreaChair-win-x64.exe.sha256
+            release-assets/AreaChair-macos-arm64.dmg
+            release-assets/AreaChair-macos-arm64.dmg.sha256
+            release-assets/AreaChair-macos-arm64.tar.gz
+            release-assets/AreaChair-macos-arm64.tar.gz.sha256
+            release-assets/AreaChair-macos-x64.dmg
+            release-assets/AreaChair-macos-x64.dmg.sha256
+            release-assets/AreaChair-macos-x64.tar.gz
+            release-assets/AreaChair-macos-x64.tar.gz.sha256
+          )
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG_NAME" "${assets[@]}" --generate-notes --title "AreaChair $TAG_NAME"
+          fi

@@ -1074,6 +1074,107 @@ function detectPdfBodyPagesFromFormFeeds(ffParts) {
   return null;
 }
 
+const MACOS_PDFTOTEXT_CANDIDATES = Object.freeze([
+  '/opt/homebrew/bin/pdftotext',
+  '/usr/local/bin/pdftotext',
+  '/opt/local/bin/pdftotext',
+]);
+
+function isExecutableFile(filePath, platform = process.platform) {
+  try {
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile()) return false;
+    if (platform !== 'win32') {
+      fs.accessSync(filePath, fs.constants.X_OK);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolves a pdftotext binary path safely across platforms.
+ * Checks PATH directories and, on macOS (where Finder / LaunchServices GUIs often omit
+ * Homebrew and MacPorts from PATH), probes standard absolute install locations.
+ * By default validates candidates are regular files (and executable on POSIX) and returns
+ * `null` when no candidate is found so callers avoid redundant ENOENT spawns.
+ * Supports injectable `opts.isExecutableFile` or `opts.existsSync` for side-effect-free unit tests,
+ * and `opts.verify = true` to run `pdftotext -v` (shell: false, windowsHide: true).
+ */
+export function resolvePdftotextBinary(opts = {}) {
+  const platform = opts.platform || process.platform;
+  const hasCustomExecCheck = typeof opts.isExecutableFile === 'function';
+  const hasCustomExistsCheck = typeof opts.existsSync === 'function';
+  const verifyExec = opts.verify === true;
+  const execFn = typeof opts.execFileSync === 'function' ? opts.execFileSync : execFileSync;
+
+  const isExecutableCandidate = (candidate) => {
+    if (!verifyExec) return true;
+    try {
+      execFn(candidate, ['-v'], {
+        shell: false,
+        windowsHide: true,
+        timeout: 1500,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        encoding: 'utf8',
+      });
+      return true;
+    } catch (err) {
+      const stderrText = err && err.stderr ? String(err.stderr) : '';
+      return /pdftotext\s+version/i.test(stderrText);
+    }
+  };
+
+  const candidateExists = (candidate) => {
+    try {
+      if (hasCustomExecCheck) {
+        return Boolean(opts.isExecutableFile(candidate));
+      }
+      if (hasCustomExistsCheck) {
+        return Boolean(opts.existsSync(candidate));
+      }
+      return isExecutableFile(candidate, platform);
+    } catch {
+      return false;
+    }
+  };
+
+  const candidates = [];
+  const shouldScanEnvPath = opts.env !== undefined || platform === process.platform;
+  if (shouldScanEnvPath) {
+    const envObj = opts.env || process.env;
+    const rawPath = envObj.PATH || envObj.Path || '';
+    const sep = platform === 'win32' ? ';' : ':';
+    const joinFn = platform === 'win32' ? path.win32.join : path.posix.join;
+    const binName = platform === 'win32' ? 'pdftotext.exe' : 'pdftotext';
+    if (rawPath) {
+      for (const entry of rawPath.split(sep)) {
+        const cleaned = entry.trim().replace(/^"(.*)"$/, '$1');
+        if (cleaned) {
+          candidates.push(joinFn(cleaned, binName));
+        }
+      }
+    }
+  }
+
+  if (platform === 'darwin') {
+    candidates.push(...MACOS_PDFTOTEXT_CANDIDATES);
+  }
+
+  const seen = new Set();
+  for (const candidate of candidates) {
+    const key = platform === 'win32' ? candidate.toLowerCase() : candidate;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (candidateExists(candidate) && isExecutableCandidate(candidate)) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Pure-JS linear O(n) PDF page counter + /FlateDecode + ToUnicode CMap text extractor,
  * with safe optional pdftotext fallback (shell: false).
@@ -1165,24 +1266,32 @@ function parsePdfBuffer(buf, opts = {}) {
   let extractedText = '';
   if (opts.usePdftotext !== false) {
     try {
-      const stdout = execFileSync('pdftotext', ['-', '-'], {
-        input: buf,
-        encoding: 'utf8',
-        shell: false,
-        windowsHide: true,
-        timeout: 8000,
-        maxBuffer: maxTotalBytes,
+      const pdftotextBin = resolvePdftotextBinary({
+        platform: opts.platform,
+        existsSync: opts.existsSync,
+        isExecutableFile: opts.isExecutableFile,
+        env: opts.env,
       });
-      if (typeof stdout === 'string' && stdout.trim().length > 20) {
-        const ffParts = stdout.split('\f');
-        const ffPages = ffParts.length > 1
-          ? (ffParts[ffParts.length - 1].trim() === '' ? ffParts.length - 1 : ffParts.length)
-          : 1;
-        if (ffPages > exactPdfPages) exactPdfPages = ffPages;
-        bodyPdfPages = detectPdfBodyPagesFromFormFeeds(ffParts);
-        extractedText = stripSequentialMarginLineNumbers(
-          stdout.replace(/\r\n/g, '\n').replace(/\f/g, '\n\n').trim(),
-        );
+      if (pdftotextBin) {
+        const stdout = execFileSync(pdftotextBin, ['-', '-'], {
+          input: buf,
+          encoding: 'utf8',
+          shell: false,
+          windowsHide: true,
+          timeout: 8000,
+          maxBuffer: maxTotalBytes,
+        });
+        if (typeof stdout === 'string' && stdout.trim().length > 20) {
+          const ffParts = stdout.split('\f');
+          const ffPages = ffParts.length > 1
+            ? (ffParts[ffParts.length - 1].trim() === '' ? ffParts.length - 1 : ffParts.length)
+            : 1;
+          if (ffPages > exactPdfPages) exactPdfPages = ffPages;
+          bodyPdfPages = detectPdfBodyPagesFromFormFeeds(ffParts);
+          extractedText = stripSequentialMarginLineNumbers(
+            stdout.replace(/\r\n/g, '\n').replace(/\f/g, '\n\n').trim(),
+          );
+        }
       }
     } catch {
       // pdftotext unavailable or failed — fall back to pure-JS extraction cleanly.

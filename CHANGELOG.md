@@ -4,6 +4,15 @@ All notable changes to **AreaChair** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Native macOS `.app` Bundle, `.dmg`, and Standalone CLI Packaging (`scripts/build-mac.mjs`, `package.json`)**: Adds `npm run build:mac` to build a native macOS `AreaChair.app` bundle (Apple Silicon `arm64` and Intel `x64`), drag-to-Applications `.dmg` (`hdiutil` UDZO + verify), and standalone CLI `.tar.gz` with SHA-256 checksums. Includes an ARC-safe Cocoa `NSStatusItem` menu-bar launcher with `execv()` CLI passthrough, `-psn_*` LaunchServices filtering, Chromium `--app=` window launch, `applicationShouldHandleReopen:` support, and orphan-free `SIGTERM`/`SIGKILL` shutdown.
+- **Retina `.icns` Validator & Pure-JS `.ico`-to-`.icns` Fallback (`scripts/build-mac.mjs`)**: Strictly validates Apple `.icns` magic, chunk bounds, PNG signatures, and IHDR dimensions (`icp4`–`ic10`), and converts `assets/areachair.ico` PNG frames into valid `.icns` chunks if needed.
+- **Cross-Platform Node SEA & macOS GUI `PATH` Support (`scripts/build-exe.mjs`)**: Upgrades `generateSeaEntryCjs` to filter `-psn_*`, augment Finder-launched `PATH` with Homebrew/user CLI directories, prefer macOS Chromium app mode before `open`, and guard stdout writes against `EPIPE`. Upgrades macOS injection to remove signatures, run `postject` with `--macho-segment-name NODE_SEA` (via `POSTJECT_BIN` or `PATH`), re-sign (ad-hoc or `APPLE_CODESIGN_IDENTITY` with hardened runtime + timestamp), and verify with `codesign --verify --strict`.
+- **3-Platform GitHub Release Workflow & Cross-Platform Tests (`.github/workflows/release.yml`, `test/mac-native-build.test.mjs`)**: Builds and publishes 10 verified release assets across `windows-latest`, `macos-15` (`arm64`), and `macos-15-intel` (`x64`) with unit and negative tests covering `.icns`, `Info.plist`, README, Objective-C launcher security invariants, and SEA entry generation.
+- **macOS Homebrew `pdftotext` & Local CLI Discovery**: Documents native macOS installation, Gatekeeper ad-hoc first-launch steps, and optional `brew install poppler` support in `README.md`.
+
 ## [0.3.0] - 2026-12-25
 
 ### Added

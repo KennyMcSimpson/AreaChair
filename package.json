@@ -63,6 +63,7 @@
     "studio": "node bin/areachair.mjs studio",
     "agents": "node bin/areachair.mjs agents",
     "doctor": "node bin/areachair.mjs doctor",
-    "build:exe": "node scripts/build-exe.mjs"
+    "build:exe": "node scripts/build-exe.mjs",
+    "build:mac": "node scripts/build-mac.mjs"
   }
 }
