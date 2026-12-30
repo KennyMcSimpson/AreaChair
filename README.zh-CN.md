@@ -70,3 +70,7 @@ node bin/areachair.mjs review ./paper.tex --venue iclr --tier standard --roundta
 - [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) — 方法论附录
 - [`README.md`](README.md) — English README（完整版）
 - [`LICENSE`](LICENSE) — MIT
+
+## 社区
+
+感谢 [LINUX DO](https://linux.do) 社区的反馈与讨论。

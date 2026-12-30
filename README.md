@@ -346,3 +346,9 @@ node --test test/*.test.mjs        # 149 unit + adversarial red-team security te
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — How to add venues to the 3D YAML registry and run verification gates.
 - **[`CHANGELOG.md`](CHANGELOG.md)** — Release history.
 - **[`LICENSE`](LICENSE)** — MIT License (`2026 AreaChair Contributors`).
+
+---
+
+## Community
+
+Thanks to the [LINUX DO](https://linux.do) community for feedback and discussion.
