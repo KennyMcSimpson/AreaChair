@@ -4,6 +4,18 @@ All notable changes to **AreaChair** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-30
+
+### Added
+- **Built-In Bilingual Quick Guide Modal & 1-Click ICLR Demo Preview (`src/ui/index.html`, `src/ui/app.js`, `src/ui/app.css`, `src/ui/i18n.js`)**: Adds a dedicated topbar `Guide` button and subtle Start quick-help strip opening an EN/ZH walkthrough modal explaining that standalone `AreaChair.exe` / `AreaChair.app` users never need an Agent to clone the repo or install a plugin, with a 4-step Single-Agent flow, 3-mode comparison, FAQ, and 1-click ICLR demo launcher.
+- **Zero-Friction Inline Single-Agent Handoff & 1-Click Clipboard Paste (`src/ui/`)**: Promotes `Single-Agent Chat` to the default first choice in an inline 3-mode switcher directly on the Start card (persisted in `localStorage`). Clicking `Generate & Copy Review Prompt` auto-copies the blind packet and reveals an on-page live handoff card showing the active `127.0.0.1:<port>` listening badge, `.md` download, collapsible prompt preview, and 1-click `Paste from Clipboard & Render` button for web chats and network-isolated sandboxes.
+- **Universal 1-Line `--noproxy` Loopback `curl` Auto-Sync (`src/studio/routes.mjs`, `src/studio/server.mjs`)**: Upgrades `POST /api/host-import` to accept bare review JSON directly via `?session=<sid>&compact=1` (returning a compact ~200-byte ACK while triggering live SSE UI navigation), emits OS-native `curl.exe` (Windows, PowerShell/CMD/Git Bash safe) / `curl` (macOS/Linux) commands with `--noproxy "127.0.0.1,localhost"` to bypass local proxies, and anchors sync instructions at both the top and bottom of the prompt packet.
+- **Single-Agent Docs & Regression Suite (`README.md`, `scripts/build-mac.mjs`, `test/cli-runners-and-bilingual.test.mjs`)**: Documents the Single-Agent zero-setup workflow in `README.md` and macOS DMG `README-macOS.txt`, and expands automated test coverage to 151 passing tests.
+
+### Fixed
+- **Release Pipeline & macOS DMG Verification Resilience (`.github/workflows/release.yml`, `scripts/build-mac.mjs`)**: Passes `--repo "$GITHUB_REPOSITORY"` to `gh release` commands in `publish-release` (which omits `actions/checkout`) and retries `hdiutil verify` on transient macOS CI busy errors.
+- **Red-Team Single-Agent Security & Tolerance Hardening (`src/studio/server.mjs`, `src/studio/routes.mjs`, `src/ui/app.js`)**: Decodes UTF-8 BOM and PowerShell UTF-16LE/BE BOM bodies cleanly, linearly (`O(n)`) rescues marker/fence-wrapped review payloads without regex ReDoS, enforces 2-hour TTL + single-use scoped `importToken` replay protection, isolates cross-venue imports, guards `/api/report/latest` against stale-session overwrites, and scrubs any echoed session token from stored reports.
+
 ## [0.3.1] - 2026-12-29
 
 ### Added
