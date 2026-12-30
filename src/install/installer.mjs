@@ -26,6 +26,7 @@ const SKILL_NAMES = Object.freeze([
   'areachair-roundtable',
   'areachair-rebuttal',
   'areachair-deai',
+  'areachair-rereview',
 ]);
 
 const ANTIGRAVITY_WHITELIST_KEYS = Object.freeze([

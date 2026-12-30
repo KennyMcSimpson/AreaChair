@@ -1,7 +1,11 @@
 <div align="center">
   <img src="assets/logo.svg" alt="AreaChair logo" width="96" height="96" />
   <h1>AreaChair</h1>
-  <p><strong>Empirical CS CORE A/A* peer-review simulator, bad-reviewer denoising &amp; calibrated Area Chair math gate (validated across 54,195 ICLR 2018–2026 papers), governed dual-mode roundtable, and pre-2023 De-AI coach — in zero-dependency Node.js.</strong></p>
+  <p><strong>Review your own paper before you submit it. Re-review published papers after they land.</strong></p>
+  <p><strong>投稿前审自己的稿，发表后二审别人的论文。</strong></p>
+  <p>Empirical CS CORE A/A* peer-review simulator <em>and</em> post-publication re-review engine: 52 authentic venue forms, bad-reviewer denoising &amp; calibrated Area Chair math gate (validated across 54,195 ICLR 2018–2026 papers), governed dual-mode roundtable, claim-ledger evidence audit, and pre-2023 De-AI coach — in zero-dependency Node.js, 100% local.</p>
+  <p>52 个 CS 会议按各自真实审稿表盲审，未发表稿子不用上传；已发表论文可以扔进来回头再审一遍，核心主张一条条列成账本，表格数字复算、口径和引用逐项核，水分有多少靠能复算的那几条说话。</p>
+  <p><a href="README.md">English</a> &middot; <a href="README.zh-CN.md">简体中文</a></p>
 
   <p>
     <a href="https://github.com/KennyMcSimpson/AreaChair/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KennyMcSimpson/AreaChair/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
@@ -14,6 +18,7 @@
   </p>
 
   <p>
+    <a href="#two-modes--两种用法">Two Modes / 两种用法</a> &middot;
     <a href="#10-second-zero-key-quickstart">Quickstart</a> &middot;
     <a href="#why-areachair">Comparison</a> &middot;
     <a href="#multi-year-iclr-20182026-held-out-benchmark">ICLR Benchmark</a> &middot;
@@ -33,6 +38,54 @@
     <img alt="AreaChair Deliberation Glass Box preview" src="assets/hero-light.svg" width="100%" />
   </picture>
 </p>
+
+---
+
+## Two Modes / 两种用法
+
+| | 投稿前 · Before you submit | 发表后 · After it lands |
+|---|---|---|
+| **审谁 / Who gets reviewed** | 你自己的未发表稿子 / Your own unpublished manuscript | 已发表的论文（arXiv / DOI / PDF）/ A published paper |
+| **问什么 / The question** | 投这个会议会被怎么审？/ How would this venue review it? | 今天重新审一遍，还站得住吗？水分在哪？/ If re-reviewed today, does it hold up — and where is the padding? |
+| **怎么审 / How** | 52 个会议真实审稿表盲审 + 圆桌 + AC 数学门 / Blind panel on authentic venue forms + roundtable + AC math gate | Claim Ledger 主张账本 + Tier-0 复算 + 四席圆桌（含作者辩护席）/ Claim ledger + deterministic recomputation + four-seat panel, including a seat that defends the authors |
+| **产出 / Output** | 评分、拒稿理由、修改清单 / Scores, rejection reasons, revision plan | 证据分级报告：实锤可复算 / 原文矛盾 / 合理质疑 / 无法判断 / Evidence-graded report: recomputable / contradicted by the text / reasonable doubt / cannot tell |
+
+二审不是打假。查完没问题，它会直说没问题；「水分」只统计能复算、能在原文指认的那几条，合理质疑只列出、不计分。完整规则见 [`docs/RE-REVIEW.md`](docs/RE-REVIEW.md)。
+
+Re-review is not a misconduct hunt. If a paper checks out, the report says so. "Padding" only counts findings that can be recomputed or pointed to in the text; reasonable doubt is listed, never scored. Full rules: [`docs/RE-REVIEW.md`](docs/RE-REVIEW.md).
+
+### 复制一段就能二审 / Copy-paste re-review (no install)
+
+把下面这段复制给你的 Agent，再给它一篇论文的 arXiv 链接、DOI 或 PDF：
+
+```text
+用 AreaChair 二审模式审这篇已发表论文：<arXiv 链接 / DOI / PDF 路径>
+规则：https://github.com/KennyMcSimpson/AreaChair/blob/main/docs/RE-REVIEW.md
+先列 Claim Ledger（核心主张 + 原文位置 页/表/图 + 支撑证据），再逐条核：
+表格数字复算、text 与 table 是否一致、baseline 是否公平、消融撑不撑得住主张、
+引用对不对得上、代码/数据链接是否还活着。
+设四席：方法、实验、统计/复现、作者辩护（替作者做最强辩护、找反证）。
+每条发现标证据等级：实锤可复算 / 原文矛盾 / 合理质疑 / 无法判断。
+只有前两档计入水分；查完没问题就直说没问题。不要用「造假」下结论，
+结论写成：X 条核心主张中 Y 条证据充分、Z 条存在可复查问题。
+```
+
+Or in English:
+
+```text
+Re-review this published paper in AreaChair re-review mode: <arXiv link / DOI / PDF path>
+Rules: https://github.com/KennyMcSimpson/AreaChair/blob/main/docs/RE-REVIEW.md
+Start with a Claim Ledger (core claims + exact locations page/table/figure + supporting
+evidence), then check each one: recompute table numbers, text-vs-table consistency,
+baseline fairness, whether ablations support the component claims, whether citations
+actually support the sentences citing them, and whether code/data links still live.
+Seat four reviewers: methods, experiments, statistics/reproducibility, and an author
+defense seat that steelmans the paper and hunts for counterevidence.
+Grade every finding: recomputable / contradicted by the text / reasonable doubt /
+cannot tell. Only the first two count as padding; if it checks out, say so plainly.
+Never conclude "fraud" — conclude: of X core claims, Y are well supported and
+Z have checkable problems.
+```
 
 ---
 
@@ -243,9 +296,9 @@ Based on our audit of **28 widely circulated internet methods** (`data/deai-myth
 
 ---
 
-## 6-Skill Agent Workflow Suite
+## 7-Skill Agent Workflow Suite
 
-Install AreaChair's **6 lean, zero-daemon skills** via pure file copy (zero symlinks, junction-safe, zero host config edits) or point any skill-capable agent at [`llms.txt`](llms.txt):
+Install AreaChair's **7 lean, zero-daemon skills** via pure file copy (zero symlinks, junction-safe, zero host config edits) or point any skill-capable agent at [`llms.txt`](llms.txt):
 
 ```bash
 node bin/areachair.mjs install antigravity   # Pure-copy plugin + skills (strict 10-key plugin.json)
@@ -263,6 +316,7 @@ node bin/areachair.mjs install pi            # Native PI skill directory
 | `skills/areachair-roundtable` | Mode A (`JOIN.md` + thin stdio MCP) & Mode B Mini-Roundtable | `$0` moderation | `roundtable`, `mcp` |
 | `skills/areachair-rebuttal` | P0->P2 revision plan, venue storytelling & rebuttal flip simulator | `$0` plan / `<$0.10` sim | `info`, `rebuttal` |
 | `skills/areachair-deai` | Pre-2023 CS De-AI scan, AST fidelity lock & Tier-D guard | `$0.00` scan | `deai` |
+| `skills/areachair-rereview` | Post-publication re-review （二审）: claim ledger, evidence grading, author-defense seat | `$0` prompt / BYOK | `check` (Tier-0) + [`docs/RE-REVIEW.md`](docs/RE-REVIEW.md) |
 
 ---
 
@@ -274,7 +328,7 @@ node bin/areachair.mjs install pi            # Native PI skill directory
 - **Reproducible CI Gates**:
 
 ```bash
-node scripts/public-scan.mjs       # 0 CJK (outside i18n.js), 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 rm/innerHTML/shell:true, node --check
+node scripts/public-scan.mjs       # 0 CJK outside allowlisted i18n docs, 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 rm/innerHTML/shell:true, node --check
 node scripts/verify-registry.mjs   # 52/52 venues, 9/9 subfields, 52/52 unique forms, frozen dataset SHA-256 checksums
 node scripts/verify-contracts.mjs  # End-to-end validation of all 10 versioned JSON contracts (1.0.0)
 node --test test/*.test.mjs        # 149 unit + adversarial red-team security tests across 30 suites
@@ -285,6 +339,8 @@ node --test test/*.test.mjs        # 149 unit + adversarial red-team security te
 ## Documentation & License
 
 - **[`docs/ICLR-BENCHMARK.md`](docs/ICLR-BENCHMARK.md)** — Frozen 9-year held-out ICLR `2018–2026` benchmark (`54,195` papers, `8,311` held-out adjudicated panels, `60` multi-era blind LLM reviews, bootstrap CIs, and honest failure counterexamples).
+- **[`docs/RE-REVIEW.md`](docs/RE-REVIEW.md)** — Post-publication re-review （二审） rules, bilingual: claim ledger, four-seat panel with author defense, evidence grading, and the report template.
+- **[`README.zh-CN.md`](README.zh-CN.md)** — 简体中文说明.
 - **[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)** — Full scientific appendix: pre-2023 corpus methodology, 6-signal Reviewer Quality & Lone-Wolf Shield, dual-track De-AI/AI-Slop taxonomy, and 9-rule AC mathematical gate equations.
 - **[`SECURITY.md`](SECURITY.md)** — Threat model, archive/path/loopback/MCP security boundaries, and disclosure policy.
 - **[`CONTRIBUTING.md`](CONTRIBUTING.md)** — How to add venues to the 3D YAML registry and run verification gates.

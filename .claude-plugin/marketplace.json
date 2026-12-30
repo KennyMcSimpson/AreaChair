@@ -5,14 +5,14 @@
     "url": "https://github.com/KennyMcSimpson/AreaChair"
   },
   "metadata": {
-    "description": "Official AreaChair marketplace for zero-dependency CS CORE A/A* peer review, governed multi-agent roundtables, rebuttal simulation, and empirical pre-2023 De-AI coaching.",
+    "description": "投稿前审自己的稿，发表后二审别人的论文 | CS peer-review simulator + post-publication re-review (52 venues), claim ledger & evidence-graded audit, zero-dependency, local.",
     "version": "0.3.2"
   },
   "plugins": [
     {
       "name": "areachair",
       "source": "./",
-      "description": "CS CORE A/A* peer-review simulator (52 venues, 9 subfields), $0 Tier-0 desk-reject preflight, dual-mode Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, and pre-2023 De-AI coach.",
+      "description": "投稿前审自己的稿，发表后二审别人的论文 | CS peer-review simulator + post-publication re-review (52 venues), claim ledger & evidence-graded audit, zero-dependency, local.",
       "version": "0.3.2",
       "author": {
         "name": "AreaChair Contributors"
@@ -27,7 +27,9 @@
         "roundtable",
         "rebuttal",
         "de-ai",
-        "zero-deps"
+        "zero-deps",
+        "re-review",
+        "paper-audit"
       ]
     }
   ]

@@ -1,6 +1,8 @@
 # AreaChair
 
-> Zero-dependency Node.js (`>= 22`, pure ESM, `0` npm packages) CS CORE A/A* peer-review simulator, governed dual-mode Mini-Roundtable deliberator, un-overridable Area Chair mathematical gate, and empirical pre-2023 revision & De-AI coach across 52 flagship venues in 9 CS subfields.
+> Review your own paper before you submit it. Re-review published papers after they land. / 投稿前审自己的稿，发表后二审别人的论文。
+>
+> Zero-dependency Node.js (`>= 22`, pure ESM, `0` npm packages) CS CORE A/A* peer-review simulator AND post-publication re-review engine: governed dual-mode Mini-Roundtable deliberator, un-overridable Area Chair mathematical gate, claim-ledger evidence audit with a mandatory author-defense seat, and empirical pre-2023 revision & De-AI coach across 52 flagship venues in 9 CS subfields. Bilingual docs: README.md (English), README.zh-CN.md （简体中文）, docs/RE-REVIEW.md (both).
 
 ## Instant 10-Second Orientation (Zero API Keys, Zero Disk Writes)
 - Offline glass-box demo (TUI): `node bin/areachair.mjs demo --case ml-iclr --tui` (`ml-iclr` | `sys-osdi` | `sec-sp`)
@@ -8,7 +10,7 @@
 - Local Editorial Studio (`127.0.0.1`, strict CSP, 0 `innerHTML`): `node bin/areachair.mjs studio --demo`
 - Browse 52 CORE A/A* venues: `node bin/areachair.mjs list --core A*` or `node bin/areachair.mjs info osdi`
 
-## 6 Modular Zero-Daemon Agent Skills
+## 7 Modular Zero-Daemon Agent Skills
 Resolve `<pluginRoot>` dynamically from each skill (`../..`, or `.local-config.json` -> `cliPath` on skill-only hosts). Never hardcode user paths.
 
 1. `skills/areachair/SKILL.md` — Master Router & 6-stage orchestrator (Intake/Match -> Preflight -> Storytelling/De-AI -> Blind Review/Roundtable -> AC Verdict Autopsy -> Revision/Rebuttal).
@@ -17,6 +19,7 @@ Resolve `<pluginRoot>` dynamically from each skill (`../..`, or `.local-config.j
 4. `skills/areachair-roundtable/SKILL.md` — Dual-mode governed Mini-Roundtable: Mode A real multi-agent local room (`JOIN.md` + thin stdio `areachair mcp` single tool `areachair_room`) or Mode B API cross-exam with 0-LLM Anti-Fluff Kill Cam & Position Flips.
 5. `skills/areachair-rebuttal/SKILL.md` — Explainable verdict autopsy, venue winning-storytelling blueprint, `valid-fixable` vs `author-required` P0->P2 revision plan, and rebuttal flip simulator.
 6. `skills/areachair-deai/SKILL.md` — 4-layer AI-paper flavor audit calibrated to 656 pre-2023 CS papers (`<= 2022-11-30`), 7-stage subtractive humanization with 5 scientific-fidelity invariance locks, and Tier-D snake-oil refusal.
+7. `skills/areachair-rereview/SKILL.md` — Post-publication re-review （二审） of a published paper: claim ledger, deterministic recomputation, four-seat panel with mandatory author-defense seat, evidence-graded verdict (recomputable / contradicted-by-text / reasonable-doubt / cannot-tell). Never concludes fraud. Rules: `docs/RE-REVIEW.md`.
 
 ## CLI Command Quick Reference
 - `areachair match <paper> [--kind all|conference|journal] [--subfield <id>] [--top 6] [--bib <f>] [--json]`

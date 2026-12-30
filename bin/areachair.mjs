@@ -166,6 +166,7 @@ const SKILL_NAMES = [
   'areachair-roundtable',
   'areachair-rebuttal',
   'areachair-deai',
+  'areachair-rereview',
 ];
 
 function makeCliError(message, exitCode = 2, code = 'CLI_ERROR') {
@@ -1797,7 +1798,7 @@ async function cmdDoctor(flags) {
     datasets.push({ file: filename, exists: true, validJson, bytes: buf.length, sha256: sha256.slice(0, 16) });
   }
 
-  // Check plugin.json 10-key strict whitelist & 6 skills
+  // Check plugin.json 10-key strict whitelist & 7 skills
   const pluginPath = path.join(REPO_ROOT, 'plugin.json');
   const pluginObj = readJsonSafe(pluginPath, null);
   const pluginKeys = pluginObj ? Object.keys(pluginObj) : [];

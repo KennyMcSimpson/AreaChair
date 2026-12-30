@@ -14,8 +14,19 @@ const EXCLUDED_DIRS = new Set([
   '.local-data',
 ]);
 
+// Bilingual (EN/zh-CN) packaging files: UI i18n plus the bilingual front-door
+// docs and manifests. Everything else stays CJK-free.
 const CJK_ALLOWLIST_FILES = new Set([
   'src/ui/i18n.js',
+  'README.md',
+  'README.zh-CN.md',
+  'docs/RE-REVIEW.md',
+  'skills/areachair-rereview/SKILL.md',
+  'package.json',
+  'plugin.json',
+  '.claude-plugin/plugin.json',
+  '.claude-plugin/marketplace.json',
+  'llms.txt',
 ]);
 
 const EXCLUDED_FILES = new Set([
@@ -362,7 +373,7 @@ function main() {
   } else {
     console.log(`[public-scan] Scanned ${textFiles.length} text files, syntax-checked ${syntaxChecked} .mjs files.`);
     if (failures.length === 0) {
-      console.log('[public-scan] PASS — 0 CJK (outside UI i18n allowlist), 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 delete APIs, 0 unsafe DOM sinks, 0 shell:true, plugin.json valid.');
+      console.log('[public-scan] PASS — 0 CJK (outside bilingual i18n allowlist), 0 BOM, 0 CRLF, 0 personal paths/secrets, 0 delete APIs, 0 unsafe DOM sinks, 0 shell:true, plugin.json valid.');
     } else {
       console.error(`[public-scan] FAIL — ${failures.length} violation(s):`);
       for (const f of failures) {
