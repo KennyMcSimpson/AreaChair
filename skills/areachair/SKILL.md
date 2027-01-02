@@ -1,6 +1,6 @@
 ---
 name: areachair
-description: Master router and 6-stage orchestrator for AreaChair — CS CORE A/A* peer-review simulation (52 venues, 9 subfields), $0 Tier-0 desk-reject preflight, dual-mode Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, rebuttal simulation, and empirical pre-2023 De-AI voice calibration.
+description: Master router and 6-stage orchestrator for AreaChair — CS CORE A/A* peer-review simulation (52 venues, 9 subfields), $0 Tier-0 desk-reject preflight, dual-mode Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, rebuttal simulation, post-publication re-review of published papers, and empirical pre-2023 De-AI voice calibration.
 ---
 
 # AreaChair — Master Router & 6-Stage Research Submission Orchestrator
@@ -26,6 +26,7 @@ Resolve the CLI entry point dynamically at runtime — NEVER hardcode user home 
 | Seat multiple real agents or run structured cross-exam | `areachair-roundtable` | `roundtable init` or `review --roundtable api` |
 | Autopsy verdict, improve venue story, build revision plan, or test rebuttal | `areachair-rebuttal` | `info <venue>` + `rebuttal <paper> --review <run.json> --draft <md>` |
 | Reduce AI writing flavor without drifting facts or using snake oil | `areachair-deai` | `deai <paper> --venue <id> --mode scan` |
+| Re-review a published paper (arXiv/DOI/PDF): claim ledger, recomputation, evidence-graded audit | `areachair-rereview` | `check <paper> --venue <id>` (Tier-0), then `docs/RE-REVIEW.md` |
 | Verify environment, list 52 venues, or install for another host | *(Run directly)* | `doctor --json` / `list` / `install <host>` |
 
 ## The 6-Stage End-to-End Submission Pipeline

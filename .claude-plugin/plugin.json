@@ -1,7 +1,7 @@
 {
   "name": "areachair",
   "version": "0.3.3",
-  "description": "Zero-dependency CS CORE A/A* peer-review simulator (52 venues across 9 subfields), governed multi-agent Mini-Roundtable with Anti-Fluff Kill Cam, un-overridable Area Chair math gate, and empirical pre-2023 De-AI coach.",
+  "description": "投稿前审自己的稿，发表后二审别人的论文 | Review your own paper before you submit it, re-review published papers after they land: 52-venue CS peer-review simulator + post-publication claim-ledger audit, zero-dependency and 100% local.",
   "author": {
     "name": "AreaChair Contributors",
     "url": "https://github.com/KennyMcSimpson/AreaChair"
@@ -18,7 +18,10 @@
     "preflight",
     "rebuttal",
     "de-ai",
-    "mcp"
+    "mcp",
+    "post-publication-review",
+    "paper-audit",
+    "re-review"
   ],
   "skills": [
     "./skills/areachair",
@@ -26,6 +29,7 @@
     "./skills/areachair-review",
     "./skills/areachair-roundtable",
     "./skills/areachair-rebuttal",
-    "./skills/areachair-deai"
+    "./skills/areachair-deai",
+    "./skills/areachair-rereview"
   ]
 }

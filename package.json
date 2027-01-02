@@ -1,7 +1,7 @@
 {
   "name": "areachair",
   "version": "0.3.3",
-  "description": "Zero-dependency CS CORE A/A* peer-review simulator (52 venues across 9 subfields), governed multi-agent Mini-Roundtable with AI-slop Kill Cam, bad-reviewer denoising & calibrated Area Chair math gate (ICLR 2018-2026), and empirical pre-2023 De-AI coach.",
+  "description": "投稿前审自己的稿，发表后二审别人的论文 | Review your own paper before you submit it, re-review published papers after they land: 52-venue CS peer-review simulator + post-publication claim-ledger audit, zero-dependency and 100% local.",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
@@ -40,7 +40,11 @@
     "claude-code",
     "antigravity",
     "codex",
-    "zero-dependencies"
+    "zero-dependencies",
+    "post-publication-review",
+    "paper-audit",
+    "claim-ledger",
+    "re-review"
   ],
   "files": [
     "bin/",
