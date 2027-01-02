@@ -5,11 +5,11 @@
 
   <p>
     <a href="https://github.com/KennyMcSimpson/AreaChair/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/KennyMcSimpson/AreaChair/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
-    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.2-8c1b13?style=flat-square" alt="Version 0.3.2" /></a>
+    <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.3-8c1b13?style=flat-square" alt="Version 0.3.3" /></a>
     <a href="#52-core-aa-venues-across-all-9-cs-subfields"><img src="https://img.shields.io/badge/venues-52%20CORE%20A%2FA*-181715?style=flat-square" alt="52 CORE A/A* Venues" /></a>
     <a href="docs/ICLR-BENCHMARK.md"><img src="https://img.shields.io/badge/ICLR%202018--2026-54%2C195%20Papers%20%7C%200.941%20AUROC-1b5e9c?style=flat-square" alt="ICLR 2018-2026 Benchmark" /></a>
     <a href="package.json"><img src="https://img.shields.io/badge/dependencies-0%20npm%20deps-1f6f43?style=flat-square" alt="0 Dependencies" /></a>
-    <a href="test/"><img src="https://img.shields.io/badge/tests-151%20passing-1f6f43?style=flat-square" alt="151 Passing Tests" /></a>
+    <a href="test/"><img src="https://img.shields.io/badge/tests-161%20passing-1f6f43?style=flat-square" alt="161 Passing Tests" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-57534c?style=flat-square" alt="MIT License" /></a>
   </p>
 

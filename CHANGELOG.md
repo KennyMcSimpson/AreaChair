@@ -4,6 +4,17 @@ All notable changes to **AreaChair** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2027-01-02
+
+### Added
+- **Geometry-Aware Two-Column & Full-Width Table PDF Reconstruction (`src/core/ingest.mjs`)**: Upgrades the Poppler primary path to `pdftotext -bbox-layout` with document-level two-column detection, row-aligned full-width `booktabs` table reconstruction (`|` separators), isolated single-row overfull-equation protection, and track-aligned sequential outer-margin line-number stripping while preserving single-column NeurIPS/ICLR tables, centered equations, narrow-margin IEEE values, and publication-year columns. Automatically falls back to `pdftotext - -` when `-bbox-layout` is unsupported.
+- **Linear Three-Window PDF Extraction Health Guard & Verbatim Ingestion Contract (`src/council/dossier.mjs`, `skills/areachair/SKILL.md`, `skills/areachair-review/SKILL.md`)**: Adds `O(n)` head/middle/tail checks flagging glued spaceless streams (including slash/hyphenated variants) and C0 control-character corruption without false-flagging URL appendices or scientific hyphenated compounds, and mandates verbatim raw-file ingestion (never pre-summarizing PDFs into shortened Markdown before review).
+- **Red-Team PDF Pipeline Regression Suite (`test/core-and-tier0.test.mjs`)**: Adds 10 comprehensive positive and adversarial test suites covering `-bbox-layout`, pure-JS stream extraction, PDF section splitting, and dossier extraction health checks (161 passing tests).
+
+### Fixed
+- **Pure-JS PDF Stream Fallback (`src/core/ingest.mjs`)**: Fixes word spacing and line breaks when `pdftotext` is unavailable via `TJ` kerning thresholds (`<= -180`), font-scaled per-span `Tm` spacing (`prevSpanTextLen` reset), `/MediaBox`-aware margin filtering, standalone `lineno` `TJ` skipping, context-aware TeX ligature decoding (preserving UTF-16BE, `\r`/`\f`, and OT1 math tokens), XML scalar code-point sanitization, explicit truncation warnings, and accurate blank-line wrapped bibliography counting.
+- **Plain-Text PDF Section & Appendix Splitting (`src/tier0/latex-parser.mjs`)**: Prevents mid-sentence `Appendix ...` prose from flipping `Discussion`/`Related Work`/`Conclusion`/`Limitations`/`Ethical Considerations` into appendices, ignores inline numbered contribution items, fake checklist/ToC `References`, MCQ options, and table-header wrap swallows, while accurately preserving pre-References Appendices, dotted/compound Appendix titles, wrapped headings, and mixed single/split-line appendix letters `A`–`G`.
+
 ## [0.3.2] - 2026-12-30
 
 ### Added
