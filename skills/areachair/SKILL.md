@@ -51,6 +51,7 @@ When the user asks for a full submission audit, execute stages in strict order â
 
 ## Unbreakable Safety & Scientific-Integrity Rules
 
+- **Verbatim Raw-File Ingestion (NEVER Pre-Summarize)**: When the user supplies a `.pdf`, `.tex`, `.zip`, `.tar.gz`, or `.docx`, ALWAYS pass the original file verbatim to AreaChair (`check` / `review` CLI path, or `POST /api/host-packet` with `contentBase64` + original `filename`). NEVER hand-transcribe, paraphrase, or compress appendices/tables into a shortened Markdown file before ingestion â€” doing so strips exact PDF page counts and hides appendix tables/proofs from blind reviewers.
 - **Zero Fabrication**: Never invent experiments, baseline numbers, p-values, multi-seed variances, proofs, or citations. Missing evidence MUST stay labeled `author-required`.
 - **Zero Softening of Math Gate**: Neither you nor the Area Chair prose may override `mathGate.verdict` or suppress `highConfidenceRejectVeto` / `Severity Score Cap` clamps.
 - **Privacy by Default**: Unpublished double-blind manuscripts stay local. Never pass `--confirm-non-confidential` on `:free` cloud endpoints or `--verify-citations` (online OpenAlex lookup) unless the user explicitly consents.

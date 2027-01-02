@@ -16,6 +16,7 @@ Resolve `<cli>` dynamically (never hardcode user paths):
 
 ## Pre-Flight Gate (Mandatory)
 
+0. **Verbatim Raw-File Rule**: ALWAYS pass the user's original `.pdf`, `.tex`, `.zip`, `.tar.gz`, or `.docx` verbatim to AreaChair (`check`/`review` CLI path, or `POST /api/host-packet` using `contentBase64` + original `filename`). NEVER hand-summarize or compress appendices/tables into a shorter Markdown proxy before generating the blind dossier.
 1. Run `$0` Tier-0 preflight first (`node "<cli>" check "<paper>" --venue "<id>" --json`).
 2. If `earlyExitHold: true` (`BLOCKER_HOLD`), stop and present blockers. Only pass `--force-past-tier0` if the user explicitly instructs you to review despite desk-reject blockers.
 3. Inspect the authentic venue form and culture (`node "<cli>" info "<id>" --json`) so your summary speaks the exact native rating scale (e.g., NeurIPS `1-6`, ICLR `{1,3,5,6,8,10}`, OSDI `1-5`, ACL ARR `1.0-5.0`, CHI `A/ARR/RR/RRX/X`).

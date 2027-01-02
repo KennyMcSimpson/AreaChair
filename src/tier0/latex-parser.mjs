@@ -369,19 +369,61 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
 
   if (rawHeadings.length === 0) {
     const repeatedHeaders = isPdf ? collectRepeatedRunningHeaders(text) : new Set();
-    const firstRefMatch = /^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:References|Bibliography))[ \t]*$/im.exec(text);
-    const refOffset = firstRefMatch ? firstRefMatch.index : Number.POSITIVE_INFINITY;
 
-    const plainHeadingRe = /^(?:(\d{1,2}(?:\.\d{1,2})*)\.?[ \t]+([A-Z][^\n]{2,115})|([A-H](?:\.\d{1,2})?)\.?[ \t]+([A-Z][^\n]{2,115})|(Abstract|Introduction|Background|Related Works?|Preliminaries|Problem Formulation|Problem Statement|Methodology|Method|Methods|Approach|Theoretical Analysis|Theory|System Design|Design|Implementation|Evaluation|Experiments|Experiments and Results|Experimental Setup|Experimental Setup and Protocol|Ablation Study|Results|Discussion|Discussion and Limitations|Limitations|Ethics|Ethical Considerations|Ethics Statement|Broader Impact|Impact Statement|Societal Impact|Reproducibility Statement|Acknowledgments?|Acknowledgements?|Conclusion|Conclusions|Conclusions? and Future Work|References|Bibliography|Appendix(?:\s+[A-Z0-9][^\n]{0,60})?|Supplementary Material))[ \t]*$/gm;
+    // Locate the real References/Bibliography heading by checking nearby citation years or [n] refs
+    // strictly before the next section heading (avoids mistaking a checklist/ToC "References" for bibliography).
+    const refCandidateRe = /^[ \t]*(?:(?:\d{1,2}\.?\s+)?(?:References|Bibliography))[ \t]*$/gim;
+    let refOffset = Number.POSITIVE_INFINITY;
+    let fallbackRefOffset = Number.POSITIVE_INFINITY;
+    let refM;
+    while ((refM = refCandidateRe.exec(text)) !== null) {
+      fallbackRefOffset = refM.index;
+      const afterHead = text.slice(refM.index + refM[0].length, refM.index + refM[0].length + 1600);
+      const nextHeading = /\n[ \t]*(?:\d{1,2}\.?\s+[A-Z][^\n]{1,80}|Appendix\b|References\b|Bibliography\b)/.exec(afterHead);
+      const lookahead = nextHeading ? afterHead.slice(0, nextHeading.index) : afterHead;
+      const yearHits = lookahead.match(/\b(?:19\d{2}|20[0-3]\d)\b/g);
+      const bracketHits = lookahead.match(/^\[\d+\]\s+\S/gm);
+      if ((yearHits && yearHits.length >= 2) || (bracketHits && bracketHits.length >= 2)) {
+        refOffset = refM.index;
+        break;
+      }
+    }
+    if (!Number.isFinite(refOffset)) refOffset = fallbackRefOffset;
+
+    const DANGLING_TRAILING_WORD_RE = /\b(?:a|an|the|in|on|of|to|for|with|and|or|can|may|will|would|could|should|still|never|that|which|from|by|as|at|is|are|was|were|be|have|has|had|its|their|our)$/i;
+    const APPENDIX_PROSE_AFTER_ID_RE = /^Appendix(?:\s+[A-Z0-9](?:\.\d{1,2})?)?\s+(?:report|reports|show|shows|list|lists|give|gives|provide|provides|present|presents|contain|contains|summarize|summarizes|detail|details|compare|compares|illustrate|illustrates|verify|verifies|evaluate|evaluates|describe|describes|document|documents|is|are|was|were|also|further|includes?|examines?|explores?)\b/;
+    const GENERIC_TABLE_LABEL_RE = /^(?:Visible|Blocked|Base|Total|Mean|Model|Task|Method|Metric|Suite|Dataset|Control|Protocol|Condition|Qwen\s*[\d.]+B?|Llama\s*[\d.]+B?|GPT[\w.-]*|Gemini[\w.-]*)$/i;
+    const LATER_MAIN_SECTION_RE = /^[ \t]*(?:\d{1,2}\.?\s+(?:Discussion|Related\s+Works?|Conclusion|Conclusions|Limitations|Ethical\s+Considerations)|Conclusion|Conclusions)[ \t]*$/im;
+
+    let explicitAppendixOffset = Number.POSITIVE_INFINITY;
+
+    const plainHeadingRe = /^(?:(\d{1,2}(?:\.\d{1,2})*)\.?[ \t]+([A-Z][^\n]{2,115})|([A-H](?:\.\d{1,2})?)\.?[ \t]+([A-Z][^\n]{2,115})|(Abstract|Introduction|Background|Related Works?|Preliminaries|Problem Formulation|Problem Statement|Methodology|Method|Methods|Approach|Theoretical Analysis|Theory|System Design|Design|Implementation|Evaluation|Experiments|Experiments and Results|Experimental Setup|Experimental Setup and Protocol|Ablation Study|Results|Discussion|Discussion and Limitations|Limitations|Ethics|Ethical Considerations|Ethics Statement|Broader Impact|Impact Statement|Societal Impact|Reproducibility Statement|Acknowledgments?|Acknowledgements?|Conclusion|Conclusions|Conclusions? and Future Work|References|Bibliography|Appendix(?:[ \t]+(?:[A-Z0-9]|(?:for|of|to)[ \t]+[A-Z])[^\n]{0,60})?|Supplementary Material))[ \t]*$/gm;
     let m;
     while ((m = plainHeadingRe.exec(text)) !== null) {
       const num = m[1];
       const appCode = m[3];
-      const title = (m[2] || m[4] || m[5] || '').trim();
+      let title = (m[2] || m[4] || m[5] || '').trim();
+      let contentStart = m.index + m[0].length;
       if (!title) continue;
       if (isPdf && repeatedHeaders.has(title)) continue;
 
       const afterReferences = m.index > refOffset;
+
+      // Reject mid-sentence prose lines that happen to start with "Appendix F report ..."
+      // while preserving legitimate "Appendix A. Proofs", "Appendix A and B: Tables", and pre-References Appendices.
+      if (/^appendix\b/i.test(title)) {
+        if (APPENDIX_PROSE_AFTER_ID_RE.test(title)) continue;
+        if (/[,;.-]$/.test(title)) continue;
+        const bodyAfterPrefix = title.replace(/^Appendix(?:\s+[A-Z0-9](?:\.\d{1,2})?)?\.?\s*/i, '');
+        if (bodyAfterPrefix && /[.!?]\s+[A-Z]/.test(bodyAfterPrefix)) continue;
+        // Reject bare prose fragments like "Appendix E and" ending in a dangling connector
+        if (DANGLING_TRAILING_WORD_RE.test(title)) continue;
+        // Before References, reject non-bare "Appendix ..." prose fragments if a numbered main-body section or Conclusion still follows
+        if (!afterReferences && !/^appendix$/i.test(title) && LATER_MAIN_SECTION_RE.test(text.slice(contentStart, Math.min(text.length, refOffset)))) {
+          continue;
+        }
+        if (m.index < explicitAppendixOffset) explicitAppendixOffset = m.index;
+      }
 
       // Filter out sentence fragments, prompt lists, and mid-sentence numbers
       if (num) {
@@ -392,31 +434,86 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
         const wordCnt = title.split(/\s+/).length;
         if (wordCnt > 14) continue;
         if (/^(?:Table|Figure|Fig\.|Tab\.|Eq\.|Equation)\s+\d/i.test(title)) continue;
-        if (/[=≤≥±]/.test(title) && wordCnt > 8) continue;
+        if (/[=≤≥±|]/.test(title)) continue;
         if (/[.!]$/.test(title)) continue;
+        // Reject inline numbered list items with internal sentence breaks (e.g., "3. Replay impact (§5). In")
+        if (/[.!?]\s+[A-Z]/.test(title)) continue;
         if (/\?$/.test(title) && wordCnt > 10 && !/^RQ\d/i.test(title)) continue;
         if (/^(?:List|Who|Name|Write|Which|What|Give|Tell|Explain|Describe|Excluding|Including|With|For|The|This|These|Each|All|Both|When|After|Before|Once)\s+/i.test(title) && wordCnt >= 4 && !/^RQ\d/i.test(title)) {
           continue;
         }
+        // Handle wrapped 2-line PDF headings ending in conjunction/preposition (e.g., "4.2 Prompt Relays, Coupled Gradients, and\nMLP Roles")
+        if (DANGLING_TRAILING_WORD_RE.test(title)) {
+          let mergedWrap = false;
+          if (isPdf) {
+            const afterSlice = text.slice(contentStart, contentStart + 100);
+            const wrapMatch = /^\n([A-Z][A-Za-z0-9 ,:'/-]{1,55})(?:\n|$)/.exec(afterSlice);
+            if (wrapMatch) {
+              const nextLine = wrapMatch[1].trim();
+              const nextWords = nextLine.split(/\s+/).length;
+              if (nextWords <= 6 && !/[.!?]$/.test(nextLine) && !/[=≤≥±|]/.test(nextLine) && !DANGLING_TRAILING_WORD_RE.test(nextLine)) {
+                title = `${title} ${nextLine}`;
+                contentStart += 1 + wrapMatch[1].length;
+                mergedWrap = true;
+              }
+            }
+          }
+          if (!mergedWrap) continue;
+        }
       }
       if (appCode) {
-        // Only treat "A. Proofs" / "A.1. Gradient..." / "B. Complete..." as appendix headings after References
-        if (!afterReferences) continue;
+        // Treat "A. Proofs" / "A.1. Gradient..." as appendix headings after References OR after an explicit "Appendix" heading
+        const inAppRegion = afterReferences || m.index > explicitAppendixOffset;
+        if (!inAppRegion) continue;
         const wordCnt = title.split(/\s+/).length;
-        if (wordCnt > 16 || /[!]$/.test(title)) continue;
+        if (wordCnt > 16 || /[!]$/.test(title) || /[|]/.test(title)) continue;
         if (/[.]$/.test(title) && !/\b(?:Proof|Theorem|Lemma|Proposition|Corollary|Audit|Ablation)\b/i.test(title)) continue;
         // Skip author bibliography entries like "A. Smith, B. Jones (2024)"
         if (/\b(?:19\d{2}|20[0-3]\d)\b/.test(title) && /,\s+[A-Z]\./.test(title)) continue;
+        // Merge wrapped second line on appendix headings when the first line explicitly continues
+        // (dangling word or trailing comma) OR is long enough to wrap (>= 26 chars) into a strict Title-Case
+        // non-table heading continuation (never swallowing table column headers like "Model" or body prose).
+        if (isPdf && (DANGLING_TRAILING_WORD_RE.test(title) || title.endsWith(',') || title.length >= 26)) {
+          const afterSlice = text.slice(contentStart, contentStart + 80);
+          const wrapMatch = /^\n((?:[A-Z]|(?:and|or|of|for|in|with|on|to)\s+[A-Z])[A-Za-z0-9 ,:'/-]{1,48})(?:\n|$)/.exec(afterSlice);
+          if (wrapMatch) {
+            const nextLine = wrapMatch[1].trim();
+            const nextWordsArr = nextLine.split(/\s+/);
+            const nextWords = nextWordsArr.length;
+            const nextContentWords = nextWordsArr.filter((w) => w.replace(/[^A-Za-z]/g, '').length >= 4);
+            const allContentTitleCase =
+              nextContentWords.length === 0
+                ? /^[A-Z]/.test(nextLine)
+                : nextContentWords.every((w) => /^[A-Z]/.test(w.replace(/^[^A-Za-z]+/, '')));
+            const explicitContinuation = DANGLING_TRAILING_WORD_RE.test(title) || title.endsWith(',');
+            const implicitTitleWrap =
+              allContentTitleCase && (nextWords === 1 || /\b(?:and|or)\b/i.test(nextLine));
+            if (
+              nextWords <= 5 &&
+              !/[.!?:=|±%]$/.test(nextLine) &&
+              !/[=|±%]/.test(nextLine) &&
+              !GENERIC_TABLE_LABEL_RE.test(nextLine) &&
+              !/^(?:Table|Figure|Fig\.|Tab\.|Appendix|This|We|The|In|For|Our|All|On|At|Under)\b/.test(nextLine) &&
+              (explicitContinuation || implicitTitleWrap)
+            ) {
+              title = `${title} ${nextLine}`;
+              contentStart += 1 + wrapMatch[1].length;
+            }
+          }
+        }
       }
 
-      const isApp = Boolean(appCode) || /^(?:appendix|supplementary\s+material)\b/i.test(title);
+      const isRef = /^(?:references|bibliography)\b/i.test(title);
+      if (isRef && Number.isFinite(refOffset) && m.index < refOffset) continue;
+      const isApp = !isRef && (Boolean(appCode) || /^(?:appendix|supplementary\s+material)\b/i.test(title));
       const level = num ? Math.min(3, num.split('.').length) : (appCode && appCode.includes('.') ? 2 : 1);
       rawHeadings.push({
         title: appCode ? `${appCode} ${title}` : title,
         level,
         startOffset: m.index,
-        contentStart: m.index + m[0].length,
+        contentStart,
         isAppendix: isApp,
+        isReferences: isRef,
       });
     }
 
@@ -431,9 +528,9 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
         if (m.index >= refOffset) break;
         const num = m[1];
         const title = m[2].trim();
-        if (!title || repeatedHeaders.has(title) || isBoilerplateTitleLine(title)) continue;
+        if (!title || repeatedHeaders.has(title) || isBoilerplateTitleLine(title) || GENERIC_TABLE_LABEL_RE.test(title)) continue;
         if (existingOffsets.has(m.index)) continue;
-        const overlaps = existingEnds.some(([s, e]) => m.index >= s - 4 && m.index <= e + 4);
+        const overlaps = existingEnds.some(([s, e]) => m.index >= s && m.index < e);
         if (overlaps) continue;
 
         const major = parseInt(num.split('.')[0], 10);
@@ -449,12 +546,10 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
         if (wordCnt > 12) continue;
         if (/^(?:Table|Figure|Fig\.|Tab\.|Eq\.|Equation)\s+\d/i.test(title)) continue;
         if (/[,;.!]$/.test(title)) continue;
-        if (/[=≤≥±]/.test(title)) continue;
+        if (/[=≤≥±|]/.test(title)) continue;
         // Reject wrapped body sentences: internal sentence breaks (". A" / "? A"), dangling function words, or sentence-case prose
         if (/[.!?]\s+[A-Z]/.test(title)) continue;
-        if (/\b(?:a|an|the|in|on|of|to|for|with|and|or|can|may|will|would|could|should|still|never|that|which|from|by|as|at|is|are|was|were|be|have|has|had|its|their|our)$/i.test(title)) {
-          continue;
-        }
+        if (DANGLING_TRAILING_WORD_RE.test(title)) continue;
         const words = title.split(/\s+/);
         const contentWords = words.filter((w) => w.replace(/[^A-Za-z]/g, '').length >= 4);
         if (contentWords.length >= 2) {
@@ -472,7 +567,62 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
           startOffset: m.index,
           contentStart: m.index + m[0].length,
           isAppendix: false,
+          isReferences: false,
         });
+      }
+
+      // Also recover post-References split appendix letters (e.g., "C\n\nAnswer-Only Controls...")
+      const splitAppStart = Math.min(refOffset, explicitAppendixOffset);
+      if (Number.isFinite(splitAppStart)) {
+        const priorAppLetters = rawHeadings
+          .filter((h) => h.isAppendix && h.startOffset >= splitAppStart)
+          .map((h) => {
+            const lm = /^([A-H])(?:\.\d{1,2})?\b/.exec(h.title);
+            return lm ? { offset: h.startOffset, code: lm[1].charCodeAt(0) } : null;
+          })
+          .filter(Boolean);
+        const splitAppRe = /^[ \t]*([A-H](?:\.\d{1,2})?)\.?[ \t]*\n{1,2}[ \t]*([A-Z][^\n]{3,95})[ \t]*$/gm;
+        splitAppRe.lastIndex = splitAppStart;
+        let lastAppCharCode = 64; // '@' before 'A'
+        while ((m = splitAppRe.exec(text)) !== null) {
+          for (const prevApp of priorAppLetters) {
+            if (prevApp.offset < m.index && prevApp.code > lastAppCharCode) {
+              lastAppCharCode = prevApp.code;
+            }
+          }
+          const appCode = m[1];
+          const title = m[2].trim();
+          if (!title || repeatedHeaders.has(title) || isBoilerplateTitleLine(title) || GENERIC_TABLE_LABEL_RE.test(title)) continue;
+          const overlaps = rawHeadings.some((h) => m.index >= h.startOffset && m.index < h.contentStart);
+          if (overlaps) continue;
+          const wordCnt = title.split(/\s+/).length;
+          if (wordCnt > 14 || /[!|]$/.test(title) || /[.!?]\s+[A-Z]/.test(title)) continue;
+          if (DANGLING_TRAILING_WORD_RE.test(title)) continue;
+          if (/\b(?:19\d{2}|20[0-3]\d)\b/.test(title) && /,\s+[A-Z]\./.test(title)) continue;
+          // Require Title-Case majority on multi-word split appendix headings so MCQ options ("A Alpha option") are rejected
+          const tWords = title.split(/\s+/);
+          const tContent = tWords.filter((w) => w.replace(/[^A-Za-z]/g, '').length >= 4);
+          if (tContent.length >= 2) {
+            const capCnt = tContent.filter((w) => /^[A-Z]/.test(w.replace(/^[^A-Za-z]+/, ''))).length;
+            if (capCnt / tContent.length < 0.6) continue;
+          }
+          const letterCode = appCode.charCodeAt(0);
+          const isSub = appCode.includes('.');
+          if (!isSub) {
+            if (letterCode < lastAppCharCode || letterCode > lastAppCharCode + 2) continue;
+            lastAppCharCode = letterCode;
+          } else if (letterCode > lastAppCharCode + 1) {
+            continue;
+          }
+          rawHeadings.push({
+            title: `${appCode} ${title}`,
+            level: isSub ? 2 : 1,
+            startOffset: m.index,
+            contentStart: m.index + m[0].length,
+            isAppendix: true,
+            isReferences: false,
+          });
+        }
       }
       rawHeadings.sort((a, b) => a.startOffset - b.startOffset);
     }
@@ -482,6 +632,7 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
   const sections = [];
   for (let i = 0; i < rawHeadings.length; i += 1) {
     const cur = rawHeadings[i];
+    const isRef = Boolean(cur.isReferences) || /^(?:references|bibliography)\b/i.test(cur.title);
     if (cur.isAppendix) inAppendix = true;
     const nextStart = i + 1 < rawHeadings.length ? rawHeadings[i + 1].startOffset : text.length;
     const slice = text.slice(cur.contentStart, nextStart);
@@ -493,7 +644,7 @@ function extractSectionsPlainOrMarkdown(text, opts = {}) {
       startOffset: cur.startOffset,
       endOffset: nextStart,
       wordCount: countWordsPlain(slice),
-      isAppendix: inAppendix,
+      isAppendix: isRef ? false : inAppendix,
     });
   }
 

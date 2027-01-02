@@ -786,11 +786,77 @@ function decodePdfHexString(hexRaw, cmap) {
   return out;
 }
 
-function extractTextFromPdfContentStream(content, cmap) {
+function normalizeTexPdfLigatures(str, { allowTexLigatures = true } = {}) {
+  if (!str) return '';
+  let out = '';
+  for (let i = 0; i < str.length; i += 1) {
+    const code = str.charCodeAt(i);
+    const prevAlpha = i > 0 && /[A-Za-z]/.test(str[i - 1]);
+    const nextAlpha = i + 1 < str.length && /[A-Za-z]/.test(str[i + 1]);
+    const nearAlpha = prevAlpha || nextAlpha;
+    if (allowTexLigatures && nearAlpha && code === 0x02) out += 'fi';
+    else if (allowTexLigatures && nearAlpha && code === 0x03) out += 'fl';
+    else if (allowTexLigatures && nearAlpha && code === 0x0b) out += 'ff';
+    else if (allowTexLigatures && nearAlpha && code === 0x0e) out += 'ffi';
+    else if (allowTexLigatures && nearAlpha && code === 0x0f) out += 'ffl';
+    else if (allowTexLigatures && nearAlpha && code === 0x19) out += 'ss';
+    else if (code === 0xad) continue; // soft hyphen
+    else if (code === 0x0d || code === 0x0c) out += '\n';
+    else if (code >= 0x20 || code === 0x0a || code === 0x09) out += str[i];
+  }
+  return out;
+}
+
+export function extractTextFromPdfContentStream(content, cmap, opts = {}) {
+  const pageWidth = Number.isFinite(opts?.pageWidth) && opts.pageWidth > 100 ? opts.pageWidth : null;
   const chunks = [];
   const len = content.length;
   let i = 0;
   let inTextObj = false;
+  let inArray = false;
+  let arrayHadText = false;
+  let lastKern = 0;
+  let lastTmX = null;
+  let lastTmY = null;
+  let lastFontSize = 10;
+  let prevSpanTextLen = 0;
+  let inOuterMargin = false;
+
+  const pushSpace = () => {
+    if (chunks.length === 0) return;
+    const prev = chunks[chunks.length - 1];
+    if (!prev || !/\s$/.test(prev)) chunks.push(' ');
+  };
+
+  const pushNewline = () => {
+    if (chunks.length === 0) return;
+    const prev = chunks[chunks.length - 1];
+    if (!prev || !prev.endsWith('\n')) chunks.push('\n');
+    prevSpanTextLen = 0;
+  };
+
+  const pushDecodedText = (rawText, allowTexLigatures = true) => {
+    const cleaned = normalizeTexPdfLigatures(rawText, { allowTexLigatures });
+    if (!cleaned) return;
+    const trimmed = cleaned.trim();
+    // Skip ACL/ICML/NeurIPS outer-margin line numbers ONLY when:
+    // (a) positioned in outer margin (left < 30pt or right > 90% of known MediaBox pageWidth), OR
+    // (b) a standalone TJ array whose ONLY element is a huge horizontal jump (|kern| >= 7000) to digits
+    //     (e.g., ACL lineno `[23842(001)]TJ`, `[-8273(212)]TJ`, `[-25689(621)]TJ`), NEVER table rows
+    //     like `[(Samples)-6000(1024)]TJ` where text precedes the kern (`arrayHadText === true`).
+    if (
+      /^(?:0\d{2,3}|\d{3,4})$/.test(trimmed) &&
+      (inOuterMargin || (inArray && !arrayHadText && Math.abs(lastKern) >= 7000))
+    ) {
+      if (chunks.length > 0 && chunks[chunks.length - 1] === ' ') {
+        chunks.pop();
+      }
+      return;
+    }
+    if (inArray) arrayHadText = true;
+    chunks.push(cleaned);
+    prevSpanTextLen += cleaned.length;
+  };
 
   while (i < len) {
     if (!inTextObj) {
@@ -800,6 +866,13 @@ function extractTextFromPdfContentStream(content, cmap) {
       const afterOk = bt + 2 >= len || /[\s\r\n/%<(]/.test(content[bt + 2]);
       if (beforeOk && afterOk) {
         inTextObj = true;
+        inArray = false;
+        arrayHadText = false;
+        lastKern = 0;
+        lastTmX = null;
+        lastTmY = null;
+        prevSpanTextLen = 0;
+        inOuterMargin = false;
         i = bt + 2;
       } else {
         i = bt + 2;
@@ -810,8 +883,43 @@ function extractTextFromPdfContentStream(content, cmap) {
     const ch = content[i];
     if (ch === 'E' && content[i + 1] === 'T' && (i === 0 || /[\s\r\n)\]>]/.test(content[i - 1])) && (i + 2 >= len || /[\s\r\n/%]/.test(content[i + 2]))) {
       inTextObj = false;
-      chunks.push('\n');
+      inArray = false;
+      pushNewline();
       i += 2;
+      continue;
+    }
+
+    if (ch === '[') {
+      inArray = true;
+      arrayHadText = false;
+      lastKern = 0;
+      i += 1;
+      continue;
+    }
+
+    if (ch === ']') {
+      inArray = false;
+      arrayHadText = false;
+      lastKern = 0;
+      i += 1;
+      continue;
+    }
+
+    if (inArray && (ch === '-' || ch === '+' || ch === '.' || (ch >= '0' && ch <= '9'))) {
+      let j = i + 1;
+      while (j < len && ((content[j] >= '0' && content[j] <= '9') || content[j] === '.')) {
+        j += 1;
+      }
+      const num = parseFloat(content.slice(i, j));
+      if (Number.isFinite(num)) {
+        lastKern = num;
+        // Negative TJ kerning moves right in PDF glyph units (1000 units = 1 em);
+        // TeX word spaces are typically -200 to -450 (avoid splitting -150 letter-spaced headings).
+        if (num <= -180) {
+          pushSpace();
+        }
+      }
+      i = j;
       continue;
     }
 
@@ -825,7 +933,8 @@ function extractTextFromPdfContentStream(content, cmap) {
         j += 1;
       }
       const lit = decodePdfLiteralString(content.slice(i + 1, j - 1));
-      chunks.push(lit);
+      pushDecodedText(lit, true);
+      lastKern = 0;
       i = j;
       continue;
     }
@@ -834,22 +943,70 @@ function extractTextFromPdfContentStream(content, cmap) {
       const close = content.indexOf('>', i + 1);
       if (close === -1) break;
       const hex = content.slice(i + 1, close);
-      chunks.push(decodePdfHexString(hex, cmap));
+      // CMap / UTF-16BE decoded hex strings must NOT undergo raw TeX byte ligature substitution
+      pushDecodedText(decodePdfHexString(hex, cmap), false);
+      lastKern = 0;
       i = close + 1;
       continue;
     }
 
-    if (ch === 'T' && content[i + 1] === '*') {
-      chunks.push('\n');
+    if (ch === 'T' && content[i + 1] === 'f' && (i === 0 || /\s/.test(content[i - 1])) && (i + 2 >= len || /[\s\r\n/%\[(<]/.test(content[i + 2]))) {
+      const before = content.slice(Math.max(0, i - 32), i);
+      const tfMatch = /(-?\d+(?:\.\d+)?)\s*$/.exec(before);
+      const sz = tfMatch ? Math.abs(parseFloat(tfMatch[1])) : NaN;
+      if (Number.isFinite(sz) && sz >= 4 && sz <= 72) lastFontSize = sz;
       i += 2;
       continue;
     }
 
-    if (ch === 'T' && (content[i + 1] === 'd' || content[i + 1] === 'D')) {
+    if (ch === 'T' && content[i + 1] === '*') {
+      inOuterMargin = false;
+      pushNewline();
+      i += 2;
+      continue;
+    }
+
+    if (ch === 'T' && content[i + 1] === 'm' && (i === 0 || /\s/.test(content[i - 1])) && (i + 2 >= len || /[\s\r\n/%\[(<]/.test(content[i + 2]))) {
+      const before = content.slice(Math.max(0, i - 80), i);
+      const tmMatch = /(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$/.exec(before);
+      if (tmMatch) {
+        const tx = parseFloat(tmMatch[5]);
+        const ty = parseFloat(tmMatch[6]);
+        // Only treat coordinates as outer margin when pageWidth is known (or x < 30 left gutter)
+        inOuterMargin = Number.isFinite(tx) && (tx < 30 || (pageWidth !== null && tx > pageWidth * 0.90));
+        if (!inOuterMargin) {
+          if (lastTmY === null) {
+            pushNewline();
+          } else if (Math.abs(ty - lastTmY) > 2.0) {
+            pushNewline();
+          } else if (lastTmX !== null) {
+            const estEndX = lastTmX + prevSpanTextLen * lastFontSize * 0.5;
+            if (tx - estEndX > Math.max(2.0, lastFontSize * 0.25)) {
+              pushSpace();
+            }
+          }
+          lastTmX = tx;
+          lastTmY = ty;
+          prevSpanTextLen = 0;
+        }
+      }
+      i += 2;
+      continue;
+    }
+
+    if (ch === 'T' && (content[i + 1] === 'd' || content[i + 1] === 'D') && (i === 0 || /\s/.test(content[i - 1])) && (i + 2 >= len || /[\s\r\n/%\[(<]/.test(content[i + 2]))) {
       const before = content.slice(Math.max(0, i - 40), i);
       const tdMatch = /(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$/.exec(before);
+      const tx = tdMatch ? parseFloat(tdMatch[1]) : 0;
       const ty = tdMatch ? Math.abs(parseFloat(tdMatch[2])) : 0;
-      chunks.push(ty > 0.01 ? '\n' : ' ');
+      inOuterMargin = false;
+      if (ty > 0.5) {
+        pushNewline();
+        lastTmY = null;
+      } else if (Math.abs(tx) > 1.5) {
+        pushSpace();
+        prevSpanTextLen = 0;
+      }
       i += 2;
       continue;
     }
@@ -958,7 +1115,13 @@ function countPlainTextReferences(manuscriptText, sections) {
     .split(/\n{2,}/)
     .map((b) => b.trim())
     .filter((b) => b.length >= 30 && !/^(?:references|bibliography)\b/i.test(b) && /\b(?:19\d{2}|20[0-3]\d)\b/.test(b));
-  if (blocks.length >= 4) return blocks.length;
+  const avgBlockLen = blocks.length > 0
+    ? blocks.reduce((acc, b) => acc + b.length, 0) / blocks.length
+    : 0;
+  // Clean blank-line separated reference paragraphs (one ref per paragraph, not giant merged PDF columns)
+  if (blocks.length >= 4 && avgBlockLen <= 450) {
+    return blocks.length;
+  }
 
   // 3. Single-newline pdftotext reference lists (ICML / NeurIPS / ACL formats)
   const surnameInitial = slice.match(/^[A-Z][A-Za-z'\u00C0-\u024F-]+,\s+[A-Z]\./gm);
@@ -973,7 +1136,9 @@ function countPlainTextReferences(manuscriptText, sections) {
     commaYearEnd ? commaYearEnd.length : 0,
   ];
   const bestSingleLine = Math.max(...candidates);
-  if (bestSingleLine >= 3) return bestSingleLine;
+  if (bestSingleLine >= 3 || blocks.length >= 4) {
+    return Math.max(blocks.length, bestSingleLine);
+  }
 
   return blocks.length;
 }
@@ -1175,9 +1340,435 @@ export function resolvePdftotextBinary(opts = {}) {
   return null;
 }
 
+const MAX_BBOX_PAGES = 500;
+const MAX_BBOX_WORDS_PER_PAGE = 40_000;
+const MAX_BBOX_TOTAL_WORDS = 500_000;
+const BBOX_SEC_NUM_WORD_RE = /^(?:\d{1,2}(?:\.\d{1,2})?|[A-H](?:\.\d{1,2})?)\.?$/;
+
+function isSafeXmlScalarCodePoint(cp) {
+  if (!Number.isFinite(cp)) return false;
+  if (cp >= 0x20 && cp <= 0x7e) return true;
+  if (cp >= 0xa0 && cp < 0xd800) return true;
+  if (cp > 0xdfff && cp <= 0x10ffff && (cp & 0xfffe) !== 0xfffe) return true;
+  return false;
+}
+
+function decodeBboxXmlEntities(str) {
+  if (!str || !str.includes('&')) return str || '';
+  return str.replace(/&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|([a-zA-Z]{2,6}));/g, (m, hex, dec, name) => {
+    if (hex) {
+      const cp = parseInt(hex, 16);
+      return isSafeXmlScalarCodePoint(cp) ? String.fromCodePoint(cp) : '';
+    }
+    if (dec) {
+      const cp = parseInt(dec, 10);
+      return isSafeXmlScalarCodePoint(cp) ? String.fromCodePoint(cp) : '';
+    }
+    if (name === 'amp') return '&';
+    if (name === 'lt') return '<';
+    if (name === 'gt') return '>';
+    if (name === 'quot') return '"';
+    if (name === 'apos') return "'";
+    return m;
+  });
+}
+
+function countInternalTableGaps(words) {
+  if (words.length <= 1) return 0;
+  let gaps = 0;
+  for (let i = 1; i < words.length; i += 1) {
+    const g = words[i].xMin - words[i - 1].xMax;
+    if (g >= 10) {
+      // Ignore a single leading section-number indent (e.g., "6   Discussion", "A.1   Gradient")
+      if (i === 1 && BBOX_SEC_NUM_WORD_RE.test(words[0].text)) continue;
+      gaps += 1;
+    }
+  }
+  return gaps;
+}
+
+function renderBboxRowWords(words, asTable) {
+  if (words.length === 0) return '';
+  const sorted = words.length > 1 ? [...words].sort((a, b) => a.xMin - b.xMin) : words;
+  let out = sorted[0].text;
+  for (let i = 1; i < sorted.length; i += 1) {
+    const gap = sorted[i].xMin - sorted[i - 1].xMax;
+    if (asTable && gap >= 9.5) {
+      out += ` | ${sorted[i].text}`;
+    } else if (gap < -2.5 && (sorted[i].text.length <= 2 || sorted[i - 1].text.length <= 2)) {
+      out += sorted[i].text;
+    } else {
+      out += ` ${sorted[i].text}`;
+    }
+  }
+  return out;
+}
+
+function collectSequentialMarginLineNumbers(candidates) {
+  if (candidates.length < 5) return [];
+  const sorted = [...candidates].sort((a, b) => a.yMid - b.yMid);
+  // Require tight horizontal track alignment (real margin line numbers share one gutter column)
+  const xs = sorted.map((w) => (w.xMin + w.xMax) / 2).sort((a, b) => a - b);
+  const medianX = xs[Math.floor(xs.length / 2)];
+  const aligned = sorted.filter((w) => Math.abs(((w.xMin + w.xMax) / 2) - medianX) <= 18);
+  if (aligned.length < 5) return [];
+
+  const vals = aligned.map((w) => parseInt(w.text, 10));
+  const toDrop = [];
+  for (let i = 0; i < aligned.length; i += 1) {
+    const v = vals[i];
+    let hasSeqNeighbor = false;
+    for (let d = -3; d <= 3; d += 1) {
+      if (d === 0) continue;
+      const j = i + d;
+      if (j < 0 || j >= aligned.length) continue;
+      const diff = vals[j] - v;
+      if ((d > 0 && diff >= 1 && diff <= 6) || (d < 0 && diff <= -1 && diff >= -6)) {
+        hasSeqNeighbor = true;
+        break;
+      }
+    }
+    if (hasSeqNeighbor) toDrop.push(aligned[i]);
+  }
+  if (toDrop.length < 5) return [];
+  // Do not mistake a short 5..8-row table column of consecutive publication years (e.g. 2020..2024) for line numbers
+  if (toDrop.length <= 8 && toDrop.every((w) => {
+    const n = parseInt(w.text, 10);
+    return n >= 1980 && n <= 2035 && !w.text.startsWith('0');
+  })) {
+    return [];
+  }
+  return toDrop;
+}
+
+function isMostlyNumericWords(words) {
+  if (!words || words.length === 0) return true;
+  let alphaWords = 0;
+  for (const w of words) {
+    if (/[A-Za-z]{2,}/.test(w.text)) alphaWords += 1;
+  }
+  return alphaWords === 0 || alphaWords / words.length < 0.4;
+}
+
+function analyzeBboxPage(page) {
+  const { width, height } = page;
+  let words = page.words;
+  if (words.length === 0) {
+    return { width, height, midX: width / 2, filteredRows: [], trueTwoColProseCount: 0, oneSidedTwoColCount: 0 };
+  }
+
+  // 1. Strip ONLY sequential, vertically aligned outer-margin line numbers (never IEEE table data or years!)
+  const leftMarginCands = words.filter((w) => /^(?:0\d{2,3}|\d{3,4})$/.test(w.text) && w.xMax < width * 0.085);
+  const rightMarginCands = words.filter((w) => /^(?:0\d{2,3}|\d{3,4})$/.test(w.text) && w.xMin > width * 0.915);
+  const marginToDrop = [
+    ...collectSequentialMarginLineNumbers(leftMarginCands),
+    ...collectSequentialMarginLineNumbers(rightMarginCands),
+  ];
+  if (marginToDrop.length > 0) {
+    const marginSet = new Set(marginToDrop);
+    words = words.filter((w) => !marginSet.has(w));
+  }
+  if (words.length === 0) {
+    return { width, height, midX: width / 2, filteredRows: [], trueTwoColProseCount: 0, oneSidedTwoColCount: 0 };
+  }
+
+  const midX = width / 2;
+
+  // 2. Cluster words into visual horizontal rows by yMid tolerance
+  const sortedByY = [...words].sort((a, b) => a.yMid - b.yMid || a.xMin - b.xMin);
+  const rows = [];
+  for (const w of sortedByY) {
+    const last = rows[rows.length - 1];
+    const tol = Math.max(2.6, Math.min(5.0, (w.h || 8) * 0.42));
+    if (last && Math.abs(w.yMid - last.yMid) <= tol) {
+      last.words.push(w);
+      last.yMin = Math.min(last.yMin, w.yMin);
+      last.yMax = Math.max(last.yMax, w.yMax);
+      last.xMin = Math.min(last.xMin, w.xMin);
+      last.xMax = Math.max(last.xMax, w.xMax);
+      last.yMid = (last.yMid * (last.words.length - 1) + w.yMid) / last.words.length;
+    } else {
+      rows.push({
+        words: [w],
+        yMid: w.yMid,
+        yMin: w.yMin,
+        yMax: w.yMax,
+        xMin: w.xMin,
+        xMax: w.xMax,
+      });
+    }
+  }
+
+  // 3. Strip lone centered footer page number ONLY when isolated on its row (never table cell values!)
+  const filteredRows = rows.filter((r) => {
+    if (r.words.length !== 1) return true;
+    const w = r.words[0];
+    return !(w.yMin > height * 0.89 && /^\d{1,3}$/.test(w.text) && Math.abs(((w.xMin + w.xMax) / 2) - midX) < width * 0.08);
+  });
+  if (filteredRows.length === 0) {
+    return { width, height, midX, filteredRows: [], trueTwoColProseCount: 0, oneSidedTwoColCount: 0 };
+  }
+
+  for (const r of filteredRows) {
+    r.words.sort((a, b) => a.xMin - b.xMin);
+    r.leftWords = [];
+    r.rightWords = [];
+    r.crossWords = [];
+    // Mutually exclusive word classification (no narrow word can ever duplicate into both columns!)
+    for (const w of r.words) {
+      if (w.xMin < midX - 5 && w.xMax > midX + 5) {
+        r.crossWords.push(w);
+      } else if ((w.xMin + w.xMax) / 2 <= midX) {
+        r.leftWords.push(w);
+      } else {
+        r.rightWords.push(w);
+      }
+    }
+    r.leftInternalGaps = countInternalTableGaps(r.leftWords);
+    r.rightInternalGaps = countInternalTableGaps(r.rightWords);
+
+    let gutterGap = 0;
+    if (r.leftWords.length > 0 && r.rightWords.length > 0) {
+      gutterGap = r.rightWords[0].xMin - r.leftWords[r.leftWords.length - 1].xMax;
+    }
+    r.gutterGap = gutterGap;
+    r.spansBoth = r.xMin < midX - 30 && r.xMax > midX + 30;
+    r.hasCrossingText = r.crossWords.length > 0 || (r.spansBoth && r.gutterGap < 9);
+    // Require BOTH sides to have internal table columns AND tight gutter or crossing neighbor
+    r.multiColCandidate = r.spansBoth && r.leftInternalGaps >= 1 && r.rightInternalGaps >= 1;
+    r.isFullWidth = r.hasCrossingText;
+    r.isTableRow = r.hasCrossingText && countInternalTableGaps(r.words) >= 2;
+  }
+
+  // Promote multi-column full-width table rows ONLY when adjacent to a crossing full-width table/caption row
+  // (avoids merging two independent side-by-side single-column tables separated by a clean column gutter)
+  for (let i = 0; i < filteredRows.length; i += 1) {
+    if (!filteredRows[i].multiColCandidate) continue;
+    const prev = i > 0 ? filteredRows[i - 1] : null;
+    const next = i + 1 < filteredRows.length ? filteredRows[i + 1] : null;
+    const nearCrossPrev = prev && (filteredRows[i].yMin - prev.yMax) <= 22 && prev.hasCrossingText;
+    const nearCrossNext = next && (next.yMin - filteredRows[i].yMax) <= 22 && next.hasCrossingText;
+    if (nearCrossPrev || nearCrossNext) {
+      filteredRows[i].isFullWidth = true;
+      filteredRows[i].isTableRow = true;
+    }
+  }
+  // Second pass to pull remaining rows of a confirmed full-width table cluster
+  for (let i = 0; i < filteredRows.length; i += 1) {
+    if (!filteredRows[i].multiColCandidate || filteredRows[i].isFullWidth) continue;
+    const prev = i > 0 ? filteredRows[i - 1] : null;
+    const next = i + 1 < filteredRows.length ? filteredRows[i + 1] : null;
+    if (
+      (prev && (filteredRows[i].yMin - prev.yMax) <= 20 && prev.isTableRow) ||
+      (next && (next.yMin - filteredRows[i].yMax) <= 20 && next.isTableRow)
+    ) {
+      filteredRows[i].isFullWidth = true;
+      filteredRows[i].isTableRow = true;
+    }
+  }
+
+  // Propagate full-width status to wrapped subrows tightly sandwiched inside a full-width band
+  for (let i = 1; i < filteredRows.length - 1; i += 1) {
+    if (filteredRows[i].isFullWidth) continue;
+    const prev = filteredRows[i - 1];
+    const next = filteredRows[i + 1];
+    if (prev.isFullWidth && next.isFullWidth && (filteredRows[i].yMin - prev.yMax) <= 18 && (next.yMin - filteredRows[i].yMax) <= 18) {
+      filteredRows[i].isFullWidth = true;
+      if (prev.isTableRow || next.isTableRow) filteredRows[i].isTableRow = true;
+    }
+  }
+
+  let trueTwoColProseCount = 0;
+  let oneSidedTwoColCount = 0;
+  for (const r of filteredRows) {
+    if (r.isFullWidth || r.gutterGap < 10) continue;
+    if (r.leftWords.length === 0 || r.rightWords.length === 0) continue;
+    const leftSpan = r.leftWords[r.leftWords.length - 1].xMax - r.leftWords[0].xMin;
+    const rightSpan = r.rightWords[r.rightWords.length - 1].xMax - r.rightWords[0].xMin;
+    const leftIsProse = r.leftWords.length >= 2 && r.leftInternalGaps === 0 && leftSpan >= width * 0.16 && !isMostlyNumericWords(r.leftWords);
+    const rightIsProse = r.rightWords.length >= 2 && r.rightInternalGaps === 0 && rightSpan >= width * 0.16 && !isMostlyNumericWords(r.rightWords);
+    if (leftIsProse && rightIsProse) {
+      trueTwoColProseCount += 1;
+    }
+    const strongLeftProse = r.leftWords.length >= 3 && r.leftInternalGaps === 0 && leftSpan >= width * 0.18 && !isMostlyNumericWords(r.leftWords);
+    const strongRightProse = r.rightWords.length >= 3 && r.rightInternalGaps === 0 && rightSpan >= width * 0.18 && !isMostlyNumericWords(r.rightWords);
+    if (strongLeftProse || strongRightProse) {
+      oneSidedTwoColCount += 1;
+    }
+  }
+
+  return { width, height, midX, filteredRows, trueTwoColProseCount, oneSidedTwoColCount };
+}
+
+function renderAnalyzedBboxPage(analyzed, { docIsTwoCol = false } = {}) {
+  const { width, midX, filteredRows, trueTwoColProseCount, oneSidedTwoColCount } = analyzed;
+  if (filteredRows.length === 0) return '';
+
+  // Detect genuine 2-column pages: either >= 4 rows where BOTH halves are continuous non-numeric prose,
+  // OR (only inside a confirmed 2-column document) >= 4 clean-gutter rows with one column table + one column prose.
+  // Never fooled by single-column NeurIPS/ICLR tables or centered equations with right-aligned "(1)..(4)"!
+  const pageIsTwoCol = trueTwoColProseCount >= 4 || (docIsTwoCol && oneSidedTwoColCount >= 4);
+
+  if (!pageIsTwoCol) {
+    return filteredRows.map((r) => renderBboxRowWords(r.words, countInternalTableGaps(r.words) >= 2)).join('\n');
+  }
+
+  // Suppress isolated single-row overfull-box lines (e.g. a left-column equation extending across midX
+  // or a narrow cross-gutter token) sandwiched tightly between genuine 2-column prose rows so column
+  // reading order never interleaves.
+  for (let i = 1; i < filteredRows.length - 1; i += 1) {
+    const cur = filteredRows[i];
+    if (!cur.isFullWidth) continue;
+    const prev = filteredRows[i - 1];
+    const next = filteredRows[i + 1];
+    const sandwichedInTwoCol =
+      !prev.isFullWidth && !next.isFullWidth &&
+      prev.leftWords.length > 0 && prev.rightWords.length > 0 &&
+      next.leftWords.length > 0 && next.rightWords.length > 0;
+    if (sandwichedInTwoCol && cur.crossWords.length === 1 && cur.rightWords.length > 0) {
+      const cw = cur.crossWords[0];
+      const cwSpan = cw.xMax - cw.xMin;
+      const gapToRight = cur.rightWords[0].xMin - cw.xMax;
+      if (cwSpan < width * 0.48 && (cw.xMin < midX - 18 || gapToRight >= 6)) {
+        cur.isFullWidth = false;
+        cur.isTableRow = false;
+        if ((cw.xMin + cw.xMax) / 2 <= midX) cur.leftWords.push(cw);
+        else cur.rightWords.push(cw);
+        cur.crossWords = [];
+      }
+    }
+  }
+
+  // Emit full-width bands in vertical order; between them, emit left column then right column
+  const outLines = [];
+  let leftBuf = [];
+  let rightBuf = [];
+  const flushCols = () => {
+    for (const l of leftBuf) outLines.push(l);
+    if (leftBuf.length > 0 && rightBuf.length > 0) outLines.push('');
+    for (const r of rightBuf) outLines.push(r);
+    leftBuf = [];
+    rightBuf = [];
+  };
+
+  for (const r of filteredRows) {
+    if (r.isFullWidth) {
+      flushCols();
+      outLines.push(renderBboxRowWords(r.words, r.isTableRow || countInternalTableGaps(r.words) >= 2));
+    } else {
+      if (r.leftWords.length > 0) {
+        leftBuf.push(renderBboxRowWords(r.leftWords, r.leftInternalGaps >= 2));
+      }
+      if (r.rightWords.length > 0) {
+        rightBuf.push(renderBboxRowWords(r.rightWords, r.rightInternalGaps >= 2));
+      }
+    }
+  }
+  flushCols();
+  return outLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * Reconstructs clean 2-column reading order and row-aligned tables from Poppler `pdftotext -bbox-layout` XML.
+ * Strictly linear O(n) scanning with hard page/word bounds.
+ */
+export function reconstructTextFromBboxLayoutXml(xmlStr) {
+  if (typeof xmlStr !== 'string' || !xmlStr.includes('<page ')) {
+    return { text: '', pageTexts: [], pageCount: 0, truncated: false, warnings: [] };
+  }
+  const analyzedPages = [];
+  const warnings = [];
+  let cursor = 0;
+  let totalWords = 0;
+  let truncated = false;
+  const numAttrRe = (name) => new RegExp(`${name}="(-?[\\d.]+(?:[eE][+-]?\\d+)?)"`);
+  const widthRe = numAttrRe('width');
+  const heightRe = numAttrRe('height');
+  const xMinRe = numAttrRe('xMin');
+  const yMinRe = numAttrRe('yMin');
+  const xMaxRe = numAttrRe('xMax');
+  const yMaxRe = numAttrRe('yMax');
+
+  while (cursor < xmlStr.length) {
+    const pStart = xmlStr.indexOf('<page ', cursor);
+    if (pStart === -1) break;
+    if (analyzedPages.length >= MAX_BBOX_PAGES || totalWords >= MAX_BBOX_TOTAL_WORDS) {
+      truncated = true;
+      warnings.push(`PDF bbox-layout extraction reached safety cap (${MAX_BBOX_PAGES} pages / ${MAX_BBOX_TOTAL_WORDS} words); trailing pages were truncated.`);
+      break;
+    }
+    const pTagEnd = xmlStr.indexOf('>', pStart);
+    if (pTagEnd === -1) break;
+    const pClose = xmlStr.indexOf('</page>', pTagEnd);
+    if (pClose === -1) break;
+    cursor = pClose + 7;
+
+    const pTag = xmlStr.slice(pStart, pTagEnd);
+    const wMatch = widthRe.exec(pTag);
+    const hMatch = heightRe.exec(pTag);
+    const width = wMatch ? parseFloat(wMatch[1]) : 612;
+    const height = hMatch ? parseFloat(hMatch[1]) : 792;
+    if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+      analyzedPages.push(null);
+      continue;
+    }
+
+    const slice = xmlStr.slice(pTagEnd + 1, pClose);
+    const words = [];
+    let wPos = 0;
+    while (wPos < slice.length) {
+      const ws = slice.indexOf('<word ', wPos);
+      if (ws === -1) break;
+      if (words.length >= MAX_BBOX_WORDS_PER_PAGE || totalWords >= MAX_BBOX_TOTAL_WORDS) {
+        truncated = true;
+        if (warnings.length === 0) {
+          warnings.push(`PDF bbox-layout extraction reached safety cap (${MAX_BBOX_PAGES} pages / ${MAX_BBOX_WORDS_PER_PAGE} words per page / ${MAX_BBOX_TOTAL_WORDS} total words); trailing words were truncated.`);
+        }
+        break;
+      }
+      const wTagEnd = slice.indexOf('>', ws);
+      if (wTagEnd === -1) break;
+      // Handle self-closing empty <word .../> tags without swallowing subsequent <word> elements
+      if (slice[wTagEnd - 1] === '/') {
+        wPos = wTagEnd + 1;
+        continue;
+      }
+      const wClose = slice.indexOf('</word>', wTagEnd);
+      if (wClose === -1) break;
+      wPos = wClose + 7;
+
+      const attrStr = slice.slice(ws + 6, wTagEnd);
+      const xm = xMinRe.exec(attrStr);
+      const ym = yMinRe.exec(attrStr);
+      const xM = xMaxRe.exec(attrStr);
+      const yM = yMaxRe.exec(attrStr);
+      if (!xm || !ym || !xM || !yM) continue;
+      const text = decodeBboxXmlEntities(slice.slice(wTagEnd + 1, wClose)).replace(/\u00AD/g, '').trim();
+      if (!text) continue;
+      const xMin = parseFloat(xm[1]);
+      const yMin = parseFloat(ym[1]);
+      const xMax = parseFloat(xM[1]);
+      const yMax = parseFloat(yM[1]);
+      if (!Number.isFinite(xMin) || !Number.isFinite(yMin) || !Number.isFinite(xMax) || !Number.isFinite(yMax)) continue;
+      words.push({ xMin, yMin, xMax, yMax, yMid: (yMin + yMax) / 2, h: Math.max(0, yMax - yMin), text });
+      totalWords += 1;
+    }
+    analyzedPages.push(analyzeBboxPage({ width, height, words }));
+  }
+
+  const twoColPageCount = analyzedPages.filter((p) => p && p.trueTwoColProseCount >= 4).length;
+  const docIsTwoCol = twoColPageCount >= 2 || (analyzedPages.length >= 2 && twoColPageCount / analyzedPages.length >= 0.25);
+  const pageTexts = analyzedPages.map((p) => (p ? renderAnalyzedBboxPage(p, { docIsTwoCol }) : ''));
+
+  const text = stripSequentialMarginLineNumbers(
+    pageTexts.join('\n\n').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(),
+  );
+  return { text, pageTexts, pageCount: pageTexts.length, truncated, warnings };
+}
+
 /**
  * Pure-JS linear O(n) PDF page counter + /FlateDecode + ToUnicode CMap text extractor,
- * with safe optional pdftotext fallback (shell: false).
+ * with geometry-aware Poppler `pdftotext -bbox-layout` primary path and plain `pdftotext` fallback (shell: false).
  */
 function parsePdfBuffer(buf, opts = {}) {
   const maxEntryBytes = opts.maxEntryBytes ?? DEFAULT_MAX_ENTRY_BYTES;
@@ -1262,47 +1853,90 @@ function parsePdfBuffer(buf, opts = {}) {
     if (cnt > exactPdfPages) exactPdfPages = cnt;
   }
 
-  // Optional pdftotext fast path (shell: false, windowsHide: true, timeout 8000ms)
+  // Optional pdftotext fast path (shell: false, windowsHide: true):
+  // 1) Prefer `-bbox-layout` for 2-column reading order + row-aligned table reconstruction + geometric line-number stripping.
+  // 2) Fall back to plain `pdftotext - -` if `-bbox-layout` is unsupported or yields empty output.
   let extractedText = '';
   if (opts.usePdftotext !== false) {
+    const execFn = typeof opts.execFileSync === 'function' ? opts.execFileSync : execFileSync;
+    let pdftotextBin = null;
     try {
-      const pdftotextBin = resolvePdftotextBinary({
+      pdftotextBin = resolvePdftotextBinary({
         platform: opts.platform,
         existsSync: opts.existsSync,
         isExecutableFile: opts.isExecutableFile,
         env: opts.env,
       });
-      if (pdftotextBin) {
-        const stdout = execFileSync(pdftotextBin, ['-', '-'], {
-          input: buf,
-          encoding: 'utf8',
-          shell: false,
-          windowsHide: true,
-          timeout: 8000,
-          maxBuffer: maxTotalBytes,
-        });
-        if (typeof stdout === 'string' && stdout.trim().length > 20) {
-          const ffParts = stdout.split('\f');
-          const ffPages = ffParts.length > 1
-            ? (ffParts[ffParts.length - 1].trim() === '' ? ffParts.length - 1 : ffParts.length)
-            : 1;
-          if (ffPages > exactPdfPages) exactPdfPages = ffPages;
-          bodyPdfPages = detectPdfBodyPagesFromFormFeeds(ffParts);
-          extractedText = stripSequentialMarginLineNumbers(
-            stdout.replace(/\r\n/g, '\n').replace(/\f/g, '\n\n').trim(),
-          );
+    } catch {
+      pdftotextBin = null;
+    }
+
+    if (pdftotextBin) {
+      if (opts.useBboxLayout !== false) {
+        try {
+          const bboxMaxBuf = opts.maxTotalBytes !== undefined
+            ? maxTotalBytes
+            : Math.max(maxTotalBytes * 3, 48 * 1024 * 1024);
+          const bboxXml = execFn(pdftotextBin, ['-bbox-layout', '-', '-'], {
+            input: buf,
+            encoding: 'utf8',
+            shell: false,
+            windowsHide: true,
+            timeout: 12000,
+            maxBuffer: bboxMaxBuf,
+          });
+          if (typeof bboxXml === 'string' && bboxXml.includes('<page ')) {
+            const recon = reconstructTextFromBboxLayoutXml(bboxXml);
+            if (recon.warnings && recon.warnings.length > 0) {
+              warnings.push(...recon.warnings);
+            }
+            if (recon.text.length > 20 && recon.pageCount > 0) {
+              if (recon.pageCount > exactPdfPages) exactPdfPages = recon.pageCount;
+              bodyPdfPages = detectPdfBodyPagesFromFormFeeds(recon.pageTexts);
+              extractedText = recon.text;
+            }
+          }
+        } catch {
+          // Older pdftotext binary or oversized XML — fall back to plain pdftotext below.
         }
       }
-    } catch {
-      // pdftotext unavailable or failed — fall back to pure-JS extraction cleanly.
+
+      if (!extractedText) {
+        try {
+          const stdout = execFn(pdftotextBin, ['-', '-'], {
+            input: buf,
+            encoding: 'utf8',
+            shell: false,
+            windowsHide: true,
+            timeout: 8000,
+            maxBuffer: maxTotalBytes,
+          });
+          if (typeof stdout === 'string' && stdout.trim().length > 20) {
+            const ffParts = stdout.split('\f');
+            const ffPages = ffParts.length > 1
+              ? (ffParts[ffParts.length - 1].trim() === '' ? ffParts.length - 1 : ffParts.length)
+              : 1;
+            if (ffPages > exactPdfPages) exactPdfPages = ffPages;
+            bodyPdfPages = detectPdfBodyPagesFromFormFeeds(ffParts);
+            extractedText = stripSequentialMarginLineNumbers(
+              stdout.replace(/\r\n/g, '\n').replace(/\f/g, '\n\n').trim(),
+            );
+          }
+        } catch {
+          // pdftotext unavailable or failed — fall back to pure-JS extraction cleanly.
+        }
+      }
     }
   }
 
   if (!extractedText) {
+    // Parse PDF /MediaBox page width once so pure-JS Tm outer-margin checks respect wide/landscape pages
+    const mbMatch = /\/MediaBox\s*\[\s*(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s*\]/.exec(latin1);
+    const mediaBoxWidth = mbMatch ? Math.abs(parseFloat(mbMatch[3]) - parseFloat(mbMatch[1])) : null;
     const extractedChunks = [];
     for (const st of streams) {
       if (st.includes('BT')) {
-        const piece = extractTextFromPdfContentStream(st, cmap)
+        const piece = extractTextFromPdfContentStream(st, cmap, { pageWidth: mediaBoxWidth })
           .replace(/\r\n/g, '\n')
           .replace(/[ \t]+\n/g, '\n')
           .replace(/[ \t]{2,}/g, ' ')

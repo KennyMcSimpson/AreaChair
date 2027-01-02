@@ -5,7 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-import { extractZipBuffer, extractTarBuffer, ingestManuscript } from '../src/core/ingest.mjs';
+import {
+  extractZipBuffer,
+  extractTarBuffer,
+  ingestManuscript,
+  reconstructTextFromBboxLayoutXml,
+  extractTextFromPdfContentStream,
+} from '../src/core/ingest.mjs';
+import { parseLatexStructure } from '../src/tier0/latex-parser.mjs';
+import { buildDossier } from '../src/council/dossier.mjs';
 import {
   assertSafePath,
   resolveSafeSubpath,
@@ -585,5 +593,619 @@ describe('Tier-0 $0 Manuscript Readiness & Rejection-Risk Diagnostic (non-breaki
     const res = runStatCheck(statText);
     assert.equal(res.totalDetected, 1);
     assert.equal(statText.slice(res.results[0].offset, res.results[0].offset + 5), 't(20)');
+  });
+});
+
+describe('Geometry-aware PDF extraction, pure-JS TJ/Tm fallback & section-splitter hardening', () => {
+  it('reconstructs full-width tables row-by-row, separates 2-column prose & single-column tables, and strips margin line numbers', () => {
+    const mkWord = (xMin, yMin, xMax, yMax, text) =>
+      `<word xMin="${xMin}" yMin="${yMin}" xMax="${xMax}" yMax="${yMax}">${text}</word>`;
+    const xml = [
+      '<doc><page width="595.276" height="841.890">',
+      // Outer margin line numbers (5+ on page -> stripped)
+      mkWord(12, 100, 26, 108, '001'),
+      mkWord(12, 114, 26, 122, '002'),
+      mkWord(12, 128, 26, 136, '003'),
+      mkWord(12, 142, 26, 150, '004'),
+      mkWord(12, 156, 26, 164, '005'),
+      // Full-width table spanning center gutter (midX = 297.6)
+      mkWord(70, 96, 180, 104, 'Condition'),
+      mkWord(210, 96, 245, 104, 'MMLU'),
+      mkWord(285, 96, 320, 104, 'IFEval'),
+      mkWord(360, 96, 395, 104, 'Intr.'),
+      mkWord(70, 110, 195, 118, 'All-visible (V), no KL'),
+      mkWord(210, 110, 245, 118, '71.35%'),
+      mkWord(285, 110, 320, 118, '69.69%'),
+      mkWord(360, 110, 395, 118, '0.00%'),
+      // Two-column prose below: Left has "6 Discussion" + 4 prose lines, Right has "8 Conclusion" + 4 prose lines
+      mkWord(70, 150, 76, 159, '6'),
+      mkWord(89, 150, 145, 159, 'Discussion'),
+      mkWord(312, 150, 318, 159, '8'),
+      mkWord(331, 150, 392, 159, 'Conclusion'),
+      mkWord(70, 166, 130, 174, 'Left'),
+      mkWord(134, 166, 195, 174, 'paragraph'),
+      mkWord(312, 166, 360, 174, 'Right'),
+      mkWord(364, 166, 430, 174, 'conclusion'),
+      mkWord(70, 180, 130, 188, 'Second'),
+      mkWord(134, 180, 195, 188, 'leftline'),
+      mkWord(312, 180, 360, 188, 'Second'),
+      mkWord(364, 180, 430, 188, 'rightline'),
+      mkWord(70, 194, 130, 202, 'Third'),
+      mkWord(134, 194, 195, 202, 'leftline'),
+      mkWord(312, 194, 360, 202, 'Third'),
+      mkWord(364, 194, 430, 202, 'rightline'),
+      mkWord(70, 208, 130, 216, 'Fourth'),
+      mkWord(134, 208, 195, 216, 'leftline'),
+      mkWord(312, 208, 360, 216, 'Fourth'),
+      mkWord(364, 208, 430, 216, 'rightline'),
+      // Single-column table on right next to pure prose on left -> MUST stay column-split!
+      mkWord(70, 226, 80, 234, 'C'),
+      mkWord(92, 226, 195, 234, 'Answer-Only Controls'),
+      mkWord(312, 226, 350, 234, 'Probe'),
+      mkWord(375, 226, 415, 234, 'Ans'),
+      mkWord(440, 226, 480, 234, 'Strict'),
+      mkWord(70, 240, 140, 248, 'Control'),
+      mkWord(144, 240, 195, 248, 'prose'),
+      mkWord(312, 240, 350, 248, 'QA'),
+      mkWord(375, 240, 415, 248, '288/288'),
+      mkWord(440, 240, 480, 248, '287/288'),
+      // Centered footer page number -> stripped
+      mkWord(294, 780, 301, 788, '18'),
+      '</page></doc>',
+    ].join('\n');
+
+    const recon = reconstructTextFromBboxLayoutXml(xml);
+    assert.equal(recon.pageCount, 1);
+    const lines = recon.text.split('\n').map((l) => l.trim()).filter(Boolean);
+    assert.ok(lines.some((l) => l.includes('All-visible (V), no KL | 71.35% | 69.69% | 0.00%')), `Expected row-aligned Table 11 row, got:\n${recon.text}`);
+    assert.ok(lines.includes('6 Discussion'), 'Expected left-column heading "6 Discussion" intact');
+    assert.ok(lines.includes('8 Conclusion'), 'Expected right-column heading "8 Conclusion" intact');
+    assert.ok(!lines.some((l) => l.includes('Discussion') && l.includes('Conclusion')), 'Left & right headings must not merge');
+    assert.ok(lines.includes('C Answer-Only Controls'), 'Single-column right table must not merge with left prose heading');
+    assert.ok(lines.some((l) => l.includes('QA | 288/288 | 287/288')), 'Single-column right table must preserve pipe columns');
+    assert.ok(!lines.includes('001') && !lines.includes('18'), 'Margin line numbers and footer page numbers must be stripped');
+
+    // Malformed / empty XML safety
+    assert.equal(reconstructTextFromBboxLayoutXml('').pageCount, 0);
+    assert.equal(reconstructTextFromBboxLayoutXml('<doc><page width="0" height="0"><word>x</word></page></doc>').pageCount, 1);
+  });
+
+  it('extracts spaced words, TeX ligatures, Tm newlines, and strips margin line numbers in pure-JS PDF stream fallback', () => {
+    const stream = [
+      'BT',
+      '/F1 14 Tf 219 752 Td [(Answering)-250(Is)-250(Not)-250(Listing:)]TJ',
+      '-65 -77 Td [(Abstract)]TJ',
+      '/F2 8 Tf [23842(001)]TJ',
+      '/F3 10 Tf 1 0 0 1 87.8 586.8 Tm [(W)78(e)-268(\\002nd)-268(that)-269(models)-268(\\003ip)]TJ',
+      '/F2 8 Tf 1 0 0 1 12.2 586.8 Tm [(002)]TJ',
+      '/F3 10 Tf 1 0 0 1 87.8 574.8 Tm [(can)-250(answer)-250(questions.)]TJ',
+      'ET',
+    ].join('\n');
+
+    const text = extractTextFromPdfContentStream(stream, new Map());
+    assert.ok(text.includes('Answering Is Not Listing:'), `Expected spaced title, got: ${JSON.stringify(text)}`);
+    assert.ok(text.includes('Abstract\nWe find that models flip'), `Expected newline after Abstract and fi/fl ligatures, got: ${JSON.stringify(text)}`);
+    assert.ok(text.includes('can answer questions.'), `Expected next line separated cleanly, got: ${JSON.stringify(text)}`);
+    assert.ok(!text.includes('001') && !text.includes('002'), `Expected margin line numbers stripped, got: ${JSON.stringify(text)}`);
+    assert.ok(!/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(text), 'No stray C0 control characters should remain');
+  });
+
+  it('prevents mid-sentence Appendix references and numbered contribution items from corrupting PDF section splitting', () => {
+    const pdfText = [
+      'Answering Is Not Listing',
+      'Abstract',
+      'We find a sharp gap between answering and listing.',
+      '1 Introduction',
+      'We make three contributions:',
+      '3. Replay impact and boundaries (§5). In',
+      'fixed-teacher replay we lift joint accuracy.',
+      '2 Experimental Setup and Protocol',
+      'We test Qwen and Llama models.',
+      '4.2 Prompt Relays, Coupled Gradients, and',
+      'MLP Roles',
+      'We trace the transfer effect across layers.',
+      '5 Offline Replay and Boundaries',
+      'Appendix E and',
+      'Appendix F report Start reranking, single-person',
+      'handoffs, and four-session consolidation.',
+      '6 Discussion',
+      'When does prompt copying matter?',
+      '7 Related Work',
+      'Loss masking shapes instruction tuning.',
+      '8 Conclusion',
+      'Answer-only SFT separates answering from listing.',
+      'Limitations',
+      'We evaluate English benchmarks up to 7B.',
+      'Ethical Considerations',
+      'All identities are synthetic.',
+      'References',
+      'Alice Smith. 2024. Example Paper. In ACL.',
+      'Bob Jones. 2025. Another Paper. In EMNLP.',
+      'A White-Box Mechanistic Interventions',
+      'Full gradient diagnostics appear in Table 5.',
+      'B Preregistration and Negative Threshold',
+      'Checks',
+      'RFC 3161 timestamps are archived.',
+    ].join('\n');
+
+    const parsed = parseLatexStructure(pdfText, { sourceFormat: 'pdf' });
+    const titles = parsed.sections.map((s) => s.title);
+    assert.ok(!titles.some((t) => t.startsWith('Replay impact')), `Inline list item must not become section: ${titles.join(', ')}`);
+    assert.ok(!titles.some((t) => t.startsWith('Appendix F report')), `Mid-sentence Appendix prose must not become section: ${titles.join(', ')}`);
+    assert.ok(titles.includes('Prompt Relays, Coupled Gradients, and MLP Roles'), `Wrapped 2-line heading must merge: ${titles.join(', ')}`);
+    assert.ok(titles.includes('B Preregistration and Negative Threshold Checks'), `Wrapped appendix heading must merge: ${titles.join(', ')}`);
+
+    const disc = parsed.sections.find((s) => s.title === 'Discussion');
+    const lim = parsed.sections.find((s) => s.title === 'Limitations');
+    const refs = parsed.sections.find((s) => s.title === 'References');
+    const appA = parsed.sections.find((s) => s.title.startsWith('A White-Box'));
+    assert.equal(disc?.isAppendix, false, 'Discussion must remain main body');
+    assert.equal(lim?.isAppendix, false, 'Limitations must remain main body');
+    assert.equal(refs?.isAppendix, false, 'References must not be flagged as appendix');
+    assert.equal(appA?.isAppendix, true, 'Appendix A after References must be flagged as appendix');
+  });
+
+  it('flags glued/spaceless or control-corrupted PDF text in buildDossier extractionWarnings', () => {
+    const glued = 'AnsweringIsNotListingHowNameSupervisionTransfersAcrossRequests '.repeat(40);
+    const badDossier = buildDossier({
+      sourceFormat: 'pdf',
+      title: 'Test Paper Title',
+      abstract: 'Short abstract.',
+      manuscriptText: glued,
+      sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: glued.length, wordCount: 40, isAppendix: false }],
+      metrics: { exactPdfPages: 8, estimatedBodyPages: 8, bodyWords: 40 },
+    }, getVenue('acl'));
+    assert.equal(badDossier.coverage.extractionSuspicious, true);
+    assert.ok(badDossier.coverage.extractionWarnings.some((w) => /glued without normal word spacing/i.test(w)));
+
+    const cleanBody = 'We evaluate instruction-tuned language models on paired supervision controls across three benchmark suites. '.repeat(50);
+    const goodDossier = buildDossier({
+      sourceFormat: 'pdf',
+      title: 'Clean Paper Title',
+      abstract: 'Clean abstract summary.',
+      manuscriptText: cleanBody,
+      sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: cleanBody.length, wordCount: 600, isAppendix: false }],
+      metrics: { exactPdfPages: 8, estimatedBodyPages: 8, bodyWords: 600 },
+    }, getVenue('acl'));
+    assert.equal(goodDossier.coverage.extractionSuspicious, false);
+  });
+
+  it('gracefully falls back from pdftotext -bbox-layout to plain pdftotext when -bbox-layout fails', () => {
+    const calls = [];
+    const mockExec = (_bin, args) => {
+      calls.push(args);
+      if (args.includes('-bbox-layout')) {
+        throw new Error('unsupported flag -bbox-layout');
+      }
+      return 'Title Line\n\nAbstract\nClean abstract text for fallback test.\n\n1 Introduction\nHello world from plain pdftotext fallback.\fReferences\nSmith. 2024. Paper.\nJones. 2025. Paper.\n';
+    };
+    const minimalPdf = Buffer.from('%PDF-1.4\n1 0 obj<< /Type /Page >>endobj\n2 0 obj<< /Type /Page >>endobj\n%%EOF', 'latin1');
+    const ms = ingestManuscript(
+      { filename: 'fallback.pdf', buffer: minimalPdf },
+      {
+        platform: 'linux',
+        env: { PATH: '/usr/bin' },
+        isExecutableFile: (p) => p === '/usr/bin/pdftotext',
+        execFileSync: mockExec,
+      },
+    );
+    assert.equal(calls.length, 2);
+    assert.ok(calls[0].includes('-bbox-layout'));
+    assert.deepEqual(calls[1], ['-', '-']);
+    assert.ok(ms.manuscriptText.includes('plain pdftotext fallback'));
+  });
+
+  it('preserves Appendix A./A.1./and B/for Proofs headings, pre-References Appendices, fake-ToC References, and rejects MCQ / table header wraps', () => {
+    // 1. Standard dotted / compound Appendix titles + table header "Model" must NOT be swallowed
+    const dottedAppPdf = [
+      'Paper Title Here',
+      'Abstract',
+      'Short abstract about proofs.',
+      '1 Introduction',
+      'See Table 1 and Appendix A for details.',
+      'References',
+      'Alice Smith. 2024. Paper One. In NeurIPS.',
+      'Bob Jones. 2025. Paper Two. In ICML.',
+      'Appendix A. Proofs',
+      'Proof of Theorem 1 follows directly.',
+      'Appendix A.1. Hyperparameters',
+      'Learning rate is 1e-4.',
+      'Appendix A and B: Ablation Tables',
+      'Additional ablation sweeps are shown below.',
+      'Appendix for Proofs',
+      'Extended derivations appear here.',
+      'A Experimental Details',
+      'Model',
+      'Qwen-7B | 91.2% | 0.4',
+      // Adjacent split headings A / A.1 + MCQ options A / B / C (must be rejected)
+      'B',
+      'Additional Evaluations',
+      'B.1',
+      'Hyperparameter Sensitivity',
+      'We inspect question choices below:',
+      'A',
+      'Alpha option in quiz',
+      'B',
+      'Beta option in quiz',
+      'C',
+      'Gamma option in quiz',
+    ].join('\n');
+
+    const parsed1 = parseLatexStructure(dottedAppPdf, { sourceFormat: 'pdf' });
+    const t1 = parsed1.sections.map((s) => s.title);
+    assert.ok(t1.includes('Appendix A. Proofs'), `Missing "Appendix A. Proofs": ${t1.join(', ')}`);
+    assert.ok(t1.includes('Appendix A.1. Hyperparameters'), `Missing "Appendix A.1. Hyperparameters": ${t1.join(', ')}`);
+    assert.ok(t1.includes('Appendix A and B: Ablation Tables'), `Missing "Appendix A and B: Ablation Tables": ${t1.join(', ')}`);
+    assert.ok(t1.includes('Appendix for Proofs'), `Missing "Appendix for Proofs": ${t1.join(', ')}`);
+    assert.ok(t1.includes('A Experimental Details'), `Expected "A Experimental Details" without swallowing "Model": ${t1.join(', ')}`);
+    assert.ok(!t1.some((t) => t.includes('Experimental Details Model')), 'Must not swallow table header "Model"');
+    assert.ok(t1.includes('B Additional Evaluations'), `Expected split heading B: ${t1.join(', ')}`);
+    assert.ok(t1.includes('B.1 Hyperparameter Sensitivity'), `Expected adjacent split heading B.1: ${t1.join(', ')}`);
+    assert.ok(!t1.some((t) => /Alpha option|Beta option|Gamma option/.test(t)), `MCQ choices must not become sections: ${t1.join(', ')}`);
+
+    // 2. Fake checklist/ToC "References" before real body sections + pre-References Appendix (Elsevier/IEEE style)
+    const preRefPdf = [
+      'Paper With Checklist And Pre-Ref Appendix',
+      'Abstract',
+      'Concise abstract.',
+      '1 Introduction',
+      'Checklist items:',
+      'References',
+      'Yes, all references are checked.',
+      '2 Method',
+      'Our method uses coupled gradients.',
+      '3 Experiments',
+      'Experiments show +12% gain.',
+      'Appendix',
+      'A. Proofs and Lemmas',
+      'Lemma 1 holds for all n > 0.',
+      'References',
+      '[1] Alice Smith (2024). First paper.',
+      '[2] Bob Jones (2025). Second paper.',
+    ].join('\n');
+
+    const parsed2 = parseLatexStructure(preRefPdf, { sourceFormat: 'pdf' });
+    const methodSec = parsed2.sections.find((s) => s.title === 'Method');
+    const expSec = parsed2.sections.find((s) => s.title === 'Experiments');
+    const appMain = parsed2.sections.find((s) => s.title === 'Appendix');
+    const appSub = parsed2.sections.find((s) => s.title === 'A. Proofs and Lemmas' || s.title === 'A Proofs and Lemmas');
+    assert.equal(methodSec?.isAppendix, false, 'Fake checklist "References" must not suppress "2 Method"');
+    assert.equal(expSec?.isAppendix, false, 'Fake checklist "References" must not suppress "3 Experiments"');
+    assert.equal(appMain?.isAppendix, true, 'Pre-References Appendix must be preserved');
+    assert.equal(appSub?.isAppendix, true, 'Pre-References "A. Proofs and Lemmas" after Appendix must be preserved');
+  });
+
+  it('keeps single-column NeurIPS/ICLR tables, centered equations, IEEE narrow margins, narrow midX words, and non-isolated footers intact', () => {
+    const mkWord = (xMin, yMin, xMax, yMax, text) =>
+      `<word xMin="${xMin}" yMin="${yMin}" xMax="${xMax}" yMax="${yMax}">${text}</word>`;
+
+    // 1. Single-column NeurIPS/ICLR table (1 left label col + 3 right numeric cols) + 4 centered equations with (1)..(4)
+    const singleColXml = [
+      '<doc><page width="612" height="792">',
+      mkWord(72, 80, 120, 88, 'Method'),
+      mkWord(320, 80, 355, 88, 'Acc'),
+      mkWord(385, 80, 420, 88, 'F1'),
+      mkWord(450, 80, 485, 88, 'NLL'),
+      mkWord(72, 96, 130, 104, 'Baseline-A'),
+      mkWord(320, 96, 355, 104, '81.2'),
+      mkWord(385, 96, 420, 104, '79.4'),
+      mkWord(450, 96, 485, 104, '0.41'),
+      mkWord(72, 112, 130, 120, 'Baseline-B'),
+      mkWord(320, 112, 355, 120, '83.5'),
+      mkWord(385, 112, 420, 120, '82.1'),
+      mkWord(450, 112, 485, 120, '0.36'),
+      mkWord(72, 128, 130, 136, 'Baseline-C'),
+      mkWord(320, 128, 355, 136, '84.0'),
+      mkWord(385, 128, 420, 136, '82.9'),
+      mkWord(450, 128, 485, 136, '0.34'),
+      mkWord(72, 144, 130, 152, 'Baseline-D'),
+      mkWord(320, 144, 355, 152, '85.1'),
+      mkWord(385, 144, 420, 152, '84.0'),
+      mkWord(450, 144, 485, 152, '0.31'),
+      mkWord(72, 160, 130, 168, 'Ours-Full'),
+      mkWord(320, 160, 355, 168, '91.4'),
+      mkWord(385, 160, 420, 168, '90.8'),
+      mkWord(450, 160, 485, 168, '0.19'),
+      // Centered equations with right-aligned equation numbers (1)..(4)
+      mkWord(180, 200, 260, 208, 'L(x) = a + b'),
+      mkWord(510, 200, 525, 208, '(1)'),
+      mkWord(180, 220, 260, 228, 'g(x) = c + d'),
+      mkWord(510, 220, 525, 228, '(2)'),
+      mkWord(180, 240, 260, 248, 'h(x) = e + f'),
+      mkWord(510, 240, 525, 248, '(3)'),
+      mkWord(180, 260, 260, 268, 'z(x) = p + q'),
+      mkWord(510, 260, 525, 268, '(4)'),
+      // Narrow-margin IEEE non-sequential data values at xMin > 0.915*width (560+) -> MUST NOT be stripped!
+      mkWord(72, 300, 140, 308, 'Dim-1'),
+      mkWord(564, 300, 592, 308, '1024'),
+      mkWord(72, 316, 140, 324, 'Dim-2'),
+      mkWord(564, 316, 592, 324, '2048'),
+      mkWord(72, 332, 140, 340, 'Dim-3'),
+      mkWord(564, 332, 592, 340, '4096'),
+      mkWord(72, 348, 140, 356, 'Year-1'),
+      mkWord(564, 348, 592, 356, '2024'),
+      mkWord(72, 364, 140, 372, 'Year-2'),
+      mkWord(564, 364, 592, 372, '2025'),
+      // Non-isolated bottom row with centered "100" -> MUST keep "100"
+      mkWord(72, 740, 110, 748, 'Total'),
+      mkWord(298, 740, 316, 748, '100'),
+      mkWord(450, 740, 485, 748, '99.5'),
+      '</page></doc>',
+    ].join('\n');
+
+    const singleOut = reconstructTextFromBboxLayoutXml(singleColXml);
+    assert.ok(singleOut.text.includes('Ours-Full | 91.4 | 90.8 | 0.19'), `Single-column NeurIPS table must stay row-aligned, got:\n${singleOut.text}`);
+    assert.ok(singleOut.text.includes('L(x) = a + b') && singleOut.text.includes('(1)'), 'Centered equations must keep equation numbers inline');
+    for (const val of ['1024', '2048', '4096', '2024', '2025']) {
+      assert.ok(singleOut.text.includes(val), `Non-sequential right-edge table value ${val} must NOT be deleted`);
+    }
+    assert.ok(singleOut.text.includes('Total | 100 | 99.5'), `Non-isolated footer table row must keep 100, got:\n${singleOut.text}`);
+
+    // 2. Narrow word across midX (297..303), side-by-side independent tables, single overfull equation, self-closing <word/>, sci notation & unsafe entities
+    const edgeXml = [
+      '<doc><page width="600" height="800">',
+      '<word xMin="1e1" yMin="2e1" xMax="5e1" yMax="3e1"/>',
+      '<word xMin="1e1" yMin="4e1" xMax="8e1" yMax="5e1">Sci&#xD800;&#xFFFF;&#x7F;&#x90;Ok</word>',
+      // 4 genuine 2-col prose rows + 1 narrow word straddling midX (297..303) + 1 overfull equation crossing midX
+      mkWord(50, 80, 120, 88, 'Alpha'), mkWord(126, 80, 210, 88, 'leftprose'),
+      mkWord(320, 80, 390, 88, 'Alpha'), mkWord(396, 80, 480, 88, 'rightprose'),
+      mkWord(50, 96, 120, 104, 'Beta'), mkWord(126, 96, 210, 104, 'leftprose'),
+      mkWord(320, 96, 390, 104, 'Beta'), mkWord(396, 96, 480, 104, 'rightprose'),
+      // Narrow word "XY" spanning 297..303 (within midX +/- 5) -> must appear ONCE, never duplicated!
+      mkWord(50, 112, 120, 120, 'Gamma'), mkWord(297, 112, 303, 120, 'XY'),
+      mkWord(320, 112, 390, 120, 'Gamma'), mkWord(396, 112, 480, 120, 'rightprose'),
+      // Single overfull equation extending across midX sandwiched between 2-col prose -> must NOT interleave columns!
+      mkWord(50, 128, 120, 136, 'EqLeft'), mkWord(280, 128, 315, 136, 'x+y=z'),
+      mkWord(320, 128, 390, 136, 'Delta'), mkWord(396, 128, 480, 136, 'rightprose'),
+      mkWord(50, 144, 120, 152, 'Epsilon'), mkWord(126, 144, 210, 152, 'leftprose'),
+      mkWord(320, 144, 390, 152, 'Epsilon'), mkWord(396, 144, 480, 152, 'rightprose'),
+      mkWord(50, 160, 120, 168, 'Zeta'), mkWord(126, 160, 210, 168, 'leftprose'),
+      mkWord(320, 160, 390, 168, 'Zeta'), mkWord(396, 160, 480, 168, 'rightprose'),
+      // Independent side-by-side single-column tables separated by clean gutter (260 -> 330) -> must NOT merge!
+      mkWord(50, 210, 100, 218, 'LCol1'), mkWord(150, 210, 190, 218, 'LCol2'), mkWord(220, 210, 260, 218, 'LCol3'),
+      mkWord(330, 210, 380, 218, 'RCol1'), mkWord(430, 210, 470, 218, 'RCol2'), mkWord(500, 210, 540, 218, 'RCol3'),
+      mkWord(50, 226, 100, 234, 'LVal1'), mkWord(150, 226, 190, 234, '11.1'), mkWord(220, 226, 260, 234, '22.2'),
+      mkWord(330, 226, 380, 234, 'RVal1'), mkWord(430, 226, 470, 234, '33.3'), mkWord(500, 226, 540, 234, '44.4'),
+      '</page></doc>',
+    ].join('\n');
+
+    const edgeOut = reconstructTextFromBboxLayoutXml(edgeXml);
+    assert.ok(edgeOut.text.includes('SciOk'), `Self-closing tag & sci-notation & entity sanitization failed: ${edgeOut.text}`);
+    assert.equal(edgeOut.text.isWellFormed(), true, 'Sanitized XML output must never contain lone UTF-16 surrogates');
+    const xyMatches = edgeOut.text.match(/\bXY\b/g) || [];
+    assert.equal(xyMatches.length, 1, `Narrow word across midX must appear exactly once, got ${xyMatches.length}`);
+    assert.ok(edgeOut.text.includes('LCol1 | LCol2 | LCol3') && !edgeOut.text.includes('LCol3 | RCol1'), `Side-by-side tables must stay split, got:\n${edgeOut.text}`);
+    assert.ok(edgeOut.text.indexOf('Zeta leftprose') < edgeOut.text.indexOf('Alpha rightprose'), 'Overfull single equation must not interleave left/right columns');
+
+    // 3. >500 page cap emits explicit truncation warning
+    const hugePages = `<doc>${'<page width="600" height="800"><word xMin="10" yMin="10" xMax="30" yMax="20">p</word></page>'.repeat(505)}</doc>`;
+    const capOut = reconstructTextFromBboxLayoutXml(hugePages);
+    assert.equal(capOut.truncated, true);
+    assert.ok(capOut.warnings.some((w) => /safety cap/i.test(w)));
+
+    // 4. Caller-supplied smaller opts.maxTotalBytes is honored in -bbox-layout execFileSync call
+    let seenMaxBuf = null;
+    ingestManuscript(
+      { filename: 'cap.pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj<< /Type /Page >>endobj\n%%EOF', 'latin1') },
+      {
+        platform: 'linux',
+        env: { PATH: '/usr/bin' },
+        isExecutableFile: (p) => p === '/usr/bin/pdftotext',
+        maxTotalBytes: 2_000_000,
+        execFileSync: (_bin, args, execOpts) => {
+          if (args.includes('-bbox-layout')) seenMaxBuf = execOpts.maxBuffer;
+          return '<doc><page width="600" height="800"><word xMin="50" yMin="50" xMax="250" yMax="60">Enough text here for bbox check.</word></page></doc>';
+        },
+      },
+    );
+    assert.equal(seenMaxBuf, 2_000_000, 'Explicit caller opts.maxTotalBytes must not be overridden upward');
+  });
+
+  it('handles pure-JS PDF edge cases (CR/FF, UTF-16BE, OT1 math, table TJ kerns, landscape Tm, inline Tm, letter-spaced headings) and wrapped bibliography counts', () => {
+    const stream = [
+      'BT',
+      '/F1 12 Tf 1 0 0 1 72 700 Tm [(S)-150(E)-150(C)-150(T)-150(I)-150(O)-150(N)]TJ',
+      '/F1 10 Tf 1 0 0 1 72 680 Tm (Line1\\rLine2\\fLine3) Tj',
+      '/F1 10 Tf 1 0 0 1 72 660 Tm <FEFF0041000D0042000C0043> Tj',
+      '/F1 10 Tf 1 0 0 1 72 640 Tm (\\002=\\003) Tj',
+      '/F1 10 Tf 1 0 0 1 72 620 Tm [(Samples)-6000(1024)]TJ',
+      '/F2 8 Tf [-25689(621)]TJ',
+      '/F1 10 Tf 1 0 0 1 600 600 Tm (2025) Tj',
+      '/F1 10 Tf 1 0 0 1 600 584 Tm (LandscapeNext) Tj',
+      '/F1 10 Tf 1 0 0 1 72 560 Tm (Hel) Tj',
+      '/F1 10 Tf 1 0 0 1 87 560 Tm (lo) Tj',
+      'ET',
+    ].join('\n');
+
+    const extracted = extractTextFromPdfContentStream(stream, new Map());
+    assert.ok(extracted.includes('SECTION'), `Letter-spaced -150 heading must stay intact, got: ${JSON.stringify(extracted)}`);
+    assert.ok(extracted.includes('Line1\nLine2\nLine3'), `\\r and \\f must become newlines (never fl/fi), got: ${JSON.stringify(extracted)}`);
+    assert.ok(extracted.includes('A\nB\nC'), `UTF-16BE must not undergo TeX ligature rewrite, got: ${JSON.stringify(extracted)}`);
+    assert.ok(!extracted.includes('fi=fl'), `OT1 math (\\002=\\003) must not become fi=fl, got: ${JSON.stringify(extracted)}`);
+    assert.ok(extracted.includes('Samples 1024'), `Table cell [(Samples)-6000(1024)]TJ must preserve 1024, got: ${JSON.stringify(extracted)}`);
+    assert.ok(!extracted.includes('621'), `Standalone margin jump [-25689(621)]TJ must be stripped, got: ${JSON.stringify(extracted)}`);
+    assert.ok(extracted.includes('2025\nLandscapeNext'), `Landscape page without small MediaBox must preserve tx=600 and newlines, got: ${JSON.stringify(extracted)}`);
+    assert.ok(extracted.includes('Hello'), `Tight same-line Tm split Hel+lo must stay Hello, got: ${JSON.stringify(extracted)}`);
+
+    // Blank-line-separated wrapped multi-author references must count 4, NOT 8
+    const wrappedBibText = [
+      'Paper Title',
+      'Abstract',
+      'Short abstract.',
+      '1 Introduction',
+      'Body prose.',
+      'References',
+      '',
+      'Smith, A., Jones, B., & Lee, C. (2022). First paper title\nthat wraps onto a second line with Chen, D. in Proceedings of ACL.',
+      '',
+      'Wang, X., & Patel, R. (2023). Second paper title\nwrapping across lines with Kim, Y. in Proceedings of EMNLP.',
+      '',
+      'Garcia, M., & Novak, T. (2024). Third paper title\nwrapping across lines with Sato, K. in Proceedings of ICLR.',
+      '',
+      'Okafor, N., & Rossi, L. (2025). Fourth paper title\nwrapping across lines with Park, J. in Proceedings of NeurIPS.',
+    ].join('\n');
+    const msBib = ingestManuscript({ text: wrappedBibText, filename: 'wrapped.txt' });
+    assert.equal(msBib.metrics.bibEntryCount, 4, `Expected exactly 4 wrapped reference paragraphs, got ${msBib.metrics.bibEntryCount}`);
+  });
+
+  it('catches 6k single-token glued PDFs, late-page gluing (>12k), and control chars without false-flagging URL/bioinformatics papers', () => {
+    // 1. 6000-char single-token glued PDF
+    const singleTokenGlued = 'AnsweringIsNotListingSupervisionTransfersAcrossRequests'.repeat(115);
+    const d1 = buildDossier({
+      sourceFormat: 'pdf',
+      title: 'Glued Single Token',
+      abstract: 'Abstract.',
+      manuscriptText: singleTokenGlued,
+      sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: singleTokenGlued.length, wordCount: 1, isAppendix: false }],
+      metrics: { exactPdfPages: 8, estimatedBodyPages: 8, bodyWords: 1 },
+    }, getVenue('acl'));
+    assert.equal(d1.coverage.extractionSuspicious, true);
+
+    // 2. Late-page gluing past 12k chars (clean front, glued appendix tail)
+    const cleanFront = 'We present a clean multi-sentence introduction and methodology with normal spacing across all paragraphs. '.repeat(140);
+    const gluedTail = 'AppendixGluedWithoutAnySpacesInTheFinalSectionOfTheManuscript '.repeat(80);
+    const lateGlued = cleanFront + gluedTail;
+    const d2 = buildDossier({
+      sourceFormat: 'pdf',
+      title: 'Late Glued Tail',
+      abstract: 'Abstract.',
+      manuscriptText: lateGlued,
+      sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: lateGlued.length, wordCount: 2000, isAppendix: false }],
+      metrics: { exactPdfPages: 12, estimatedBodyPages: 8, bodyWords: 2000 },
+    }, getVenue('acl'));
+    assert.equal(d2.coverage.extractionSuspicious, true);
+
+    // 3. 25 C0 control characters in PDF
+    const ctrlText = `${'Normal readable academic prose with standard spacing. '.repeat(40)}${'\x02\x03'.repeat(13)}`;
+    const d3 = buildDossier({
+      sourceFormat: 'pdf',
+      title: 'Control Chars',
+      abstract: 'Abstract.',
+      manuscriptText: ctrlText,
+      sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: ctrlText.length, wordCount: 300, isAppendix: false }],
+      metrics: { exactPdfPages: 6, estimatedBodyPages: 6, bodyWords: 300 },
+    }, getVenue('acl'));
+    assert.equal(d3.coverage.extractionSuspicious, true);
+    assert.ok(d3.coverage.extractionWarnings.some((w) => /control-character|control chars/i.test(w)));
+
+    // 4. Legitimate 40-URL artifact appendix + bioinformatics hyphenated terms -> MUST NOT false-flag!
+    const urlAndBio = [
+      'We release checkpoints and evaluation artifacts across forty benchmark repositories:',
+      ...Array.from({ length: 40 }, (_, i) => `https://huggingface.co/datasets/benchmark-suite-org/long-evaluation-artifact-release-v2-split-${i}`),
+      'Furthermore, alpha-beta-gamma-delta-epsilon-zeta-receptor-mediated phosphorylation pathways interact with mono-di-tri-tetra-methylated histones across datasets.',
+      'All experimental protocols, splits, and seeds follow standard conventions with complete transparency.',
+    ].join('\n');
+    const d4 = buildDossier({
+      sourceFormat: 'pdf',
+      title: 'Bio & Artifact URLs',
+      abstract: 'Abstract.',
+      manuscriptText: urlAndBio,
+      sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: urlAndBio.length, wordCount: 120, isAppendix: false }],
+      metrics: { exactPdfPages: 8, estimatedBodyPages: 8, bodyWords: 120 },
+    }, getVenue('acl'));
+    assert.equal(d4.coverage.extractionSuspicious, false, `Valid URL/bioinformatics PDF must not false-flag: ${JSON.stringify(d4.coverage.extractionWarnings)}`);
+  });
+
+  it('closes Round-2 Red-Team probes (4-word Tm, mixed A/B+split C/D, slash/hyphen glued bypass, overfull 240pt eq, consecutive years, single-page word cap)', () => {
+    // 1. 4-word same-line Tm spacing (prevSpanTextLen reset on Tm)
+    const tm4 = 'BT /F1 10 Tf 1 0 0 1 100 700 Tm (Hello) Tj 1 0 0 1 140 700 Tm (World) Tj 1 0 0 1 180 700 Tm (End) Tj 1 0 0 1 210 700 Tm (Here) Tj ET';
+    assert.equal(extractTextFromPdfContentStream(tm4, new Map()).trim(), 'Hello World End Here');
+
+    // 2. Mixed single-line A/B + split-line C/D appendices + non-merged 2-word sublabel + pre-Ref Appendix with Limitations subsection
+    const mixedApp = [
+      'Title Line',
+      'Abstract',
+      'Abstract text.',
+      '1 Introduction',
+      'Body.',
+      'References',
+      'Smith. 2024. Paper One.',
+      'Jones. 2025. Paper Two.',
+      'A White-Box Mechanistic Interventions',
+      'Baseline Results',
+      'Details for A.',
+      'B Single Line Two',
+      'Details for B.',
+      'C',
+      'Split Title Three',
+      'Details for C.',
+      'D',
+      'Split Title Four',
+      'Details for D.',
+    ].join('\n');
+    const pmix = parseLatexStructure(mixedApp, { sourceFormat: 'pdf' });
+    const tmix = pmix.sections.map((s) => s.title);
+    assert.ok(tmix.includes('A White-Box Mechanistic Interventions'), `Must not swallow "Baseline Results": ${tmix.join(', ')}`);
+    assert.ok(tmix.includes('C Split Title Three'), `Mixed single-line A/B + split C must preserve C: ${tmix.join(', ')}`);
+    assert.ok(tmix.includes('D Split Title Four'), `Mixed single-line A/B + split D must preserve D: ${tmix.join(', ')}`);
+
+    const preRefAppLim = [
+      'Title Line',
+      'Abstract',
+      'Abstract text.',
+      '1 Introduction',
+      'Body.',
+      'Appendix',
+      'Limitations',
+      'Extra appendix limitations.',
+      'References',
+      '[1] Smith (2024). Paper One.',
+      '[2] Jones (2025). Paper Two.',
+    ].join('\n');
+    const pPre = parseLatexStructure(preRefAppLim, { sourceFormat: 'pdf' });
+    const appHead = pPre.sections.find((s) => s.title === 'Appendix');
+    const limSub = pPre.sections.find((s) => s.title === 'Limitations');
+    assert.equal(appHead?.isAppendix, true, 'Bare pre-References Appendix must survive inner Limitations subsection');
+    assert.equal(limSub?.isAppendix, true, 'Limitations inside pre-References Appendix must stay appendix');
+
+    // 3. Slash-containing and CamelCase-hyphenated glued PDFs must NOT bypass buildDossier check
+    const slashGlued = `${'A'.repeat(3000)}/${'B'.repeat(2999)}`;
+    const camelHyphenGlued = 'AlphaBetaGammaDelta-EpsilonZetaEtaTheta-IotaKappaLambda '.repeat(110);
+    for (const [label, sample] of [['slash', slashGlued], ['camelHyphen', camelHyphenGlued]]) {
+      const dd = buildDossier({
+        sourceFormat: 'pdf',
+        title: `Glued ${label}`,
+        abstract: 'Abstract.',
+        manuscriptText: sample,
+        sections: [{ index: 1, anchor: '[SEC:1]', title: 'Introduction', level: 1, startOffset: 0, endOffset: sample.length, wordCount: 10, isAppendix: false }],
+        metrics: { exactPdfPages: 6, estimatedBodyPages: 6, bodyWords: 10 },
+      }, getVenue('acl'));
+      assert.equal(dd.coverage.extractionSuspicious, true, `Expected glued ${label} PDF to be flagged`);
+    }
+
+    // 4. 240pt overfull left-column equation + consecutive years 2020..2024 at right margin + single-page word cap warning
+    const mkWord = (xMin, yMin, xMax, yMax, text) =>
+      `<word xMin="${xMin}" yMin="${yMin}" xMax="${xMax}" yMax="${yMax}">${text}</word>`;
+    const overfullXml = [
+      '<doc><page width="600" height="800">',
+      mkWord(50, 80, 120, 88, 'Left1'), mkWord(126, 80, 210, 88, 'proseone'),
+      mkWord(320, 80, 390, 88, 'Right1'), mkWord(396, 80, 480, 88, 'proseone'),
+      mkWord(50, 96, 120, 104, 'Left2'), mkWord(126, 96, 210, 104, 'prosetwo'),
+      mkWord(320, 96, 390, 104, 'Right2'), mkWord(396, 96, 480, 104, 'prosetwo'),
+      // 240pt overfull left-column equation crossing midX (70..310) alongside Right3
+      mkWord(70, 112, 310, 120, 'OverfullLeftEquation'),
+      mkWord(320, 112, 390, 120, 'Right3'), mkWord(396, 112, 480, 120, 'prosethree'),
+      mkWord(50, 128, 120, 136, 'Left4'), mkWord(126, 128, 210, 136, 'prosefour'),
+      mkWord(320, 128, 390, 136, 'Right4'), mkWord(396, 128, 480, 136, 'prosefour'),
+      mkWord(50, 144, 120, 152, 'Left5'), mkWord(126, 144, 210, 152, 'prosefive'),
+      mkWord(320, 144, 390, 152, 'Right5'), mkWord(396, 144, 480, 152, 'prosefive'),
+      // Consecutive years 2020..2024 near right edge (xMin=564) -> MUST be preserved!
+      mkWord(564, 200, 592, 208, '2020'),
+      mkWord(564, 216, 592, 224, '2021'),
+      mkWord(564, 232, 592, 240, '2022'),
+      mkWord(564, 248, 592, 256, '2023'),
+      mkWord(564, 264, 592, 272, '2024'),
+      '</page></doc>',
+    ].join('\n');
+    const ovOut = reconstructTextFromBboxLayoutXml(overfullXml);
+    assert.ok(ovOut.text.indexOf('Left5 prosefive') < ovOut.text.indexOf('Right1 proseone'), `240pt overfull eq must not interleave columns:\n${ovOut.text}`);
+    for (const yr of ['2020', '2021', '2022', '2023', '2024']) {
+      assert.ok(ovOut.text.includes(yr), `Consecutive table year ${yr} must be preserved`);
+    }
+
+    const hugeSinglePage = `<doc><page width="600" height="800">${'<word xMin="10" yMin="10" xMax="14" yMax="18">a</word>'.repeat(40_005)}</page></doc>`;
+    const capPage = reconstructTextFromBboxLayoutXml(hugeSinglePage);
+    assert.equal(capPage.truncated, true);
+    assert.ok(capPage.warnings.length > 0, 'Single-page word-cap truncation must emit explicit warning');
   });
 });

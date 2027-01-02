@@ -776,6 +776,67 @@ function renderBlocksWithBudget(title, abstract, blocks, maxChars, rawText = '',
         extractionWarnings.push(`Suspicious extracted title ("${title || ''}"); verify PDF text layer.`);
       }
     }
+    if (manuscript?.sourceFormat === 'pdf' && rawText.length >= 600) {
+      // Sample head, middle, and tail windows so late-page gluing or control corruption is never missed
+      const winLen = 6000;
+      const windows = rawText.length <= winLen * 2
+        ? [rawText]
+        : [
+            rawText.slice(0, winLen),
+            rawText.slice(Math.floor((rawText.length - winLen) / 2), Math.floor((rawText.length - winLen) / 2) + winLen),
+            rawText.slice(rawText.length - winLen),
+          ];
+      let gluedDetected = null;
+      let totalCtrl = 0;
+      let totalSampledChars = 0;
+      for (const win of windows) {
+        totalSampledChars += win.length;
+        const ctrlMatches = win.match(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g);
+        if (ctrlMatches) totalCtrl += ctrlMatches.length;
+
+        // Strip bounded-length URLs linearly (no backtracking) BEFORE spacing checks
+        const urlStripped = win.replace(/(?:https?:\/\/|www\.)[^\s]{1,220}/gi, ' ').trim();
+        if (urlStripped.length < 400) continue;
+
+        // Step 1: Catch extreme single-token / near-zero-whitespace gluing BEFORE exempting paths/compounds
+        // (prevents 6000-char glued tokens containing a stray '/' or '-' from bypassing detection)
+        const rawTokens = urlStripped.split(/\s+/).filter(Boolean);
+        const rawWsCount = (urlStripped.match(/\s/g) || []).length;
+        const rawWsRatio = rawWsCount / urlStripped.length;
+        if (rawTokens.length < 15 && rawWsRatio < 0.04) {
+          gluedDetected = `only ${rawTokens.length} tokens across ${urlStripped.length} chars`;
+          break;
+        }
+
+        // Step 2: Filter out bounded legitimate file/code paths and lowercase multi-hyphen scientific compounds
+        // in strictly linear O(n) time (zero regex backtracking)
+        const proseTokens = rawTokens.filter((t) => {
+          if (t.length <= 160 && /[\/\\_]/.test(t)) return false;
+          if (t.length <= 80 && t.includes('-')) {
+            const parts = t.split('-');
+            const camelJumps = (t.match(/[a-z][A-Z]/g) || []).length;
+            if (parts.length >= 3 && camelJumps <= 1 && parts.every((p) => p.length <= 18)) {
+              return false;
+            }
+          }
+          return true;
+        });
+        const alphaTokens = proseTokens.filter((t) => /[A-Za-z]{4}/.test(t));
+        if (alphaTokens.length >= 20) {
+          const avgLen = alphaTokens.reduce((acc, t) => acc + t.length, 0) / alphaTokens.length;
+          if (avgLen > 14.5 && rawWsRatio < 0.09) {
+            gluedDetected = `avg token length ${avgLen.toFixed(1)} chars, space ratio ${(rawWsRatio * 100).toFixed(1)}%`;
+            break;
+          }
+        }
+      }
+      if (gluedDetected) {
+        extractionWarnings.push(`Extracted PDF text appears glued without normal word spacing (${gluedDetected}); install pdftotext or supply LaTeX source.`);
+      }
+      if (totalCtrl >= 20 || (totalSampledChars > 0 && totalCtrl / totalSampledChars > 0.002)) {
+        extractionWarnings.push(`Extracted PDF text contains high control-character density (${totalCtrl} control chars); verify font encoding or supply LaTeX source.`);
+      }
+    }
 
     return {
       totalSourceChars,
